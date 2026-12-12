@@ -1,0 +1,25 @@
+# @package _global_
+# Collision-enabled walk-to-standstill transition.
+#
+# The locomotion policy has no stop capability, so releasing the keys while
+# walking topples the avatar. This trains a tracking policy on the synthesized
+# walk_decel clip (walk cycle played at a rate ramping 1 -> 0, blending into a
+# neutral standing pose), which the controller chains into when the player
+# stops.
+defaults:
+  - /humanoid/collide/run
+  - _self_
+
+env:
+  motion:
+    source: data/local/walk_decel.h5
+    loop:
+      kind: clamp
+      smooth: false
+      velocity_from_first_frame: false
+
+trainer:
+  max_iterations: 1500
+
+experiment:
+  directory: humanoid/collide/walk_decel

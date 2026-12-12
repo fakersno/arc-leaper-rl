@@ -1,0 +1,1077 @@
+<mujoco model="humanoid_pd_hands">
+  <compiler angle="radian"/>
+  <option timestep="0.00833333333" integrator="implicitfast" cone="pyramidal" jacobian="dense" iterations="4" ls_iterations="4"/>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1=".3 .5 .7" rgb2="0 0 0" width="32" height="512"/>
+    <texture name="grid" type="2d" builtin="checker" width="512" height="512" rgb1=".1 .2 .3" rgb2=".2 .3 .4"/>
+    <material name="grid" texture="grid" texrepeat="1 1" texuniform="true" reflectance=".2"/>
+  </asset>
+
+  <default>
+    <position ctrllimited="true"/>
+    <default class="geom_collision">
+      <geom contype="1" condim="3" conaffinity="2" friction="1.0 0.05 0.05" solimp=".9 .99 .003" solref=".015 1"/>
+    </default>
+    <default class="geom_nocollide">
+      <geom contype="0" condim="1" conaffinity="0" friction="1.0 0.05 0.05" solimp=".9 .99 .003" solref=".015 1"/>
+    </default>
+    <default class="geom_floor">
+      <geom type="plane" size="0 0 0.05" material="grid" condim="3" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    </default>
+    <default class="body">
+      <joint solimplimit="0 .99 .01"/>
+    </default>
+
+    <default class="act_position_torso">
+      <position kp="300" kv="30" forcelimited="true" forcerange="-200 200"/>
+    </default>
+    <default class="act_position_neck">
+      <position kp="75" kv="7.5" forcelimited="true" forcerange="-50 50"/>
+    </default>
+    <default class="act_position_shoulder">
+      <position kp="150" kv="15" forcelimited="true" forcerange="-100 100"/>
+    </default>
+    <default class="act_position_elbow">
+      <position kp="105" kv="10.5" forcelimited="true" forcerange="-70 70"/>
+    </default>
+    <default class="act_position_hip">
+      <position kp="275" kv="27.5" forcelimited="true" forcerange="-200 200"/>
+    </default>
+    <default class="act_position_knee">
+      <position kp="220" kv="22" forcelimited="true" forcerange="-150 150"/>
+    </default>
+    <default class="act_position_ankle">
+      <position kp="115" kv="11.5" forcelimited="true" forcerange="-90 90"/>
+    </default>
+  </default>
+
+  <worldbody>
+    <geom name="floor" class="geom_floor" pos="0 0 0"/>
+    <body name="pelvis" pos="0 0 0.9809" childclass="body">
+      <freejoint name="root"/>
+      <light name="spotlight" mode="track" diffuse=".8 .8 .8" specular="0.3 0.3 0.3" pos="0 -6 4" dir="0 0.8320503 -0.5547002" cutoff="30"/>
+      <geom name="pelvis" contype="1" condim="3" conaffinity="2" class="geom_nocollide" type="sphere" pos="0 0 0.07" size=".09" density="2226"/>
+      <geom name="upper_waist" contype="1" condim="3" conaffinity="2" class="geom_nocollide" type="sphere" pos="0 0 0.205" size="0.07" density="2226"/>
+
+      <body name="torso" pos="0 0 0.236151">
+        <joint name="abdomen" type="ball" limited="true" range="0 1.5708" armature=".02"/>
+        <geom name="torso" contype="1" condim="3" conaffinity="2" class="geom_nocollide" type="sphere" pos="0 0 0.12" size="0.11" density="1623"/>
+
+        <geom name="right_clavicle" class="geom_nocollide" type="capsule" fromto="-0.0060125 -0.0457775 0.2287955 -0.016835 -0.128177 0.2376182" size=".045" density="1623"/>
+        <geom name="left_clavicle" class="geom_nocollide" type="capsule" fromto="-0.0060125 0.0457775 0.2287955 -0.016835 0.128177 0.2376182" size=".045" density="1623"/>
+
+        <body name="head" pos="0 0 0.223894">
+          <joint name="neck" type="ball" limited="true" range="0 1.0472" armature=".01"/>
+          <geom name="head" contype="1" condim="3" conaffinity="2" class="geom_nocollide" type="sphere" pos="0 0 0.175" size="0.095" density="1081"/>
+        </body>
+
+        <body name="right_upper_arm" pos="-0.02405 -0.18311 0.24350">
+          <joint name="right_shoulder" type="ball" limited="true" range="0 2.7925" armature=".02"/>
+          <geom name="right_upper_arm" class="geom_nocollide" type="capsule" fromto="0 -0.03 0 0 -0.23 0" size=".045" density="982"/>
+
+          <body name="right_lower_arm" pos="0 -0.274788 0">
+            <joint name="right_elbow" type="hinge" axis="0 0 1" limited="true" range="0 2.7925" actuatorfrcrange="-70 70" armature=".01"/>
+            <geom name="right_lower_arm" class="geom_nocollide" type="capsule" fromto="0 -0.035 0 0 -0.1875 0" size="0.04" density="1056"/>
+
+            <body name="right_hand" pos="0 -0.258947 0">
+              <geom name="right_hand" class="geom_collision" type="sphere" size=".04" density="1865"/>
+            </body>
+          </body>
+        </body>
+
+        <body name="left_upper_arm" pos="-0.02405 0.18311 0.24350">
+          <joint name="left_shoulder" type="ball" limited="true" range="0 2.7925" armature=".02"/>
+          <geom name="left_upper_arm" class="geom_nocollide" type="capsule" fromto="0 0.03 0 0 0.23 0" size="0.045" density="982"/>
+
+          <body name="left_lower_arm" pos="0 0.274788 0">
+            <joint name="left_elbow" type="hinge" axis="0 0 1" limited="true" range="-2.7925 0" actuatorfrcrange="-70 70" armature=".01"/>
+            <geom name="left_lower_arm" class="geom_nocollide" type="capsule" fromto="0 0.035 0 0 0.1875 0" size="0.04" density="1056"/>
+
+            <body name="left_hand" pos="0 0.258947 0">
+              <geom name="left_hand" class="geom_collision" type="sphere" size=".04" density="1865"/>
+            </body>
+          </body>
+        </body>
+      </body>
+
+      <body name="right_thigh" pos="0 -0.084887 0">
+        <joint name="right_hip" type="ball" limited="true" range="0 2.4435" armature=".02"/>
+        <geom name="right_thigh" contype="1" condim="3" conaffinity="2" class="geom_nocollide" type="capsule" fromto="0 0 -0.04 0 0 -0.36" size="0.055" density="1269"/>
+
+        <body name="right_shin" pos="0 0 -0.421546">
+          <joint name="right_knee" type="hinge" axis="0 1 0" limited="true" range="0 2.7925" actuatorfrcrange="-150 150" armature=".02"/>
+          <geom name="right_shin" class="geom_nocollide" type="capsule" fromto="0 0 -0.03 0 0 -0.355"  size=".05" density="1014"/>
+
+          <body name="right_foot" pos="0 0 -0.409870">
+            <joint name="right_ankle" type="ball" limited="true" range="0 0.9599" armature=".01"/>
+            <geom name="right_foot" class="geom_collision" type="box" pos="0.045 0 -0.0225" size="0.0885 0.045 0.0275" density="1141"/>
+          </body>
+        </body>
+      </body>
+
+      <body name="left_thigh" pos="0 0.084887 0">
+        <joint name="left_hip" type="ball" limited="true" range="0 2.4435" armature=".02"/>
+        <geom name="left_thigh" contype="1" condim="3" conaffinity="2" class="geom_nocollide" type="capsule" fromto="0 0 -0.04 0 0 -0.36" size=".055" density="1269"/>
+
+        <body name="left_shin" pos="0 0 -0.421546">
+          <joint name="left_knee" type="hinge" axis="0 1 0" limited="true" range="0 2.7925" actuatorfrcrange="-150 150" armature=".02"/>
+          <geom name="left_shin" class="geom_nocollide" type="capsule" fromto="0 0 -0.03 0 0 -0.355"  size=".05" density="1014"/>
+
+          <body name="left_foot" pos="0 0 -0.409870">
+            <joint name="left_ankle" type="ball" limited="true" range="0 0.9599" armature=".01"/>
+            <geom name="left_foot" class="geom_collision" type="box" pos="0.045 0 -0.0225" size="0.0885 0.045 0.0275" density="1141"/>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <position name="abdomen_x" joint="abdomen" gear="1 0 0" class="act_position_torso" ctrlrange="-1.5708 1.5708"/>
+    <position name="abdomen_y" joint="abdomen" gear="0 1 0" class="act_position_torso" ctrlrange="-1.5708 1.5708"/>
+    <position name="abdomen_z" joint="abdomen" gear="0 0 1" class="act_position_torso" ctrlrange="-1.5708 1.5708"/>
+    <position name="neck_x" joint="neck" gear="1 0 0" class="act_position_neck" ctrlrange="-1.0472 1.0472"/>
+    <position name="neck_y" joint="neck" gear="0 1 0" class="act_position_neck" ctrlrange="-1.0472 1.0472"/>
+    <position name="neck_z" joint="neck" gear="0 0 1" class="act_position_neck" ctrlrange="-1.0472 1.0472"/>
+    <position name="right_shoulder_x" joint="right_shoulder" gear="1 0 0" class="act_position_shoulder" ctrlrange="-2.7925 2.7925"/>
+    <position name="right_shoulder_y" joint="right_shoulder" gear="0 1 0" class="act_position_shoulder" ctrlrange="-2.7925 2.7925"/>
+    <position name="right_shoulder_z" joint="right_shoulder" gear="0 0 1" class="act_position_shoulder" ctrlrange="-2.7925 2.7925"/>
+    <position name="right_elbow" joint="right_elbow" class="act_position_elbow" ctrlrange="0 2.7925"/>
+    <position name="left_shoulder_x" joint="left_shoulder" gear="1 0 0" class="act_position_shoulder" ctrlrange="-2.7925 2.7925"/>
+    <position name="left_shoulder_y" joint="left_shoulder" gear="0 1 0" class="act_position_shoulder" ctrlrange="-2.7925 2.7925"/>
+    <position name="left_shoulder_z" joint="left_shoulder" gear="0 0 1" class="act_position_shoulder" ctrlrange="-2.7925 2.7925"/>
+    <position name="left_elbow" joint="left_elbow" class="act_position_elbow" ctrlrange="-2.7925 0"/>
+    <position name="right_hip_x" joint="right_hip" gear="1 0 0" class="act_position_hip" ctrlrange="-2.4435 2.4435"/>
+    <position name="right_hip_z" joint="right_hip" gear="0 0 1" class="act_position_hip" ctrlrange="-2.4435 2.4435"/>
+    <position name="right_hip_y" joint="right_hip" gear="0 1 0" class="act_position_hip" ctrlrange="-2.4435 2.4435"/>
+    <position name="right_knee" joint="right_knee" class="act_position_knee" ctrlrange="0 2.7925"/>
+    <position name="right_ankle_x" joint="right_ankle" gear="1 0 0" class="act_position_ankle" ctrlrange="-0.9599 0.9599"/>
+    <position name="right_ankle_y" joint="right_ankle" gear="0 1 0" class="act_position_ankle" ctrlrange="-0.9599 0.9599"/>
+    <position name="right_ankle_z" joint="right_ankle" gear="0 0 1" class="act_position_ankle" ctrlrange="-0.9599 0.9599"/>
+    <position name="left_hip_x" joint="left_hip" gear="1 0 0" class="act_position_hip" ctrlrange="-2.4435 2.4435"/>
+    <position name="left_hip_z" joint="left_hip" gear="0 0 1" class="act_position_hip" ctrlrange="-2.4435 2.4435"/>
+    <position name="left_hip_y" joint="left_hip" gear="0 1 0" class="act_position_hip" ctrlrange="-2.4435 2.4435"/>
+    <position name="left_knee" joint="left_knee" class="act_position_knee" ctrlrange="0 2.7925"/>
+    <position name="left_ankle_x" joint="left_ankle" gear="1 0 0" class="act_position_ankle" ctrlrange="-0.9599 0.9599"/>
+    <position name="left_ankle_y" joint="left_ankle" gear="0 1 0" class="act_position_ankle" ctrlrange="-0.9599 0.9599"/>
+    <position name="left_ankle_z" joint="left_ankle" gear="0 0 1" class="act_position_ankle" ctrlrange="-0.9599 0.9599"/>
+  </actuator>
+  <worldbody>
+    <geom name="tile_9_0" type="box" pos="-12.4000 -2.8000 0.0240" size="0.2000 0.2000 0.0240" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_9_1" type="box" pos="-12.4000 -2.4000 0.0240" size="0.2000 0.2000 0.0240" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_9_2" type="box" pos="-12.4000 -2.0000 0.0240" size="0.2000 0.2000 0.0240" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_9_3" type="box" pos="-12.4000 -1.6000 0.0240" size="0.2000 0.2000 0.0240" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_9_4" type="box" pos="-12.4000 -1.2000 0.0240" size="0.2000 0.2000 0.0240" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_9_5" type="box" pos="-12.4000 -0.8000 0.0240" size="0.2000 0.2000 0.0240" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_9_6" type="box" pos="-12.4000 -0.4000 0.0240" size="0.2000 0.2000 0.0240" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_9_7" type="box" pos="-12.4000 0.0000 0.0240" size="0.2000 0.2000 0.0240" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_9_8" type="box" pos="-12.4000 0.4000 0.0240" size="0.2000 0.2000 0.0240" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_9_9" type="box" pos="-12.4000 0.8000 0.0240" size="0.2000 0.2000 0.0240" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_9_10" type="box" pos="-12.4000 1.2000 0.0240" size="0.2000 0.2000 0.0240" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_9_11" type="box" pos="-12.4000 1.6000 0.0240" size="0.2000 0.2000 0.0240" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_9_12" type="box" pos="-12.4000 2.0000 0.0240" size="0.2000 0.2000 0.0240" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_9_13" type="box" pos="-12.4000 2.4000 0.0240" size="0.2000 0.2000 0.0240" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_9_14" type="box" pos="-12.4000 2.8000 0.0240" size="0.2000 0.2000 0.0240" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_10_0" type="box" pos="-12.0000 -2.8000 0.0480" size="0.2000 0.2000 0.0480" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_10_1" type="box" pos="-12.0000 -2.4000 0.0480" size="0.2000 0.2000 0.0480" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_10_2" type="box" pos="-12.0000 -2.0000 0.0480" size="0.2000 0.2000 0.0480" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_10_3" type="box" pos="-12.0000 -1.6000 0.0480" size="0.2000 0.2000 0.0480" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_10_4" type="box" pos="-12.0000 -1.2000 0.0480" size="0.2000 0.2000 0.0480" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_10_5" type="box" pos="-12.0000 -0.8000 0.0480" size="0.2000 0.2000 0.0480" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_10_6" type="box" pos="-12.0000 -0.4000 0.0480" size="0.2000 0.2000 0.0480" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_10_7" type="box" pos="-12.0000 0.0000 0.0480" size="0.2000 0.2000 0.0480" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_10_8" type="box" pos="-12.0000 0.4000 0.0480" size="0.2000 0.2000 0.0480" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_10_9" type="box" pos="-12.0000 0.8000 0.0480" size="0.2000 0.2000 0.0480" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_10_10" type="box" pos="-12.0000 1.2000 0.0480" size="0.2000 0.2000 0.0480" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_10_11" type="box" pos="-12.0000 1.6000 0.0480" size="0.2000 0.2000 0.0480" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_10_12" type="box" pos="-12.0000 2.0000 0.0480" size="0.2000 0.2000 0.0480" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_10_13" type="box" pos="-12.0000 2.4000 0.0480" size="0.2000 0.2000 0.0480" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_10_14" type="box" pos="-12.0000 2.8000 0.0480" size="0.2000 0.2000 0.0480" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_11_0" type="box" pos="-11.6000 -2.8000 0.0720" size="0.2000 0.2000 0.0720" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_11_1" type="box" pos="-11.6000 -2.4000 0.0720" size="0.2000 0.2000 0.0720" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_11_2" type="box" pos="-11.6000 -2.0000 0.0720" size="0.2000 0.2000 0.0720" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_11_3" type="box" pos="-11.6000 -1.6000 0.0720" size="0.2000 0.2000 0.0720" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_11_4" type="box" pos="-11.6000 -1.2000 0.0720" size="0.2000 0.2000 0.0720" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_11_5" type="box" pos="-11.6000 -0.8000 0.0720" size="0.2000 0.2000 0.0720" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_11_6" type="box" pos="-11.6000 -0.4000 0.0720" size="0.2000 0.2000 0.0720" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_11_7" type="box" pos="-11.6000 0.0000 0.0720" size="0.2000 0.2000 0.0720" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_11_8" type="box" pos="-11.6000 0.4000 0.0720" size="0.2000 0.2000 0.0720" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_11_9" type="box" pos="-11.6000 0.8000 0.0720" size="0.2000 0.2000 0.0720" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_11_10" type="box" pos="-11.6000 1.2000 0.0720" size="0.2000 0.2000 0.0720" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_11_11" type="box" pos="-11.6000 1.6000 0.0720" size="0.2000 0.2000 0.0720" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_11_12" type="box" pos="-11.6000 2.0000 0.0720" size="0.2000 0.2000 0.0720" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_11_13" type="box" pos="-11.6000 2.4000 0.0720" size="0.2000 0.2000 0.0720" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_11_14" type="box" pos="-11.6000 2.8000 0.0720" size="0.2000 0.2000 0.0720" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_12_0" type="box" pos="-11.2000 -2.8000 0.0960" size="0.2000 0.2000 0.0960" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_12_1" type="box" pos="-11.2000 -2.4000 0.0960" size="0.2000 0.2000 0.0960" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_12_2" type="box" pos="-11.2000 -2.0000 0.0960" size="0.2000 0.2000 0.0960" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_12_3" type="box" pos="-11.2000 -1.6000 0.0960" size="0.2000 0.2000 0.0960" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_12_4" type="box" pos="-11.2000 -1.2000 0.0960" size="0.2000 0.2000 0.0960" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_12_5" type="box" pos="-11.2000 -0.8000 0.0960" size="0.2000 0.2000 0.0960" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_12_6" type="box" pos="-11.2000 -0.4000 0.0960" size="0.2000 0.2000 0.0960" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_12_7" type="box" pos="-11.2000 0.0000 0.0960" size="0.2000 0.2000 0.0960" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_12_8" type="box" pos="-11.2000 0.4000 0.0960" size="0.2000 0.2000 0.0960" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_12_9" type="box" pos="-11.2000 0.8000 0.0960" size="0.2000 0.2000 0.0960" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_12_10" type="box" pos="-11.2000 1.2000 0.0960" size="0.2000 0.2000 0.0960" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_12_11" type="box" pos="-11.2000 1.6000 0.0960" size="0.2000 0.2000 0.0960" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_12_12" type="box" pos="-11.2000 2.0000 0.0960" size="0.2000 0.2000 0.0960" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_12_13" type="box" pos="-11.2000 2.4000 0.0960" size="0.2000 0.2000 0.0960" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_12_14" type="box" pos="-11.2000 2.8000 0.0960" size="0.2000 0.2000 0.0960" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_13_0" type="box" pos="-10.8000 -2.8000 0.1200" size="0.2000 0.2000 0.1200" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_13_1" type="box" pos="-10.8000 -2.4000 0.1200" size="0.2000 0.2000 0.1200" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_13_2" type="box" pos="-10.8000 -2.0000 0.1200" size="0.2000 0.2000 0.1200" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_13_3" type="box" pos="-10.8000 -1.6000 0.1200" size="0.2000 0.2000 0.1200" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_13_4" type="box" pos="-10.8000 -1.2000 0.1200" size="0.2000 0.2000 0.1200" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_13_5" type="box" pos="-10.8000 -0.8000 0.1200" size="0.2000 0.2000 0.1200" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_13_6" type="box" pos="-10.8000 -0.4000 0.1200" size="0.2000 0.2000 0.1200" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_13_7" type="box" pos="-10.8000 0.0000 0.1200" size="0.2000 0.2000 0.1200" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_13_8" type="box" pos="-10.8000 0.4000 0.1200" size="0.2000 0.2000 0.1200" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_13_9" type="box" pos="-10.8000 0.8000 0.1200" size="0.2000 0.2000 0.1200" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_13_10" type="box" pos="-10.8000 1.2000 0.1200" size="0.2000 0.2000 0.1200" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_13_11" type="box" pos="-10.8000 1.6000 0.1200" size="0.2000 0.2000 0.1200" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_13_12" type="box" pos="-10.8000 2.0000 0.1200" size="0.2000 0.2000 0.1200" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_13_13" type="box" pos="-10.8000 2.4000 0.1200" size="0.2000 0.2000 0.1200" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_13_14" type="box" pos="-10.8000 2.8000 0.1200" size="0.2000 0.2000 0.1200" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_14_0" type="box" pos="-10.4000 -2.8000 0.1440" size="0.2000 0.2000 0.1440" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_14_1" type="box" pos="-10.4000 -2.4000 0.1440" size="0.2000 0.2000 0.1440" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_14_2" type="box" pos="-10.4000 -2.0000 0.1440" size="0.2000 0.2000 0.1440" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_14_3" type="box" pos="-10.4000 -1.6000 0.1440" size="0.2000 0.2000 0.1440" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_14_4" type="box" pos="-10.4000 -1.2000 0.1440" size="0.2000 0.2000 0.1440" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_14_5" type="box" pos="-10.4000 -0.8000 0.1440" size="0.2000 0.2000 0.1440" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_14_6" type="box" pos="-10.4000 -0.4000 0.1440" size="0.2000 0.2000 0.1440" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_14_7" type="box" pos="-10.4000 0.0000 0.1440" size="0.2000 0.2000 0.1440" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_14_8" type="box" pos="-10.4000 0.4000 0.1440" size="0.2000 0.2000 0.1440" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_14_9" type="box" pos="-10.4000 0.8000 0.1440" size="0.2000 0.2000 0.1440" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_14_10" type="box" pos="-10.4000 1.2000 0.1440" size="0.2000 0.2000 0.1440" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_14_11" type="box" pos="-10.4000 1.6000 0.1440" size="0.2000 0.2000 0.1440" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_14_12" type="box" pos="-10.4000 2.0000 0.1440" size="0.2000 0.2000 0.1440" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_14_13" type="box" pos="-10.4000 2.4000 0.1440" size="0.2000 0.2000 0.1440" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_14_14" type="box" pos="-10.4000 2.8000 0.1440" size="0.2000 0.2000 0.1440" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_15_0" type="box" pos="-10.0000 -2.8000 0.1680" size="0.2000 0.2000 0.1680" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_15_1" type="box" pos="-10.0000 -2.4000 0.1680" size="0.2000 0.2000 0.1680" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_15_2" type="box" pos="-10.0000 -2.0000 0.1680" size="0.2000 0.2000 0.1680" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_15_3" type="box" pos="-10.0000 -1.6000 0.1680" size="0.2000 0.2000 0.1680" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_15_4" type="box" pos="-10.0000 -1.2000 0.1680" size="0.2000 0.2000 0.1680" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_15_5" type="box" pos="-10.0000 -0.8000 0.1680" size="0.2000 0.2000 0.1680" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_15_6" type="box" pos="-10.0000 -0.4000 0.1680" size="0.2000 0.2000 0.1680" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_15_7" type="box" pos="-10.0000 0.0000 0.1680" size="0.2000 0.2000 0.1680" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_15_8" type="box" pos="-10.0000 0.4000 0.1680" size="0.2000 0.2000 0.1680" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_15_9" type="box" pos="-10.0000 0.8000 0.1680" size="0.2000 0.2000 0.1680" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_15_10" type="box" pos="-10.0000 1.2000 0.1680" size="0.2000 0.2000 0.1680" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_15_11" type="box" pos="-10.0000 1.6000 0.1680" size="0.2000 0.2000 0.1680" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_15_12" type="box" pos="-10.0000 2.0000 0.1680" size="0.2000 0.2000 0.1680" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_15_13" type="box" pos="-10.0000 2.4000 0.1680" size="0.2000 0.2000 0.1680" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_15_14" type="box" pos="-10.0000 2.8000 0.1680" size="0.2000 0.2000 0.1680" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_16_0" type="box" pos="-9.6000 -2.8000 0.1920" size="0.2000 0.2000 0.1920" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_16_1" type="box" pos="-9.6000 -2.4000 0.1920" size="0.2000 0.2000 0.1920" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_16_2" type="box" pos="-9.6000 -2.0000 0.1920" size="0.2000 0.2000 0.1920" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_16_3" type="box" pos="-9.6000 -1.6000 0.1920" size="0.2000 0.2000 0.1920" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_16_4" type="box" pos="-9.6000 -1.2000 0.1920" size="0.2000 0.2000 0.1920" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_16_5" type="box" pos="-9.6000 -0.8000 0.1920" size="0.2000 0.2000 0.1920" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_16_6" type="box" pos="-9.6000 -0.4000 0.1920" size="0.2000 0.2000 0.1920" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_16_7" type="box" pos="-9.6000 0.0000 0.1920" size="0.2000 0.2000 0.1920" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_16_8" type="box" pos="-9.6000 0.4000 0.1920" size="0.2000 0.2000 0.1920" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_16_9" type="box" pos="-9.6000 0.8000 0.1920" size="0.2000 0.2000 0.1920" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_16_10" type="box" pos="-9.6000 1.2000 0.1920" size="0.2000 0.2000 0.1920" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_16_11" type="box" pos="-9.6000 1.6000 0.1920" size="0.2000 0.2000 0.1920" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_16_12" type="box" pos="-9.6000 2.0000 0.1920" size="0.2000 0.2000 0.1920" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_16_13" type="box" pos="-9.6000 2.4000 0.1920" size="0.2000 0.2000 0.1920" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_16_14" type="box" pos="-9.6000 2.8000 0.1920" size="0.2000 0.2000 0.1920" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_17_0" type="box" pos="-9.2000 -2.8000 0.2160" size="0.2000 0.2000 0.2160" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_17_1" type="box" pos="-9.2000 -2.4000 0.2160" size="0.2000 0.2000 0.2160" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_17_2" type="box" pos="-9.2000 -2.0000 0.2160" size="0.2000 0.2000 0.2160" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_17_3" type="box" pos="-9.2000 -1.6000 0.2160" size="0.2000 0.2000 0.2160" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_17_4" type="box" pos="-9.2000 -1.2000 0.2160" size="0.2000 0.2000 0.2160" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_17_5" type="box" pos="-9.2000 -0.8000 0.2160" size="0.2000 0.2000 0.2160" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_17_6" type="box" pos="-9.2000 -0.4000 0.2160" size="0.2000 0.2000 0.2160" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_17_7" type="box" pos="-9.2000 0.0000 0.2160" size="0.2000 0.2000 0.2160" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_17_8" type="box" pos="-9.2000 0.4000 0.2160" size="0.2000 0.2000 0.2160" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_17_9" type="box" pos="-9.2000 0.8000 0.2160" size="0.2000 0.2000 0.2160" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_17_10" type="box" pos="-9.2000 1.2000 0.2160" size="0.2000 0.2000 0.2160" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_17_11" type="box" pos="-9.2000 1.6000 0.2160" size="0.2000 0.2000 0.2160" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_17_12" type="box" pos="-9.2000 2.0000 0.2160" size="0.2000 0.2000 0.2160" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_17_13" type="box" pos="-9.2000 2.4000 0.2160" size="0.2000 0.2000 0.2160" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_17_14" type="box" pos="-9.2000 2.8000 0.2160" size="0.2000 0.2000 0.2160" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_18_0" type="box" pos="-8.8000 -2.8000 0.2400" size="0.2000 0.2000 0.2400" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_18_1" type="box" pos="-8.8000 -2.4000 0.2400" size="0.2000 0.2000 0.2400" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_18_2" type="box" pos="-8.8000 -2.0000 0.2400" size="0.2000 0.2000 0.2400" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_18_3" type="box" pos="-8.8000 -1.6000 0.2400" size="0.2000 0.2000 0.2400" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_18_4" type="box" pos="-8.8000 -1.2000 0.2400" size="0.2000 0.2000 0.2400" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_18_5" type="box" pos="-8.8000 -0.8000 0.2400" size="0.2000 0.2000 0.2400" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_18_6" type="box" pos="-8.8000 -0.4000 0.2400" size="0.2000 0.2000 0.2400" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_18_7" type="box" pos="-8.8000 0.0000 0.2400" size="0.2000 0.2000 0.2400" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_18_8" type="box" pos="-8.8000 0.4000 0.2400" size="0.2000 0.2000 0.2400" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_18_9" type="box" pos="-8.8000 0.8000 0.2400" size="0.2000 0.2000 0.2400" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_18_10" type="box" pos="-8.8000 1.2000 0.2400" size="0.2000 0.2000 0.2400" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_18_11" type="box" pos="-8.8000 1.6000 0.2400" size="0.2000 0.2000 0.2400" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_18_12" type="box" pos="-8.8000 2.0000 0.2400" size="0.2000 0.2000 0.2400" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_18_13" type="box" pos="-8.8000 2.4000 0.2400" size="0.2000 0.2000 0.2400" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_18_14" type="box" pos="-8.8000 2.8000 0.2400" size="0.2000 0.2000 0.2400" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_19_0" type="box" pos="-8.4000 -2.8000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_19_1" type="box" pos="-8.4000 -2.4000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_19_2" type="box" pos="-8.4000 -2.0000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_19_3" type="box" pos="-8.4000 -1.6000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_19_4" type="box" pos="-8.4000 -1.2000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_19_5" type="box" pos="-8.4000 -0.8000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_19_6" type="box" pos="-8.4000 -0.4000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_19_7" type="box" pos="-8.4000 0.0000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_19_8" type="box" pos="-8.4000 0.4000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_19_9" type="box" pos="-8.4000 0.8000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_19_10" type="box" pos="-8.4000 1.2000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_19_11" type="box" pos="-8.4000 1.6000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_19_12" type="box" pos="-8.4000 2.0000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_19_13" type="box" pos="-8.4000 2.4000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_19_14" type="box" pos="-8.4000 2.8000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_20_0" type="box" pos="-8.0000 -2.8000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_20_1" type="box" pos="-8.0000 -2.4000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_20_2" type="box" pos="-8.0000 -2.0000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_20_3" type="box" pos="-8.0000 -1.6000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_20_4" type="box" pos="-8.0000 -1.2000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_20_5" type="box" pos="-8.0000 -0.8000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_20_6" type="box" pos="-8.0000 -0.4000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_20_7" type="box" pos="-8.0000 0.0000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_20_8" type="box" pos="-8.0000 0.4000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_20_9" type="box" pos="-8.0000 0.8000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_20_10" type="box" pos="-8.0000 1.2000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_20_11" type="box" pos="-8.0000 1.6000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_20_12" type="box" pos="-8.0000 2.0000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_20_13" type="box" pos="-8.0000 2.4000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_20_14" type="box" pos="-8.0000 2.8000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_21_0" type="box" pos="-7.6000 -2.8000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_21_1" type="box" pos="-7.6000 -2.4000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_21_2" type="box" pos="-7.6000 -2.0000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_21_3" type="box" pos="-7.6000 -1.6000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_21_4" type="box" pos="-7.6000 -1.2000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_21_5" type="box" pos="-7.6000 -0.8000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_21_6" type="box" pos="-7.6000 -0.4000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_21_7" type="box" pos="-7.6000 0.0000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_21_8" type="box" pos="-7.6000 0.4000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_21_9" type="box" pos="-7.6000 0.8000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_21_10" type="box" pos="-7.6000 1.2000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_21_11" type="box" pos="-7.6000 1.6000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_21_12" type="box" pos="-7.6000 2.0000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_21_13" type="box" pos="-7.6000 2.4000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_21_14" type="box" pos="-7.6000 2.8000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_22_0" type="box" pos="-7.2000 -2.8000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_22_1" type="box" pos="-7.2000 -2.4000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_22_2" type="box" pos="-7.2000 -2.0000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_22_3" type="box" pos="-7.2000 -1.6000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_22_4" type="box" pos="-7.2000 -1.2000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_22_5" type="box" pos="-7.2000 -0.8000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_22_6" type="box" pos="-7.2000 -0.4000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_22_7" type="box" pos="-7.2000 0.0000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_22_8" type="box" pos="-7.2000 0.4000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_22_9" type="box" pos="-7.2000 0.8000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_22_10" type="box" pos="-7.2000 1.2000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_22_11" type="box" pos="-7.2000 1.6000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_22_12" type="box" pos="-7.2000 2.0000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_22_13" type="box" pos="-7.2000 2.4000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_22_14" type="box" pos="-7.2000 2.8000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_23_0" type="box" pos="-6.8000 -2.8000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_23_1" type="box" pos="-6.8000 -2.4000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_23_2" type="box" pos="-6.8000 -2.0000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_23_3" type="box" pos="-6.8000 -1.6000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_23_4" type="box" pos="-6.8000 -1.2000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_23_5" type="box" pos="-6.8000 -0.8000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_23_6" type="box" pos="-6.8000 -0.4000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_23_7" type="box" pos="-6.8000 0.0000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_23_8" type="box" pos="-6.8000 0.4000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_23_9" type="box" pos="-6.8000 0.8000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_23_10" type="box" pos="-6.8000 1.2000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_23_11" type="box" pos="-6.8000 1.6000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_23_12" type="box" pos="-6.8000 2.0000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_23_13" type="box" pos="-6.8000 2.4000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_23_14" type="box" pos="-6.8000 2.8000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_24_0" type="box" pos="-6.4000 -2.8000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_24_1" type="box" pos="-6.4000 -2.4000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_24_2" type="box" pos="-6.4000 -2.0000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_24_3" type="box" pos="-6.4000 -1.6000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_24_4" type="box" pos="-6.4000 -1.2000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_24_5" type="box" pos="-6.4000 -0.8000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_24_6" type="box" pos="-6.4000 -0.4000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_24_7" type="box" pos="-6.4000 0.0000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_24_8" type="box" pos="-6.4000 0.4000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_24_9" type="box" pos="-6.4000 0.8000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_24_10" type="box" pos="-6.4000 1.2000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_24_11" type="box" pos="-6.4000 1.6000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_24_12" type="box" pos="-6.4000 2.0000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_24_13" type="box" pos="-6.4000 2.4000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_24_14" type="box" pos="-6.4000 2.8000 0.2640" size="0.2000 0.2000 0.2640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_25_0" type="box" pos="-6.0000 -2.8000 0.2340" size="0.2000 0.2000 0.2340" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_25_1" type="box" pos="-6.0000 -2.4000 0.2340" size="0.2000 0.2000 0.2340" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_25_2" type="box" pos="-6.0000 -2.0000 0.2340" size="0.2000 0.2000 0.2340" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_25_3" type="box" pos="-6.0000 -1.6000 0.2340" size="0.2000 0.2000 0.2340" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_25_4" type="box" pos="-6.0000 -1.2000 0.2340" size="0.2000 0.2000 0.2340" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_25_5" type="box" pos="-6.0000 -0.8000 0.2340" size="0.2000 0.2000 0.2340" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_25_6" type="box" pos="-6.0000 -0.4000 0.2340" size="0.2000 0.2000 0.2340" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_25_7" type="box" pos="-6.0000 0.0000 0.2340" size="0.2000 0.2000 0.2340" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_25_8" type="box" pos="-6.0000 0.4000 0.2340" size="0.2000 0.2000 0.2340" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_25_9" type="box" pos="-6.0000 0.8000 0.2340" size="0.2000 0.2000 0.2340" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_25_10" type="box" pos="-6.0000 1.2000 0.2340" size="0.2000 0.2000 0.2340" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_25_11" type="box" pos="-6.0000 1.6000 0.2340" size="0.2000 0.2000 0.2340" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_25_12" type="box" pos="-6.0000 2.0000 0.2340" size="0.2000 0.2000 0.2340" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_25_13" type="box" pos="-6.0000 2.4000 0.2340" size="0.2000 0.2000 0.2340" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_25_14" type="box" pos="-6.0000 2.8000 0.2340" size="0.2000 0.2000 0.2340" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_26_0" type="box" pos="-5.6000 -2.8000 0.2040" size="0.2000 0.2000 0.2040" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_26_1" type="box" pos="-5.6000 -2.4000 0.2040" size="0.2000 0.2000 0.2040" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_26_2" type="box" pos="-5.6000 -2.0000 0.2040" size="0.2000 0.2000 0.2040" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_26_3" type="box" pos="-5.6000 -1.6000 0.2040" size="0.2000 0.2000 0.2040" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_26_4" type="box" pos="-5.6000 -1.2000 0.2040" size="0.2000 0.2000 0.2040" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_26_5" type="box" pos="-5.6000 -0.8000 0.2040" size="0.2000 0.2000 0.2040" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_26_6" type="box" pos="-5.6000 -0.4000 0.2040" size="0.2000 0.2000 0.2040" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_26_7" type="box" pos="-5.6000 0.0000 0.2040" size="0.2000 0.2000 0.2040" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_26_8" type="box" pos="-5.6000 0.4000 0.2040" size="0.2000 0.2000 0.2040" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_26_9" type="box" pos="-5.6000 0.8000 0.2040" size="0.2000 0.2000 0.2040" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_26_10" type="box" pos="-5.6000 1.2000 0.2040" size="0.2000 0.2000 0.2040" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_26_11" type="box" pos="-5.6000 1.6000 0.2040" size="0.2000 0.2000 0.2040" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_26_12" type="box" pos="-5.6000 2.0000 0.2040" size="0.2000 0.2000 0.2040" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_26_13" type="box" pos="-5.6000 2.4000 0.2040" size="0.2000 0.2000 0.2040" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_26_14" type="box" pos="-5.6000 2.8000 0.2040" size="0.2000 0.2000 0.2040" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_27_0" type="box" pos="-5.2000 -2.8000 0.1740" size="0.2000 0.2000 0.1740" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_27_1" type="box" pos="-5.2000 -2.4000 0.1740" size="0.2000 0.2000 0.1740" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_27_2" type="box" pos="-5.2000 -2.0000 0.1740" size="0.2000 0.2000 0.1740" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_27_3" type="box" pos="-5.2000 -1.6000 0.1740" size="0.2000 0.2000 0.1740" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_27_4" type="box" pos="-5.2000 -1.2000 0.1740" size="0.2000 0.2000 0.1740" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_27_5" type="box" pos="-5.2000 -0.8000 0.1740" size="0.2000 0.2000 0.1740" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_27_6" type="box" pos="-5.2000 -0.4000 0.1740" size="0.2000 0.2000 0.1740" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_27_7" type="box" pos="-5.2000 0.0000 0.1740" size="0.2000 0.2000 0.1740" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_27_8" type="box" pos="-5.2000 0.4000 0.1740" size="0.2000 0.2000 0.1740" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_27_9" type="box" pos="-5.2000 0.8000 0.1740" size="0.2000 0.2000 0.1740" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_27_10" type="box" pos="-5.2000 1.2000 0.1740" size="0.2000 0.2000 0.1740" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_27_11" type="box" pos="-5.2000 1.6000 0.1740" size="0.2000 0.2000 0.1740" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_27_12" type="box" pos="-5.2000 2.0000 0.1740" size="0.2000 0.2000 0.1740" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_27_13" type="box" pos="-5.2000 2.4000 0.1740" size="0.2000 0.2000 0.1740" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_27_14" type="box" pos="-5.2000 2.8000 0.1740" size="0.2000 0.2000 0.1740" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_28_0" type="box" pos="-4.8000 -2.8000 0.1440" size="0.2000 0.2000 0.1440" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_28_1" type="box" pos="-4.8000 -2.4000 0.1440" size="0.2000 0.2000 0.1440" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_28_2" type="box" pos="-4.8000 -2.0000 0.1440" size="0.2000 0.2000 0.1440" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_28_3" type="box" pos="-4.8000 -1.6000 0.1440" size="0.2000 0.2000 0.1440" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_28_4" type="box" pos="-4.8000 -1.2000 0.1440" size="0.2000 0.2000 0.1440" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_28_5" type="box" pos="-4.8000 -0.8000 0.1440" size="0.2000 0.2000 0.1440" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_28_6" type="box" pos="-4.8000 -0.4000 0.1440" size="0.2000 0.2000 0.1440" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_28_7" type="box" pos="-4.8000 0.0000 0.1440" size="0.2000 0.2000 0.1440" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_28_8" type="box" pos="-4.8000 0.4000 0.1440" size="0.2000 0.2000 0.1440" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_28_9" type="box" pos="-4.8000 0.8000 0.1440" size="0.2000 0.2000 0.1440" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_28_10" type="box" pos="-4.8000 1.2000 0.1440" size="0.2000 0.2000 0.1440" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_28_11" type="box" pos="-4.8000 1.6000 0.1440" size="0.2000 0.2000 0.1440" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_28_12" type="box" pos="-4.8000 2.0000 0.1440" size="0.2000 0.2000 0.1440" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_28_13" type="box" pos="-4.8000 2.4000 0.1440" size="0.2000 0.2000 0.1440" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_28_14" type="box" pos="-4.8000 2.8000 0.1440" size="0.2000 0.2000 0.1440" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_29_0" type="box" pos="-4.4000 -2.8000 0.1140" size="0.2000 0.2000 0.1140" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_29_1" type="box" pos="-4.4000 -2.4000 0.1140" size="0.2000 0.2000 0.1140" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_29_2" type="box" pos="-4.4000 -2.0000 0.1140" size="0.2000 0.2000 0.1140" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_29_3" type="box" pos="-4.4000 -1.6000 0.1140" size="0.2000 0.2000 0.1140" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_29_4" type="box" pos="-4.4000 -1.2000 0.1140" size="0.2000 0.2000 0.1140" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_29_5" type="box" pos="-4.4000 -0.8000 0.1140" size="0.2000 0.2000 0.1140" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_29_6" type="box" pos="-4.4000 -0.4000 0.1140" size="0.2000 0.2000 0.1140" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_29_7" type="box" pos="-4.4000 0.0000 0.1140" size="0.2000 0.2000 0.1140" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_29_8" type="box" pos="-4.4000 0.4000 0.1140" size="0.2000 0.2000 0.1140" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_29_9" type="box" pos="-4.4000 0.8000 0.1140" size="0.2000 0.2000 0.1140" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_29_10" type="box" pos="-4.4000 1.2000 0.1140" size="0.2000 0.2000 0.1140" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_29_11" type="box" pos="-4.4000 1.6000 0.1140" size="0.2000 0.2000 0.1140" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_29_12" type="box" pos="-4.4000 2.0000 0.1140" size="0.2000 0.2000 0.1140" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_29_13" type="box" pos="-4.4000 2.4000 0.1140" size="0.2000 0.2000 0.1140" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_29_14" type="box" pos="-4.4000 2.8000 0.1140" size="0.2000 0.2000 0.1140" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_30_0" type="box" pos="-4.0000 -2.8000 0.0840" size="0.2000 0.2000 0.0840" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_30_1" type="box" pos="-4.0000 -2.4000 0.0840" size="0.2000 0.2000 0.0840" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_30_2" type="box" pos="-4.0000 -2.0000 0.0840" size="0.2000 0.2000 0.0840" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_30_3" type="box" pos="-4.0000 -1.6000 0.0840" size="0.2000 0.2000 0.0840" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_30_4" type="box" pos="-4.0000 -1.2000 0.0840" size="0.2000 0.2000 0.0840" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_30_5" type="box" pos="-4.0000 -0.8000 0.0840" size="0.2000 0.2000 0.0840" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_30_6" type="box" pos="-4.0000 -0.4000 0.0840" size="0.2000 0.2000 0.0840" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_30_7" type="box" pos="-4.0000 0.0000 0.0840" size="0.2000 0.2000 0.0840" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_30_8" type="box" pos="-4.0000 0.4000 0.0840" size="0.2000 0.2000 0.0840" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_30_9" type="box" pos="-4.0000 0.8000 0.0840" size="0.2000 0.2000 0.0840" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_30_10" type="box" pos="-4.0000 1.2000 0.0840" size="0.2000 0.2000 0.0840" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_30_11" type="box" pos="-4.0000 1.6000 0.0840" size="0.2000 0.2000 0.0840" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_30_12" type="box" pos="-4.0000 2.0000 0.0840" size="0.2000 0.2000 0.0840" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_30_13" type="box" pos="-4.0000 2.4000 0.0840" size="0.2000 0.2000 0.0840" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_30_14" type="box" pos="-4.0000 2.8000 0.0840" size="0.2000 0.2000 0.0840" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_31_0" type="box" pos="-3.6000 -2.8000 0.0540" size="0.2000 0.2000 0.0540" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_31_1" type="box" pos="-3.6000 -2.4000 0.0540" size="0.2000 0.2000 0.0540" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_31_2" type="box" pos="-3.6000 -2.0000 0.0540" size="0.2000 0.2000 0.0540" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_31_3" type="box" pos="-3.6000 -1.6000 0.0540" size="0.2000 0.2000 0.0540" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_31_4" type="box" pos="-3.6000 -1.2000 0.0540" size="0.2000 0.2000 0.0540" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_31_5" type="box" pos="-3.6000 -0.8000 0.0540" size="0.2000 0.2000 0.0540" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_31_6" type="box" pos="-3.6000 -0.4000 0.0540" size="0.2000 0.2000 0.0540" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_31_7" type="box" pos="-3.6000 0.0000 0.0540" size="0.2000 0.2000 0.0540" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_31_8" type="box" pos="-3.6000 0.4000 0.0540" size="0.2000 0.2000 0.0540" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_31_9" type="box" pos="-3.6000 0.8000 0.0540" size="0.2000 0.2000 0.0540" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_31_10" type="box" pos="-3.6000 1.2000 0.0540" size="0.2000 0.2000 0.0540" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_31_11" type="box" pos="-3.6000 1.6000 0.0540" size="0.2000 0.2000 0.0540" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_31_12" type="box" pos="-3.6000 2.0000 0.0540" size="0.2000 0.2000 0.0540" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_31_13" type="box" pos="-3.6000 2.4000 0.0540" size="0.2000 0.2000 0.0540" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_31_14" type="box" pos="-3.6000 2.8000 0.0540" size="0.2000 0.2000 0.0540" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_32_0" type="box" pos="-3.2000 -2.8000 0.0240" size="0.2000 0.2000 0.0240" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_32_1" type="box" pos="-3.2000 -2.4000 0.0240" size="0.2000 0.2000 0.0240" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_32_2" type="box" pos="-3.2000 -2.0000 0.0240" size="0.2000 0.2000 0.0240" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_32_3" type="box" pos="-3.2000 -1.6000 0.0240" size="0.2000 0.2000 0.0240" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_32_4" type="box" pos="-3.2000 -1.2000 0.0240" size="0.2000 0.2000 0.0240" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_32_5" type="box" pos="-3.2000 -0.8000 0.0240" size="0.2000 0.2000 0.0240" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_32_6" type="box" pos="-3.2000 -0.4000 0.0240" size="0.2000 0.2000 0.0240" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_32_7" type="box" pos="-3.2000 0.0000 0.0240" size="0.2000 0.2000 0.0240" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_32_8" type="box" pos="-3.2000 0.4000 0.0240" size="0.2000 0.2000 0.0240" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_32_9" type="box" pos="-3.2000 0.8000 0.0240" size="0.2000 0.2000 0.0240" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_32_10" type="box" pos="-3.2000 1.2000 0.0240" size="0.2000 0.2000 0.0240" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_32_11" type="box" pos="-3.2000 1.6000 0.0240" size="0.2000 0.2000 0.0240" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_32_12" type="box" pos="-3.2000 2.0000 0.0240" size="0.2000 0.2000 0.0240" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_32_13" type="box" pos="-3.2000 2.4000 0.0240" size="0.2000 0.2000 0.0240" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_32_14" type="box" pos="-3.2000 2.8000 0.0240" size="0.2000 0.2000 0.0240" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_33_0" type="box" pos="-2.8000 -2.8000 0.0309" size="0.2000 0.2000 0.0309" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_33_1" type="box" pos="-2.8000 -2.4000 0.0308" size="0.2000 0.2000 0.0308" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_33_2" type="box" pos="-2.8000 -2.0000 0.0338" size="0.2000 0.2000 0.0338" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_33_3" type="box" pos="-2.8000 -1.6000 0.0350" size="0.2000 0.2000 0.0350" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_33_4" type="box" pos="-2.8000 -1.2000 0.0363" size="0.2000 0.2000 0.0363" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_33_5" type="box" pos="-2.8000 -0.8000 0.0348" size="0.2000 0.2000 0.0348" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_33_6" type="box" pos="-2.8000 -0.4000 0.0341" size="0.2000 0.2000 0.0341" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_33_7" type="box" pos="-2.8000 0.0000 0.0331" size="0.2000 0.2000 0.0331" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_33_8" type="box" pos="-2.8000 0.4000 0.0311" size="0.2000 0.2000 0.0311" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_33_9" type="box" pos="-2.8000 0.8000 0.0291" size="0.2000 0.2000 0.0291" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_33_10" type="box" pos="-2.8000 1.2000 0.0267" size="0.2000 0.2000 0.0267" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_33_11" type="box" pos="-2.8000 1.6000 0.0262" size="0.2000 0.2000 0.0262" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_33_12" type="box" pos="-2.8000 2.0000 0.0276" size="0.2000 0.2000 0.0276" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_33_13" type="box" pos="-2.8000 2.4000 0.0266" size="0.2000 0.2000 0.0266" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_33_14" type="box" pos="-2.8000 2.8000 0.0256" size="0.2000 0.2000 0.0256" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_34_0" type="box" pos="-2.4000 -2.8000 0.0386" size="0.2000 0.2000 0.0386" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_34_1" type="box" pos="-2.4000 -2.4000 0.0416" size="0.2000 0.2000 0.0416" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_34_2" type="box" pos="-2.4000 -2.0000 0.0407" size="0.2000 0.2000 0.0407" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_34_3" type="box" pos="-2.4000 -1.6000 0.0418" size="0.2000 0.2000 0.0418" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_34_4" type="box" pos="-2.4000 -1.2000 0.0423" size="0.2000 0.2000 0.0423" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_34_5" type="box" pos="-2.4000 -0.8000 0.0414" size="0.2000 0.2000 0.0414" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_34_6" type="box" pos="-2.4000 -0.4000 0.0417" size="0.2000 0.2000 0.0417" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_34_7" type="box" pos="-2.4000 0.0000 0.0416" size="0.2000 0.2000 0.0416" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_34_8" type="box" pos="-2.4000 0.4000 0.0395" size="0.2000 0.2000 0.0395" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_34_9" type="box" pos="-2.4000 0.8000 0.0373" size="0.2000 0.2000 0.0373" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_34_10" type="box" pos="-2.4000 1.2000 0.0344" size="0.2000 0.2000 0.0344" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_34_11" type="box" pos="-2.4000 1.6000 0.0341" size="0.2000 0.2000 0.0341" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_34_12" type="box" pos="-2.4000 2.0000 0.0280" size="0.2000 0.2000 0.0280" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_34_13" type="box" pos="-2.4000 2.4000 0.0311" size="0.2000 0.2000 0.0311" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_34_14" type="box" pos="-2.4000 2.8000 0.0311" size="0.2000 0.2000 0.0311" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_35_0" type="box" pos="-2.0000 -2.8000 0.0438" size="0.2000 0.2000 0.0438" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_35_1" type="box" pos="-2.0000 -2.4000 0.0471" size="0.2000 0.2000 0.0471" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_35_2" type="box" pos="-2.0000 -2.0000 0.0482" size="0.2000 0.2000 0.0482" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_35_3" type="box" pos="-2.0000 -1.6000 0.0355" size="0.2000 0.2000 0.0355" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_35_4" type="box" pos="-2.0000 -1.2000 0.0348" size="0.2000 0.2000 0.0348" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_35_5" type="box" pos="-2.0000 -0.8000 0.0421" size="0.2000 0.2000 0.0421" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_35_6" type="box" pos="-2.0000 -0.4000 0.0480" size="0.2000 0.2000 0.0480" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_35_7" type="box" pos="-2.0000 0.0000 0.0480" size="0.2000 0.2000 0.0480" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_35_8" type="box" pos="-2.0000 0.4000 0.0433" size="0.2000 0.2000 0.0433" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_35_9" type="box" pos="-2.0000 0.8000 0.0444" size="0.2000 0.2000 0.0444" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_35_10" type="box" pos="-2.0000 1.2000 0.0482" size="0.2000 0.2000 0.0482" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_35_11" type="box" pos="-2.0000 1.6000 0.0435" size="0.2000 0.2000 0.0435" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_35_12" type="box" pos="-2.0000 2.0000 0.0353" size="0.2000 0.2000 0.0353" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_35_13" type="box" pos="-2.0000 2.4000 0.0355" size="0.2000 0.2000 0.0355" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_35_14" type="box" pos="-2.0000 2.8000 0.0396" size="0.2000 0.2000 0.0396" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_36_0" type="box" pos="-1.6000 -2.8000 0.0542" size="0.2000 0.2000 0.0542" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_36_1" type="box" pos="-1.6000 -2.4000 0.0486" size="0.2000 0.2000 0.0486" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_36_2" type="box" pos="-1.6000 -2.0000 0.0391" size="0.2000 0.2000 0.0391" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_36_3" type="box" pos="-1.6000 -1.6000 0.0337" size="0.2000 0.2000 0.0337" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_36_4" type="box" pos="-1.6000 -1.2000 0.0313" size="0.2000 0.2000 0.0313" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_36_5" type="box" pos="-1.6000 -0.8000 0.0409" size="0.2000 0.2000 0.0409" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_36_6" type="box" pos="-1.6000 -0.4000 0.0492" size="0.2000 0.2000 0.0492" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_36_7" type="box" pos="-1.6000 0.0000 0.0515" size="0.2000 0.2000 0.0515" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_36_8" type="box" pos="-1.6000 0.4000 0.0511" size="0.2000 0.2000 0.0511" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_36_9" type="box" pos="-1.6000 0.8000 0.0521" size="0.2000 0.2000 0.0521" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_36_10" type="box" pos="-1.6000 1.2000 0.0513" size="0.2000 0.2000 0.0513" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_36_11" type="box" pos="-1.6000 1.6000 0.0490" size="0.2000 0.2000 0.0490" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_36_12" type="box" pos="-1.6000 2.0000 0.0441" size="0.2000 0.2000 0.0441" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_36_13" type="box" pos="-1.6000 2.4000 0.0436" size="0.2000 0.2000 0.0436" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_36_14" type="box" pos="-1.6000 2.8000 0.0396" size="0.2000 0.2000 0.0396" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_37_0" type="box" pos="-1.2000 -2.8000 0.0613" size="0.2000 0.2000 0.0613" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_37_1" type="box" pos="-1.2000 -2.4000 0.0482" size="0.2000 0.2000 0.0482" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_37_2" type="box" pos="-1.2000 -2.0000 0.0373" size="0.2000 0.2000 0.0373" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_37_3" type="box" pos="-1.2000 -1.6000 0.0330" size="0.2000 0.2000 0.0330" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_37_4" type="box" pos="-1.2000 -1.2000 0.0370" size="0.2000 0.2000 0.0370" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_37_5" type="box" pos="-1.2000 -0.8000 0.0412" size="0.2000 0.2000 0.0412" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_37_6" type="box" pos="-1.2000 -0.4000 0.0497" size="0.2000 0.2000 0.0497" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_37_7" type="box" pos="-1.2000 0.0000 0.0557" size="0.2000 0.2000 0.0557" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_37_8" type="box" pos="-1.2000 0.4000 0.0563" size="0.2000 0.2000 0.0563" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_37_9" type="box" pos="-1.2000 0.8000 0.0516" size="0.2000 0.2000 0.0516" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_37_10" type="box" pos="-1.2000 1.2000 0.0464" size="0.2000 0.2000 0.0464" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_37_11" type="box" pos="-1.2000 1.6000 0.0502" size="0.2000 0.2000 0.0502" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_37_12" type="box" pos="-1.2000 2.0000 0.0469" size="0.2000 0.2000 0.0469" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_37_13" type="box" pos="-1.2000 2.4000 0.0439" size="0.2000 0.2000 0.0439" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_37_14" type="box" pos="-1.2000 2.8000 0.0400" size="0.2000 0.2000 0.0400" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_38_0" type="box" pos="-0.8000 -2.8000 0.0513" size="0.2000 0.2000 0.0513" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_38_1" type="box" pos="-0.8000 -2.4000 0.0439" size="0.2000 0.2000 0.0439" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_38_2" type="box" pos="-0.8000 -2.0000 0.0382" size="0.2000 0.2000 0.0382" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_38_3" type="box" pos="-0.8000 -1.6000 0.0350" size="0.2000 0.2000 0.0350" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_38_4" type="box" pos="-0.8000 -1.2000 0.0347" size="0.2000 0.2000 0.0347" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_38_5" type="box" pos="-0.8000 -0.8000 0.0370" size="0.2000 0.2000 0.0370" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_38_6" type="box" pos="-0.8000 -0.4000 0.0408" size="0.2000 0.2000 0.0408" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_38_7" type="box" pos="-0.8000 0.0000 0.0457" size="0.2000 0.2000 0.0457" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_38_8" type="box" pos="-0.8000 0.4000 0.0480" size="0.2000 0.2000 0.0480" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_38_9" type="box" pos="-0.8000 0.8000 0.0457" size="0.2000 0.2000 0.0457" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_38_10" type="box" pos="-0.8000 1.2000 0.0430" size="0.2000 0.2000 0.0430" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_38_11" type="box" pos="-0.8000 1.6000 0.0468" size="0.2000 0.2000 0.0468" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_38_12" type="box" pos="-0.8000 2.0000 0.0426" size="0.2000 0.2000 0.0426" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_38_13" type="box" pos="-0.8000 2.4000 0.0437" size="0.2000 0.2000 0.0437" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_38_14" type="box" pos="-0.8000 2.8000 0.0446" size="0.2000 0.2000 0.0446" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_39_0" type="box" pos="-0.4000 -2.8000 0.0430" size="0.2000 0.2000 0.0430" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_39_1" type="box" pos="-0.4000 -2.4000 0.0379" size="0.2000 0.2000 0.0379" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_39_2" type="box" pos="-0.4000 -2.0000 0.0352" size="0.2000 0.2000 0.0352" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_39_3" type="box" pos="-0.4000 -1.6000 0.0365" size="0.2000 0.2000 0.0365" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_39_4" type="box" pos="-0.4000 -1.2000 0.0368" size="0.2000 0.2000 0.0368" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_39_5" type="box" pos="-0.4000 -0.8000 0.0346" size="0.2000 0.2000 0.0346" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_39_6" type="box" pos="-0.4000 -0.4000 0.0307" size="0.2000 0.2000 0.0307" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_39_7" type="box" pos="-0.4000 0.0000 0.0347" size="0.2000 0.2000 0.0347" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_39_8" type="box" pos="-0.4000 0.4000 0.0399" size="0.2000 0.2000 0.0399" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_39_9" type="box" pos="-0.4000 0.8000 0.0409" size="0.2000 0.2000 0.0409" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_39_10" type="box" pos="-0.4000 1.2000 0.0414" size="0.2000 0.2000 0.0414" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_39_11" type="box" pos="-0.4000 1.6000 0.0407" size="0.2000 0.2000 0.0407" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_39_12" type="box" pos="-0.4000 2.0000 0.0393" size="0.2000 0.2000 0.0393" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_39_13" type="box" pos="-0.4000 2.4000 0.0408" size="0.2000 0.2000 0.0408" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_39_14" type="box" pos="-0.4000 2.8000 0.0456" size="0.2000 0.2000 0.0456" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_40_0" type="box" pos="0.0000 -2.8000 0.0357" size="0.2000 0.2000 0.0357" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_40_1" type="box" pos="0.0000 -2.4000 0.0363" size="0.2000 0.2000 0.0363" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_40_2" type="box" pos="0.0000 -2.0000 0.0375" size="0.2000 0.2000 0.0375" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_40_3" type="box" pos="0.0000 -1.6000 0.0378" size="0.2000 0.2000 0.0378" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_40_4" type="box" pos="0.0000 -1.2000 0.0385" size="0.2000 0.2000 0.0385" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_40_5" type="box" pos="0.0000 -0.8000 0.0350" size="0.2000 0.2000 0.0350" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_40_6" type="box" pos="0.0000 -0.4000 0.0320" size="0.2000 0.2000 0.0320" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_40_7" type="box" pos="0.0000 0.0000 0.0338" size="0.2000 0.2000 0.0338" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_40_8" type="box" pos="0.0000 0.4000 0.0375" size="0.2000 0.2000 0.0375" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_40_9" type="box" pos="0.0000 0.8000 0.0400" size="0.2000 0.2000 0.0400" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_40_10" type="box" pos="0.0000 1.2000 0.0403" size="0.2000 0.2000 0.0403" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_40_11" type="box" pos="0.0000 1.6000 0.0383" size="0.2000 0.2000 0.0383" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_40_12" type="box" pos="0.0000 2.0000 0.0394" size="0.2000 0.2000 0.0394" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_40_13" type="box" pos="0.0000 2.4000 0.0393" size="0.2000 0.2000 0.0393" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_40_14" type="box" pos="0.0000 2.8000 0.0441" size="0.2000 0.2000 0.0441" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_41_0" type="box" pos="0.4000 -2.8000 0.0347" size="0.2000 0.2000 0.0347" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_41_1" type="box" pos="0.4000 -2.4000 0.0405" size="0.2000 0.2000 0.0405" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_41_2" type="box" pos="0.4000 -2.0000 0.0447" size="0.2000 0.2000 0.0447" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_41_3" type="box" pos="0.4000 -1.6000 0.0431" size="0.2000 0.2000 0.0431" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_41_4" type="box" pos="0.4000 -1.2000 0.0405" size="0.2000 0.2000 0.0405" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_41_5" type="box" pos="0.4000 -0.8000 0.0399" size="0.2000 0.2000 0.0399" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_41_6" type="box" pos="0.4000 -0.4000 0.0410" size="0.2000 0.2000 0.0410" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_41_7" type="box" pos="0.4000 0.0000 0.0410" size="0.2000 0.2000 0.0410" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_41_8" type="box" pos="0.4000 0.4000 0.0408" size="0.2000 0.2000 0.0408" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_41_9" type="box" pos="0.4000 0.8000 0.0419" size="0.2000 0.2000 0.0419" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_41_10" type="box" pos="0.4000 1.2000 0.0421" size="0.2000 0.2000 0.0421" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_41_11" type="box" pos="0.4000 1.6000 0.0399" size="0.2000 0.2000 0.0399" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_41_12" type="box" pos="0.4000 2.0000 0.0391" size="0.2000 0.2000 0.0391" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_41_13" type="box" pos="0.4000 2.4000 0.0425" size="0.2000 0.2000 0.0425" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_41_14" type="box" pos="0.4000 2.8000 0.0471" size="0.2000 0.2000 0.0471" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_42_0" type="box" pos="0.8000 -2.8000 0.0389" size="0.2000 0.2000 0.0389" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_42_1" type="box" pos="0.8000 -2.4000 0.0442" size="0.2000 0.2000 0.0442" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_42_2" type="box" pos="0.8000 -2.0000 0.0480" size="0.2000 0.2000 0.0480" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_42_3" type="box" pos="0.8000 -1.6000 0.0484" size="0.2000 0.2000 0.0484" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_42_4" type="box" pos="0.8000 -1.2000 0.0449" size="0.2000 0.2000 0.0449" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_42_5" type="box" pos="0.8000 -0.8000 0.0496" size="0.2000 0.2000 0.0496" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_42_6" type="box" pos="0.8000 -0.4000 0.0522" size="0.2000 0.2000 0.0522" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_42_7" type="box" pos="0.8000 0.0000 0.0486" size="0.2000 0.2000 0.0486" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_42_8" type="box" pos="0.8000 0.4000 0.0443" size="0.2000 0.2000 0.0443" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_42_9" type="box" pos="0.8000 0.8000 0.0437" size="0.2000 0.2000 0.0437" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_42_10" type="box" pos="0.8000 1.2000 0.0460" size="0.2000 0.2000 0.0460" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_42_11" type="box" pos="0.8000 1.6000 0.0421" size="0.2000 0.2000 0.0421" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_42_12" type="box" pos="0.8000 2.0000 0.0415" size="0.2000 0.2000 0.0415" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_42_13" type="box" pos="0.8000 2.4000 0.0502" size="0.2000 0.2000 0.0502" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_42_14" type="box" pos="0.8000 2.8000 0.0562" size="0.2000 0.2000 0.0562" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_43_0" type="box" pos="1.2000 -2.8000 0.0393" size="0.2000 0.2000 0.0393" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_43_1" type="box" pos="1.2000 -2.4000 0.0455" size="0.2000 0.2000 0.0455" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_43_2" type="box" pos="1.2000 -2.0000 0.0521" size="0.2000 0.2000 0.0521" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_43_3" type="box" pos="1.2000 -1.6000 0.0506" size="0.2000 0.2000 0.0506" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_43_4" type="box" pos="1.2000 -1.2000 0.0514" size="0.2000 0.2000 0.0514" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_43_5" type="box" pos="1.2000 -0.8000 0.0564" size="0.2000 0.2000 0.0564" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_43_6" type="box" pos="1.2000 -0.4000 0.0579" size="0.2000 0.2000 0.0579" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_43_7" type="box" pos="1.2000 0.0000 0.0510" size="0.2000 0.2000 0.0510" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_43_8" type="box" pos="1.2000 0.4000 0.0460" size="0.2000 0.2000 0.0460" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_43_9" type="box" pos="1.2000 0.8000 0.0475" size="0.2000 0.2000 0.0475" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_43_10" type="box" pos="1.2000 1.2000 0.0491" size="0.2000 0.2000 0.0491" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_43_11" type="box" pos="1.2000 1.6000 0.0450" size="0.2000 0.2000 0.0450" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_43_12" type="box" pos="1.2000 2.0000 0.0479" size="0.2000 0.2000 0.0479" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_43_13" type="box" pos="1.2000 2.4000 0.0562" size="0.2000 0.2000 0.0562" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_43_14" type="box" pos="1.2000 2.8000 0.0640" size="0.2000 0.2000 0.0640" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_44_0" type="box" pos="1.6000 -2.8000 0.0451" size="0.2000 0.2000 0.0451" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_44_1" type="box" pos="1.6000 -2.4000 0.0426" size="0.2000 0.2000 0.0426" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_44_2" type="box" pos="1.6000 -2.0000 0.0490" size="0.2000 0.2000 0.0490" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_44_3" type="box" pos="1.6000 -1.6000 0.0555" size="0.2000 0.2000 0.0555" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_44_4" type="box" pos="1.6000 -1.2000 0.0580" size="0.2000 0.2000 0.0580" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_44_5" type="box" pos="1.6000 -0.8000 0.0568" size="0.2000 0.2000 0.0568" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_44_6" type="box" pos="1.6000 -0.4000 0.0563" size="0.2000 0.2000 0.0563" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_44_7" type="box" pos="1.6000 0.0000 0.0538" size="0.2000 0.2000 0.0538" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_44_8" type="box" pos="1.6000 0.4000 0.0507" size="0.2000 0.2000 0.0507" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_44_9" type="box" pos="1.6000 0.8000 0.0477" size="0.2000 0.2000 0.0477" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_44_10" type="box" pos="1.6000 1.2000 0.0482" size="0.2000 0.2000 0.0482" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_44_11" type="box" pos="1.6000 1.6000 0.0471" size="0.2000 0.2000 0.0471" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_44_12" type="box" pos="1.6000 2.0000 0.0443" size="0.2000 0.2000 0.0443" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_44_13" type="box" pos="1.6000 2.4000 0.0502" size="0.2000 0.2000 0.0502" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_44_14" type="box" pos="1.6000 2.8000 0.0556" size="0.2000 0.2000 0.0556" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_45_0" type="box" pos="2.0000 -2.8000 0.0440" size="0.2000 0.2000 0.0440" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_45_1" type="box" pos="2.0000 -2.4000 0.0375" size="0.2000 0.2000 0.0375" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_45_2" type="box" pos="2.0000 -2.0000 0.0382" size="0.2000 0.2000 0.0382" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_45_3" type="box" pos="2.0000 -1.6000 0.0446" size="0.2000 0.2000 0.0446" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_45_4" type="box" pos="2.0000 -1.2000 0.0534" size="0.2000 0.2000 0.0534" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_45_5" type="box" pos="2.0000 -0.8000 0.0562" size="0.2000 0.2000 0.0562" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_45_6" type="box" pos="2.0000 -0.4000 0.0559" size="0.2000 0.2000 0.0559" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_45_7" type="box" pos="2.0000 0.0000 0.0546" size="0.2000 0.2000 0.0546" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_45_8" type="box" pos="2.0000 0.4000 0.0528" size="0.2000 0.2000 0.0528" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_45_9" type="box" pos="2.0000 0.8000 0.0465" size="0.2000 0.2000 0.0465" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_45_10" type="box" pos="2.0000 1.2000 0.0393" size="0.2000 0.2000 0.0393" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_45_11" type="box" pos="2.0000 1.6000 0.0360" size="0.2000 0.2000 0.0360" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_45_12" type="box" pos="2.0000 2.0000 0.0356" size="0.2000 0.2000 0.0356" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_45_13" type="box" pos="2.0000 2.4000 0.0397" size="0.2000 0.2000 0.0397" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_45_14" type="box" pos="2.0000 2.8000 0.0386" size="0.2000 0.2000 0.0386" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_46_0" type="box" pos="2.4000 -2.8000 0.0363" size="0.2000 0.2000 0.0363" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_46_1" type="box" pos="2.4000 -2.4000 0.0334" size="0.2000 0.2000 0.0334" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_46_2" type="box" pos="2.4000 -2.0000 0.0302" size="0.2000 0.2000 0.0302" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_46_3" type="box" pos="2.4000 -1.6000 0.0303" size="0.2000 0.2000 0.0303" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_46_4" type="box" pos="2.4000 -1.2000 0.0341" size="0.2000 0.2000 0.0341" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_46_5" type="box" pos="2.4000 -0.8000 0.0367" size="0.2000 0.2000 0.0367" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_46_6" type="box" pos="2.4000 -0.4000 0.0405" size="0.2000 0.2000 0.0405" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_46_7" type="box" pos="2.4000 0.0000 0.0411" size="0.2000 0.2000 0.0411" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_46_8" type="box" pos="2.4000 0.4000 0.0383" size="0.2000 0.2000 0.0383" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_46_9" type="box" pos="2.4000 0.8000 0.0344" size="0.2000 0.2000 0.0344" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_46_10" type="box" pos="2.4000 1.2000 0.0323" size="0.2000 0.2000 0.0323" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_46_11" type="box" pos="2.4000 1.6000 0.0278" size="0.2000 0.2000 0.0278" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_46_12" type="box" pos="2.4000 2.0000 0.0269" size="0.2000 0.2000 0.0269" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_46_13" type="box" pos="2.4000 2.4000 0.0302" size="0.2000 0.2000 0.0302" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_46_14" type="box" pos="2.4000 2.8000 0.0296" size="0.2000 0.2000 0.0296" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_47_0" type="box" pos="2.8000 -2.8000 0.0287" size="0.2000 0.2000 0.0287" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_47_1" type="box" pos="2.8000 -2.4000 0.0283" size="0.2000 0.2000 0.0283" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_47_2" type="box" pos="2.8000 -2.0000 0.0282" size="0.2000 0.2000 0.0282" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_47_3" type="box" pos="2.8000 -1.6000 0.0260" size="0.2000 0.2000 0.0260" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_47_4" type="box" pos="2.8000 -1.2000 0.0259" size="0.2000 0.2000 0.0259" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_47_5" type="box" pos="2.8000 -0.8000 0.0282" size="0.2000 0.2000 0.0282" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_47_6" type="box" pos="2.8000 -0.4000 0.0323" size="0.2000 0.2000 0.0323" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_47_7" type="box" pos="2.8000 0.0000 0.0333" size="0.2000 0.2000 0.0333" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_47_8" type="box" pos="2.8000 0.4000 0.0317" size="0.2000 0.2000 0.0317" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_47_9" type="box" pos="2.8000 0.8000 0.0291" size="0.2000 0.2000 0.0291" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_47_10" type="box" pos="2.8000 1.2000 0.0266" size="0.2000 0.2000 0.0266" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_47_11" type="box" pos="2.8000 1.6000 0.0251" size="0.2000 0.2000 0.0251" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_47_12" type="box" pos="2.8000 2.0000 0.0240" size="0.2000 0.2000 0.0240" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_47_13" type="box" pos="2.8000 2.4000 0.0251" size="0.2000 0.2000 0.0251" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_47_14" type="box" pos="2.8000 2.8000 0.0258" size="0.2000 0.2000 0.0258" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_48_0" type="box" pos="3.2000 -2.8000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_48_1" type="box" pos="3.2000 -2.4000 0.0329" size="0.2000 0.2000 0.0329" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_48_2" type="box" pos="3.2000 -2.0000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_48_3" type="box" pos="3.2000 -1.6000 0.0329" size="0.2000 0.2000 0.0329" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_48_4" type="box" pos="3.2000 -1.2000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_48_5" type="box" pos="3.2000 -0.8000 0.0329" size="0.2000 0.2000 0.0329" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_48_6" type="box" pos="3.2000 -0.4000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_48_7" type="box" pos="3.2000 0.0000 0.0329" size="0.2000 0.2000 0.0329" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_48_8" type="box" pos="3.2000 0.4000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_48_9" type="box" pos="3.2000 0.8000 0.0329" size="0.2000 0.2000 0.0329" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_48_10" type="box" pos="3.2000 1.2000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_48_11" type="box" pos="3.2000 1.6000 0.0329" size="0.2000 0.2000 0.0329" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_48_12" type="box" pos="3.2000 2.0000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_48_13" type="box" pos="3.2000 2.4000 0.0329" size="0.2000 0.2000 0.0329" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_48_14" type="box" pos="3.2000 2.8000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_49_0" type="box" pos="3.6000 -2.8000 0.0379" size="0.2000 0.2000 0.0379" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_49_1" type="box" pos="3.6000 -2.4000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_49_2" type="box" pos="3.6000 -2.0000 0.0379" size="0.2000 0.2000 0.0379" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_49_3" type="box" pos="3.6000 -1.6000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_49_4" type="box" pos="3.6000 -1.2000 0.0379" size="0.2000 0.2000 0.0379" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_49_5" type="box" pos="3.6000 -0.8000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_49_6" type="box" pos="3.6000 -0.4000 0.0379" size="0.2000 0.2000 0.0379" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_49_7" type="box" pos="3.6000 0.0000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_49_8" type="box" pos="3.6000 0.4000 0.0379" size="0.2000 0.2000 0.0379" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_49_9" type="box" pos="3.6000 0.8000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_49_10" type="box" pos="3.6000 1.2000 0.0379" size="0.2000 0.2000 0.0379" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_49_11" type="box" pos="3.6000 1.6000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_49_12" type="box" pos="3.6000 2.0000 0.0379" size="0.2000 0.2000 0.0379" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_49_13" type="box" pos="3.6000 2.4000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_49_14" type="box" pos="3.6000 2.8000 0.0379" size="0.2000 0.2000 0.0379" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_50_0" type="box" pos="4.0000 -2.8000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_50_1" type="box" pos="4.0000 -2.4000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_50_2" type="box" pos="4.0000 -2.0000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_50_3" type="box" pos="4.0000 -1.6000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_50_4" type="box" pos="4.0000 -1.2000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_50_5" type="box" pos="4.0000 -0.8000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_50_6" type="box" pos="4.0000 -0.4000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_50_7" type="box" pos="4.0000 0.0000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_50_8" type="box" pos="4.0000 0.4000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_50_9" type="box" pos="4.0000 0.8000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_50_10" type="box" pos="4.0000 1.2000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_50_11" type="box" pos="4.0000 1.6000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_50_12" type="box" pos="4.0000 2.0000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_50_13" type="box" pos="4.0000 2.4000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_50_14" type="box" pos="4.0000 2.8000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_51_0" type="box" pos="4.4000 -2.8000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_51_1" type="box" pos="4.4000 -2.4000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_51_2" type="box" pos="4.4000 -2.0000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_51_3" type="box" pos="4.4000 -1.6000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_51_4" type="box" pos="4.4000 -1.2000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_51_5" type="box" pos="4.4000 -0.8000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_51_6" type="box" pos="4.4000 -0.4000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_51_7" type="box" pos="4.4000 0.0000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_51_8" type="box" pos="4.4000 0.4000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_51_9" type="box" pos="4.4000 0.8000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_51_10" type="box" pos="4.4000 1.2000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_51_11" type="box" pos="4.4000 1.6000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_51_12" type="box" pos="4.4000 2.0000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_51_13" type="box" pos="4.4000 2.4000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_51_14" type="box" pos="4.4000 2.8000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_52_0" type="box" pos="4.8000 -2.8000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_52_1" type="box" pos="4.8000 -2.4000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_52_2" type="box" pos="4.8000 -2.0000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_52_3" type="box" pos="4.8000 -1.6000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_52_4" type="box" pos="4.8000 -1.2000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_52_5" type="box" pos="4.8000 -0.8000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_52_6" type="box" pos="4.8000 -0.4000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_52_7" type="box" pos="4.8000 0.0000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_52_8" type="box" pos="4.8000 0.4000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_52_9" type="box" pos="4.8000 0.8000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_52_10" type="box" pos="4.8000 1.2000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_52_11" type="box" pos="4.8000 1.6000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_52_12" type="box" pos="4.8000 2.0000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_52_13" type="box" pos="4.8000 2.4000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_52_14" type="box" pos="4.8000 2.8000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_53_0" type="box" pos="5.2000 -2.8000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_53_1" type="box" pos="5.2000 -2.4000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_53_2" type="box" pos="5.2000 -2.0000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_53_3" type="box" pos="5.2000 -1.6000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_53_4" type="box" pos="5.2000 -1.2000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_53_5" type="box" pos="5.2000 -0.8000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_53_6" type="box" pos="5.2000 -0.4000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_53_7" type="box" pos="5.2000 0.0000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_53_8" type="box" pos="5.2000 0.4000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_53_9" type="box" pos="5.2000 0.8000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_53_10" type="box" pos="5.2000 1.2000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_53_11" type="box" pos="5.2000 1.6000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_53_12" type="box" pos="5.2000 2.0000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_53_13" type="box" pos="5.2000 2.4000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_53_14" type="box" pos="5.2000 2.8000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_54_0" type="box" pos="5.6000 -2.8000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_54_1" type="box" pos="5.6000 -2.4000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_54_2" type="box" pos="5.6000 -2.0000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_54_3" type="box" pos="5.6000 -1.6000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_54_4" type="box" pos="5.6000 -1.2000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_54_5" type="box" pos="5.6000 -0.8000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_54_6" type="box" pos="5.6000 -0.4000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_54_7" type="box" pos="5.6000 0.0000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_54_8" type="box" pos="5.6000 0.4000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_54_9" type="box" pos="5.6000 0.8000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_54_10" type="box" pos="5.6000 1.2000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_54_11" type="box" pos="5.6000 1.6000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_54_12" type="box" pos="5.6000 2.0000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_54_13" type="box" pos="5.6000 2.4000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_54_14" type="box" pos="5.6000 2.8000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_55_0" type="box" pos="6.0000 -2.8000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_55_1" type="box" pos="6.0000 -2.4000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_55_2" type="box" pos="6.0000 -2.0000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_55_3" type="box" pos="6.0000 -1.6000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_55_4" type="box" pos="6.0000 -1.2000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_55_5" type="box" pos="6.0000 -0.8000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_55_6" type="box" pos="6.0000 -0.4000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_55_7" type="box" pos="6.0000 0.0000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_55_8" type="box" pos="6.0000 0.4000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_55_9" type="box" pos="6.0000 0.8000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_55_10" type="box" pos="6.0000 1.2000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_55_11" type="box" pos="6.0000 1.6000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_55_12" type="box" pos="6.0000 2.0000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_55_13" type="box" pos="6.0000 2.4000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_55_14" type="box" pos="6.0000 2.8000 0.0429" size="0.2000 0.2000 0.0429" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_56_0" type="box" pos="6.4000 -2.8000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_56_1" type="box" pos="6.4000 -2.4000 0.0379" size="0.2000 0.2000 0.0379" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_56_2" type="box" pos="6.4000 -2.0000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_56_3" type="box" pos="6.4000 -1.6000 0.0379" size="0.2000 0.2000 0.0379" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_56_4" type="box" pos="6.4000 -1.2000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_56_5" type="box" pos="6.4000 -0.8000 0.0379" size="0.2000 0.2000 0.0379" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_56_6" type="box" pos="6.4000 -0.4000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_56_7" type="box" pos="6.4000 0.0000 0.0379" size="0.2000 0.2000 0.0379" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_56_8" type="box" pos="6.4000 0.4000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_56_9" type="box" pos="6.4000 0.8000 0.0379" size="0.2000 0.2000 0.0379" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_56_10" type="box" pos="6.4000 1.2000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_56_11" type="box" pos="6.4000 1.6000 0.0379" size="0.2000 0.2000 0.0379" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_56_12" type="box" pos="6.4000 2.0000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_56_13" type="box" pos="6.4000 2.4000 0.0379" size="0.2000 0.2000 0.0379" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_56_14" type="box" pos="6.4000 2.8000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_57_0" type="box" pos="6.8000 -2.8000 0.0329" size="0.2000 0.2000 0.0329" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_57_1" type="box" pos="6.8000 -2.4000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_57_2" type="box" pos="6.8000 -2.0000 0.0329" size="0.2000 0.2000 0.0329" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_57_3" type="box" pos="6.8000 -1.6000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_57_4" type="box" pos="6.8000 -1.2000 0.0329" size="0.2000 0.2000 0.0329" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_57_5" type="box" pos="6.8000 -0.8000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_57_6" type="box" pos="6.8000 -0.4000 0.0329" size="0.2000 0.2000 0.0329" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_57_7" type="box" pos="6.8000 0.0000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_57_8" type="box" pos="6.8000 0.4000 0.0329" size="0.2000 0.2000 0.0329" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_57_9" type="box" pos="6.8000 0.8000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_57_10" type="box" pos="6.8000 1.2000 0.0329" size="0.2000 0.2000 0.0329" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_57_11" type="box" pos="6.8000 1.6000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_57_12" type="box" pos="6.8000 2.0000 0.0329" size="0.2000 0.2000 0.0329" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_57_13" type="box" pos="6.8000 2.4000 0.0279" size="0.2000 0.2000 0.0279" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_57_14" type="box" pos="6.8000 2.8000 0.0329" size="0.2000 0.2000 0.0329" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_58_0" type="box" pos="7.2000 -2.8000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_58_1" type="box" pos="7.2000 -2.4000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_58_2" type="box" pos="7.2000 -2.0000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_58_3" type="box" pos="7.2000 -1.6000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_58_4" type="box" pos="7.2000 -1.2000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_58_5" type="box" pos="7.2000 -0.8000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_58_6" type="box" pos="7.2000 -0.4000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_58_7" type="box" pos="7.2000 0.0000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_58_8" type="box" pos="7.2000 0.4000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_58_9" type="box" pos="7.2000 0.8000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_58_10" type="box" pos="7.2000 1.2000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_58_11" type="box" pos="7.2000 1.6000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_58_12" type="box" pos="7.2000 2.0000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_58_13" type="box" pos="7.2000 2.4000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_58_14" type="box" pos="7.2000 2.8000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_59_0" type="box" pos="7.6000 -2.8000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_59_1" type="box" pos="7.6000 -2.4000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_59_2" type="box" pos="7.6000 -2.0000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_59_3" type="box" pos="7.6000 -1.6000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_59_4" type="box" pos="7.6000 -1.2000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_59_5" type="box" pos="7.6000 -0.8000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_59_6" type="box" pos="7.6000 -0.4000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_59_7" type="box" pos="7.6000 0.0000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_59_8" type="box" pos="7.6000 0.4000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_59_9" type="box" pos="7.6000 0.8000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_59_10" type="box" pos="7.6000 1.2000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_59_11" type="box" pos="7.6000 1.6000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_59_12" type="box" pos="7.6000 2.0000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_59_13" type="box" pos="7.6000 2.4000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_59_14" type="box" pos="7.6000 2.8000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_60_0" type="box" pos="8.0000 -2.8000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_60_1" type="box" pos="8.0000 -2.4000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_60_2" type="box" pos="8.0000 -2.0000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_60_3" type="box" pos="8.0000 -1.6000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_60_4" type="box" pos="8.0000 -1.2000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_60_5" type="box" pos="8.0000 -0.8000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_60_6" type="box" pos="8.0000 -0.4000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_60_7" type="box" pos="8.0000 0.0000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_60_8" type="box" pos="8.0000 0.4000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_60_9" type="box" pos="8.0000 0.8000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_60_10" type="box" pos="8.0000 1.2000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_60_11" type="box" pos="8.0000 1.6000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_60_12" type="box" pos="8.0000 2.0000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_60_13" type="box" pos="8.0000 2.4000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_60_14" type="box" pos="8.0000 2.8000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_61_0" type="box" pos="8.4000 -2.8000 0.0456" size="0.2000 0.2000 0.0456" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_61_1" type="box" pos="8.4000 -2.4000 0.0456" size="0.2000 0.2000 0.0456" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_61_2" type="box" pos="8.4000 -2.0000 0.0456" size="0.2000 0.2000 0.0456" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_61_3" type="box" pos="8.4000 -1.6000 0.0456" size="0.2000 0.2000 0.0456" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_61_4" type="box" pos="8.4000 -1.2000 0.0456" size="0.2000 0.2000 0.0456" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_61_5" type="box" pos="8.4000 -0.8000 0.0456" size="0.2000 0.2000 0.0456" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_61_6" type="box" pos="8.4000 -0.4000 0.0456" size="0.2000 0.2000 0.0456" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_61_7" type="box" pos="8.4000 0.0000 0.0456" size="0.2000 0.2000 0.0456" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_61_8" type="box" pos="8.4000 0.4000 0.0456" size="0.2000 0.2000 0.0456" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_61_9" type="box" pos="8.4000 0.8000 0.0456" size="0.2000 0.2000 0.0456" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_61_10" type="box" pos="8.4000 1.2000 0.0456" size="0.2000 0.2000 0.0456" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_61_11" type="box" pos="8.4000 1.6000 0.0456" size="0.2000 0.2000 0.0456" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_61_12" type="box" pos="8.4000 2.0000 0.0456" size="0.2000 0.2000 0.0456" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_61_13" type="box" pos="8.4000 2.4000 0.0456" size="0.2000 0.2000 0.0456" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_61_14" type="box" pos="8.4000 2.8000 0.0456" size="0.2000 0.2000 0.0456" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_62_0" type="box" pos="8.8000 -2.8000 0.0606" size="0.2000 0.2000 0.0606" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_62_1" type="box" pos="8.8000 -2.4000 0.0606" size="0.2000 0.2000 0.0606" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_62_2" type="box" pos="8.8000 -2.0000 0.0606" size="0.2000 0.2000 0.0606" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_62_3" type="box" pos="8.8000 -1.6000 0.0606" size="0.2000 0.2000 0.0606" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_62_4" type="box" pos="8.8000 -1.2000 0.0606" size="0.2000 0.2000 0.0606" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_62_5" type="box" pos="8.8000 -0.8000 0.0606" size="0.2000 0.2000 0.0606" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_62_6" type="box" pos="8.8000 -0.4000 0.0606" size="0.2000 0.2000 0.0606" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_62_7" type="box" pos="8.8000 0.0000 0.0606" size="0.2000 0.2000 0.0606" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_62_8" type="box" pos="8.8000 0.4000 0.0606" size="0.2000 0.2000 0.0606" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_62_9" type="box" pos="8.8000 0.8000 0.0606" size="0.2000 0.2000 0.0606" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_62_10" type="box" pos="8.8000 1.2000 0.0606" size="0.2000 0.2000 0.0606" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_62_11" type="box" pos="8.8000 1.6000 0.0606" size="0.2000 0.2000 0.0606" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_62_12" type="box" pos="8.8000 2.0000 0.0606" size="0.2000 0.2000 0.0606" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_62_13" type="box" pos="8.8000 2.4000 0.0606" size="0.2000 0.2000 0.0606" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_62_14" type="box" pos="8.8000 2.8000 0.0606" size="0.2000 0.2000 0.0606" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_63_0" type="box" pos="9.2000 -2.8000 0.0456" size="0.2000 0.2000 0.0456" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_63_1" type="box" pos="9.2000 -2.4000 0.0456" size="0.2000 0.2000 0.0456" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_63_2" type="box" pos="9.2000 -2.0000 0.0456" size="0.2000 0.2000 0.0456" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_63_3" type="box" pos="9.2000 -1.6000 0.0456" size="0.2000 0.2000 0.0456" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_63_4" type="box" pos="9.2000 -1.2000 0.0456" size="0.2000 0.2000 0.0456" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_63_5" type="box" pos="9.2000 -0.8000 0.0456" size="0.2000 0.2000 0.0456" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_63_6" type="box" pos="9.2000 -0.4000 0.0456" size="0.2000 0.2000 0.0456" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_63_7" type="box" pos="9.2000 0.0000 0.0456" size="0.2000 0.2000 0.0456" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_63_8" type="box" pos="9.2000 0.4000 0.0456" size="0.2000 0.2000 0.0456" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_63_9" type="box" pos="9.2000 0.8000 0.0456" size="0.2000 0.2000 0.0456" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_63_10" type="box" pos="9.2000 1.2000 0.0456" size="0.2000 0.2000 0.0456" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_63_11" type="box" pos="9.2000 1.6000 0.0456" size="0.2000 0.2000 0.0456" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_63_12" type="box" pos="9.2000 2.0000 0.0456" size="0.2000 0.2000 0.0456" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_63_13" type="box" pos="9.2000 2.4000 0.0456" size="0.2000 0.2000 0.0456" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_63_14" type="box" pos="9.2000 2.8000 0.0456" size="0.2000 0.2000 0.0456" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_64_0" type="box" pos="9.6000 -2.8000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_64_1" type="box" pos="9.6000 -2.4000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_64_2" type="box" pos="9.6000 -2.0000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_64_3" type="box" pos="9.6000 -1.6000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_64_4" type="box" pos="9.6000 -1.2000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_64_5" type="box" pos="9.6000 -0.8000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_64_6" type="box" pos="9.6000 -0.4000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_64_7" type="box" pos="9.6000 0.0000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_64_8" type="box" pos="9.6000 0.4000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_64_9" type="box" pos="9.6000 0.8000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_64_10" type="box" pos="9.6000 1.2000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_64_11" type="box" pos="9.6000 1.6000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_64_12" type="box" pos="9.6000 2.0000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_64_13" type="box" pos="9.6000 2.4000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_64_14" type="box" pos="9.6000 2.8000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_65_0" type="box" pos="10.0000 -2.8000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_65_1" type="box" pos="10.0000 -2.4000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_65_2" type="box" pos="10.0000 -2.0000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_65_3" type="box" pos="10.0000 -1.6000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_65_4" type="box" pos="10.0000 -1.2000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_65_5" type="box" pos="10.0000 -0.8000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_65_6" type="box" pos="10.0000 -0.4000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_65_7" type="box" pos="10.0000 0.0000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_65_8" type="box" pos="10.0000 0.4000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_65_9" type="box" pos="10.0000 0.8000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_65_10" type="box" pos="10.0000 1.2000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_65_11" type="box" pos="10.0000 1.6000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_65_12" type="box" pos="10.0000 2.0000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_65_13" type="box" pos="10.0000 2.4000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_65_14" type="box" pos="10.0000 2.8000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_66_0" type="box" pos="10.4000 -2.8000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_66_1" type="box" pos="10.4000 -2.4000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_66_2" type="box" pos="10.4000 -2.0000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_66_3" type="box" pos="10.4000 -1.6000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_66_4" type="box" pos="10.4000 -1.2000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_66_5" type="box" pos="10.4000 -0.8000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_66_6" type="box" pos="10.4000 -0.4000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_66_7" type="box" pos="10.4000 0.0000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_66_8" type="box" pos="10.4000 0.4000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_66_9" type="box" pos="10.4000 0.8000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_66_10" type="box" pos="10.4000 1.2000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_66_11" type="box" pos="10.4000 1.6000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_66_12" type="box" pos="10.4000 2.0000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_66_13" type="box" pos="10.4000 2.4000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_66_14" type="box" pos="10.4000 2.8000 0.0306" size="0.2000 0.2000 0.0306" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_67_0" type="box" pos="10.8000 -2.8000 0.0226" size="0.2000 0.2000 0.0226" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_67_1" type="box" pos="10.8000 -2.4000 0.0226" size="0.2000 0.2000 0.0226" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_67_2" type="box" pos="10.8000 -2.0000 0.0226" size="0.2000 0.2000 0.0226" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_67_3" type="box" pos="10.8000 -1.6000 0.0226" size="0.2000 0.2000 0.0226" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_67_4" type="box" pos="10.8000 -1.2000 0.0226" size="0.2000 0.2000 0.0226" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_67_5" type="box" pos="10.8000 -0.8000 0.0226" size="0.2000 0.2000 0.0226" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_67_6" type="box" pos="10.8000 -0.4000 0.0226" size="0.2000 0.2000 0.0226" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_67_7" type="box" pos="10.8000 0.0000 0.0226" size="0.2000 0.2000 0.0226" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_67_8" type="box" pos="10.8000 0.4000 0.0226" size="0.2000 0.2000 0.0226" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_67_9" type="box" pos="10.8000 0.8000 0.0226" size="0.2000 0.2000 0.0226" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_67_10" type="box" pos="10.8000 1.2000 0.0226" size="0.2000 0.2000 0.0226" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_67_11" type="box" pos="10.8000 1.6000 0.0226" size="0.2000 0.2000 0.0226" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_67_12" type="box" pos="10.8000 2.0000 0.0226" size="0.2000 0.2000 0.0226" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_67_13" type="box" pos="10.8000 2.4000 0.0226" size="0.2000 0.2000 0.0226" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_67_14" type="box" pos="10.8000 2.8000 0.0226" size="0.2000 0.2000 0.0226" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_68_0" type="box" pos="11.2000 -2.8000 0.0146" size="0.2000 0.2000 0.0146" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_68_1" type="box" pos="11.2000 -2.4000 0.0146" size="0.2000 0.2000 0.0146" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_68_2" type="box" pos="11.2000 -2.0000 0.0146" size="0.2000 0.2000 0.0146" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_68_3" type="box" pos="11.2000 -1.6000 0.0146" size="0.2000 0.2000 0.0146" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_68_4" type="box" pos="11.2000 -1.2000 0.0146" size="0.2000 0.2000 0.0146" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_68_5" type="box" pos="11.2000 -0.8000 0.0146" size="0.2000 0.2000 0.0146" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_68_6" type="box" pos="11.2000 -0.4000 0.0146" size="0.2000 0.2000 0.0146" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_68_7" type="box" pos="11.2000 0.0000 0.0146" size="0.2000 0.2000 0.0146" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_68_8" type="box" pos="11.2000 0.4000 0.0146" size="0.2000 0.2000 0.0146" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_68_9" type="box" pos="11.2000 0.8000 0.0146" size="0.2000 0.2000 0.0146" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_68_10" type="box" pos="11.2000 1.2000 0.0146" size="0.2000 0.2000 0.0146" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_68_11" type="box" pos="11.2000 1.6000 0.0146" size="0.2000 0.2000 0.0146" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_68_12" type="box" pos="11.2000 2.0000 0.0146" size="0.2000 0.2000 0.0146" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_68_13" type="box" pos="11.2000 2.4000 0.0146" size="0.2000 0.2000 0.0146" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_68_14" type="box" pos="11.2000 2.8000 0.0146" size="0.2000 0.2000 0.0146" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_69_0" type="box" pos="11.6000 -2.8000 0.0066" size="0.2000 0.2000 0.0066" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_69_1" type="box" pos="11.6000 -2.4000 0.0066" size="0.2000 0.2000 0.0066" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_69_2" type="box" pos="11.6000 -2.0000 0.0066" size="0.2000 0.2000 0.0066" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_69_3" type="box" pos="11.6000 -1.6000 0.0066" size="0.2000 0.2000 0.0066" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_69_4" type="box" pos="11.6000 -1.2000 0.0066" size="0.2000 0.2000 0.0066" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_69_5" type="box" pos="11.6000 -0.8000 0.0066" size="0.2000 0.2000 0.0066" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_69_6" type="box" pos="11.6000 -0.4000 0.0066" size="0.2000 0.2000 0.0066" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_69_7" type="box" pos="11.6000 0.0000 0.0066" size="0.2000 0.2000 0.0066" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_69_8" type="box" pos="11.6000 0.4000 0.0066" size="0.2000 0.2000 0.0066" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_69_9" type="box" pos="11.6000 0.8000 0.0066" size="0.2000 0.2000 0.0066" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_69_10" type="box" pos="11.6000 1.2000 0.0066" size="0.2000 0.2000 0.0066" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_69_11" type="box" pos="11.6000 1.6000 0.0066" size="0.2000 0.2000 0.0066" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_69_12" type="box" pos="11.6000 2.0000 0.0066" size="0.2000 0.2000 0.0066" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_69_13" type="box" pos="11.6000 2.4000 0.0066" size="0.2000 0.2000 0.0066" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+    <geom name="tile_69_14" type="box" pos="11.6000 2.8000 0.0066" size="0.2000 0.2000 0.0066" contype="2" conaffinity="1" friction="1.0 0.05 0.05"/>
+  </worldbody>
+</mujoco>

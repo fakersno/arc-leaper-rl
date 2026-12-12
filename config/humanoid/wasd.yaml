@@ -1,0 +1,56 @@
+# @package _global_
+# No motion file, reference observations, imitation reward or pretrained policy.
+defaults:
+  - /ant/isaac_ant_direct
+  - _self_
+task: instantmimic.envs.humanoid_wasd:Humanoid-WASD-v0
+env:
+  sim:
+    mjcf_path: data/humanoid/mjcf/humanoid_pd.xml
+    render_interval: 4
+    njmax: 96
+    nconmax: 16
+    iterations: 6
+    ls_iterations: 4
+    is_sparse: false
+  scene:
+    num_envs: 2048
+  decimation: 4
+  action_space: 28
+  observation_space: 105
+  action_scale: 0.5
+  episode_length_s: 15.0
+models:
+  actor:
+    layers: [256, 256, 128]
+    distribution:
+      parameterization: log
+      initial_log_std: -0.7
+  critic:
+    layers: [256, 256, 128]
+agent:
+  rollouts: 24
+  state_preprocessor: RunningStandardScaler
+  value_preprocessor: RunningStandardScaler
+  entropy_loss_scale: 0.005
+  learning_epochs: 5
+  learning_rate:
+    initial: 0.0003
+    scheduler:
+      threshold: 0.02
+trainer:
+  max_iterations: 6000
+  stopping:
+    type: time_budget
+    timeout_seconds: 1200.0
+    warmup_iterations: 0
+experiment:
+  directory: humanoid/wasd
+  checkpoint:
+    periodic:
+      interval: 500
+    best:
+      interval: 100
+      source: auto
+  write_interval: 20
+  episode_metrics_interval: 20

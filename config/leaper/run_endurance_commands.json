@@ -1,0 +1,14 @@
+[
+  ["STAND", 0.0, 0.0, 4.0],
+  ["LONG FAST RUN", 4.0, 0.0, 30.0],
+  ["FAST LEFT ARC", 3.5, 0.6, 15.0],
+  ["FAST RIGHT ARC", 3.5, -0.6, 15.0],
+  ["BRAKE", 0.0, 0.0, 4.0],
+  ["MAX SPRINT", 4.5, 0.0, 15.0],
+  ["BRAKE", 0.0, 0.0, 3.0],
+  ["FAST REVERSE", -1.4, 0.0, 8.0],
+  ["PIVOT LEFT", 0.0, 1.3, 6.0],
+  ["PIVOT RIGHT", 0.0, -1.3, 6.0],
+  ["SLOW WALK", 0.7, 0.0, 8.0],
+  ["FINAL STOP", 0.0, 0.0, 6.0]
+]

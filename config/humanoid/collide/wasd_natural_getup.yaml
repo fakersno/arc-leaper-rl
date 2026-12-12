@@ -1,0 +1,23 @@
+# @package _global_
+# Collision-enabled get-up: starts half of the episodes lying on the floor and
+# lets them continue, so the policy can learn to stand up. The collision model
+# is what makes that possible at all.
+#
+# action_scale is raised from the walking 0.22 because the action is a residual
+# around the gait pose: getting up from prone needs hip and knee angles more
+# than a radian away from it, which a 0.22 rad window cannot reach. 0.6 is the
+# compromise: 0.22 leaves the policy frozen, 1.2 made the run's best-checkpoint
+# metric go NaN.
+defaults:
+  - /humanoid/wasd_natural_getup
+  - _self_
+
+env:
+  sim:
+    mjcf_path: data/humanoid/mjcf/humanoid_pd_collide.xml
+    njmax: 256
+    nconmax: 64
+  action_scale: 0.6
+
+experiment:
+  directory: humanoid/collide/wasd_natural_getup

@@ -1,0 +1,22 @@
+# @package _global_
+# Locomotion that is also robust to the avatar's heading.
+#
+# A spin kick leaves the avatar turned by about a full revolution, and the
+# walking policy's observation contains the root quaternion, so a turned avatar
+# is out of distribution and the policy lunges and falls (measured in the
+# chained scenario: upright at the handback, down 0.6 s later at 2.65 m/s).
+# Root yaw noise of 0.4 rad was not enough; this uses a near-uniform heading.
+defaults:
+  - /humanoid/wasd_natural_recovery
+  - _self_
+
+env:
+  reset:
+    pose_noise_std: 0.25
+    joint_velocity_noise_std: 1.5
+    root_position_noise_std: 0.1
+    root_yaw_noise_std: 1.6
+    root_velocity_noise_std: 0.8
+
+experiment:
+  directory: humanoid/wasd_natural_yaw

@@ -1,0 +1,21 @@
+# @package _global_
+defaults:
+  - extreme_v2
+  - _self_
+task: instantmimic.envs.leaper:Leaper-ExtremeSlopeFeedback-v0
+env:
+  episode_length_s: 20.0
+  gait_yaw_gain: 1.0
+agent:
+  learning_rate:
+    initial: 0.0001
+  entropy_loss_scale: 0.0005
+trainer:
+  max_iterations: 5000
+  stopping:
+    timeout_seconds: 1800.0
+  initialization:
+    type: policy_init
+    checkpoint: data/local/leaper_extreme_v3_init.pt
+experiment:
+  directory: leaper/extreme_v3

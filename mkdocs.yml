@@ -1,0 +1,72 @@
+site_name: InstantMimic
+site_description: GPU-native character imitation, PPO and muscle control
+site_url: !ENV [READTHEDOCS_CANONICAL_URL, "https://instantmimic.readthedocs.io/en/latest/"]
+repo_url: https://github.com/Scripter36/InstantMimic
+repo_name: Scripter36/InstantMimic
+docs_dir: docs
+site_dir: site
+theme:
+  name: material
+  font: false
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+plugins:
+  - search
+markdown_extensions:
+  - tables
+  - admonition
+  - toc:
+      permalink: true
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.highlight:
+      pygments_lang_class: true
+  - pymdownx.superfences
+  - pymdownx.snippets:
+      check_paths: true
+extra_css:
+  - stylesheets/extra.css
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js
+nav:
+  - Home: index.md
+  - Get started:
+      - Installation: getting-started/installation.md
+      - First training run: getting-started/first-run.md
+  - Guides:
+      - Assistant workflows: guides/assistant-workflows.md
+      - Training and playback: guides/training-and-playback.md
+      - Writing an environment: guides/writing-environments.md
+      - Muscle simulation and control: guides/muscle-control.md
+      - AMASS motions and latent policies: data/amass-retargeting.md
+      - BeyondMimic: guides/beyondmimic.md
+      - Hyperparameter optimization: guides/hpo.md
+      - Video rendering: guides/rendering.md
+  - Reference:
+      - Motion demonstrations: reference/motion-demo.md
+      - Configuration:
+          - Overview: reference/configuration/index.md
+          - Environment: reference/configuration/environment.md
+          - Actions and muscles: reference/configuration/actions-and-muscles.md
+          - Models: reference/configuration/models.md
+          - PPO: reference/configuration/ppo.md
+          - Training and playback: reference/configuration/training-and-playback.md
+      - Simulation: reference/simulation.md
+      - HPO task schema: reference/hpo-task-schema.md
+  - Development:
+      - Contributing: development.md
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn

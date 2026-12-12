@@ -1,0 +1,20 @@
+# @package _global_
+defaults:
+  - walk
+  - _self_
+
+task: instantmimic.envs.leaper:Leaper-Run-v0
+env:
+  action_scale: 0.30
+  episode_length_s: 20.0
+agent:
+  entropy_loss_scale: 0.002
+trainer:
+  max_iterations: 5000
+  stopping:
+    timeout_seconds: 1200.0
+experiment:
+  directory: leaper/run
+  checkpoint:
+    periodic:
+      interval: 500

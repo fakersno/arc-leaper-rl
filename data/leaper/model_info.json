@@ -1,0 +1,25 @@
+{
+  "source": "Original procedural reconstruction using public reference images",
+  "reference_url": "https://arcraiders.wiki/wiki/Leaper",
+  "units": "metres, kilograms, radians",
+  "estimated_dimensions": true,
+  "nq": 19,
+  "nv": 18,
+  "actuators": 12,
+  "mass_kg": 160.0,
+  "visual_meshes": 50,
+  "vertices": 29432,
+  "root_height": 1.17,
+  "upper_vector": [
+    0.9,
+    0.0,
+    1.05
+  ],
+  "lower_vector": [
+    0.7,
+    0.0,
+    -2.05
+  ],
+  "rig": "free core + four yaw/pitch/knee chains; joint zero is authored standing pose",
+  "training_control": "procedural foot-trajectory IK + learned joint target residuals; no root assist"
+}

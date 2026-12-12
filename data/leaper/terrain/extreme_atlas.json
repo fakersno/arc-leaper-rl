@@ -1,0 +1,259 @@
+{
+  "seed": 2026,
+  "spacing": 0.25,
+  "shape": [
+    769,
+    2305
+  ],
+  "half_size": [
+    288.0,
+    96.0
+  ],
+  "regions": [
+    {
+      "kind": "flat",
+      "difficulty": 0.3,
+      "center": [
+        -256.0,
+        -64.0
+      ],
+      "level": 0
+    },
+    {
+      "kind": "ramps",
+      "difficulty": 0.3,
+      "center": [
+        -192.0,
+        -64.0
+      ],
+      "level": 0
+    },
+    {
+      "kind": "stairs",
+      "difficulty": 0.3,
+      "center": [
+        -128.0,
+        -64.0
+      ],
+      "level": 0
+    },
+    {
+      "kind": "cross_slope",
+      "difficulty": 0.3,
+      "center": [
+        -64.0,
+        -64.0
+      ],
+      "level": 0
+    },
+    {
+      "kind": "rubble",
+      "difficulty": 0.3,
+      "center": [
+        0.0,
+        -64.0
+      ],
+      "level": 0
+    },
+    {
+      "kind": "blocks",
+      "difficulty": 0.3,
+      "center": [
+        64.0,
+        -64.0
+      ],
+      "level": 0
+    },
+    {
+      "kind": "ridges",
+      "difficulty": 0.3,
+      "center": [
+        128.0,
+        -64.0
+      ],
+      "level": 0
+    },
+    {
+      "kind": "pits",
+      "difficulty": 0.3,
+      "center": [
+        192.0,
+        -64.0
+      ],
+      "level": 0
+    },
+    {
+      "kind": "mixed",
+      "difficulty": 0.3,
+      "center": [
+        256.0,
+        -64.0
+      ],
+      "level": 0
+    },
+    {
+      "kind": "flat",
+      "difficulty": 0.6,
+      "center": [
+        -256.0,
+        0.0
+      ],
+      "level": 1
+    },
+    {
+      "kind": "ramps",
+      "difficulty": 0.6,
+      "center": [
+        -192.0,
+        0.0
+      ],
+      "level": 1
+    },
+    {
+      "kind": "stairs",
+      "difficulty": 0.6,
+      "center": [
+        -128.0,
+        0.0
+      ],
+      "level": 1
+    },
+    {
+      "kind": "cross_slope",
+      "difficulty": 0.6,
+      "center": [
+        -64.0,
+        0.0
+      ],
+      "level": 1
+    },
+    {
+      "kind": "rubble",
+      "difficulty": 0.6,
+      "center": [
+        0.0,
+        0.0
+      ],
+      "level": 1
+    },
+    {
+      "kind": "blocks",
+      "difficulty": 0.6,
+      "center": [
+        64.0,
+        0.0
+      ],
+      "level": 1
+    },
+    {
+      "kind": "ridges",
+      "difficulty": 0.6,
+      "center": [
+        128.0,
+        0.0
+      ],
+      "level": 1
+    },
+    {
+      "kind": "pits",
+      "difficulty": 0.6,
+      "center": [
+        192.0,
+        0.0
+      ],
+      "level": 1
+    },
+    {
+      "kind": "mixed",
+      "difficulty": 0.6,
+      "center": [
+        256.0,
+        0.0
+      ],
+      "level": 1
+    },
+    {
+      "kind": "flat",
+      "difficulty": 1.0,
+      "center": [
+        -256.0,
+        64.0
+      ],
+      "level": 2
+    },
+    {
+      "kind": "ramps",
+      "difficulty": 1.0,
+      "center": [
+        -192.0,
+        64.0
+      ],
+      "level": 2
+    },
+    {
+      "kind": "stairs",
+      "difficulty": 1.0,
+      "center": [
+        -128.0,
+        64.0
+      ],
+      "level": 2
+    },
+    {
+      "kind": "cross_slope",
+      "difficulty": 1.0,
+      "center": [
+        -64.0,
+        64.0
+      ],
+      "level": 2
+    },
+    {
+      "kind": "rubble",
+      "difficulty": 1.0,
+      "center": [
+        0.0,
+        64.0
+      ],
+      "level": 2
+    },
+    {
+      "kind": "blocks",
+      "difficulty": 1.0,
+      "center": [
+        64.0,
+        64.0
+      ],
+      "level": 2
+    },
+    {
+      "kind": "ridges",
+      "difficulty": 1.0,
+      "center": [
+        128.0,
+        64.0
+      ],
+      "level": 2
+    },
+    {
+      "kind": "pits",
+      "difficulty": 1.0,
+      "center": [
+        192.0,
+        64.0
+      ],
+      "level": 2
+    },
+    {
+      "kind": "mixed",
+      "difficulty": 1.0,
+      "center": [
+        256.0,
+        64.0
+      ],
+      "level": 2
+    }
+  ],
+  "height_min": 0.0,
+  "height_max": 6.760336399078369
+}

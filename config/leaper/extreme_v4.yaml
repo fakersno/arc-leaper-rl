@@ -1,0 +1,16 @@
+# @package _global_
+defaults:
+  - extreme_v3
+  - _self_
+env:
+  gait_yaw_gain: 6.0
+  gait_static_idle: true
+trainer:
+  max_iterations: 3000
+  stopping:
+    timeout_seconds: 1200.0
+  initialization:
+    type: policy_init
+    checkpoint: data/local/leaper_extreme_v4_init.pt
+experiment:
+  directory: leaper/extreme_v4

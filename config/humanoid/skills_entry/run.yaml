@@ -1,0 +1,28 @@
+# @package _global_
+# Entry-robust training for the run. See spinkick.yaml for why the reset state
+# is perturbed on joint velocity, root position, root yaw and root velocity.
+defaults:
+  - /humanoid/skills/run
+  - _self_
+
+seed: 43
+
+env:
+  reset:
+    motion_noise_std: 0.08
+    joint_velocity_noise_std: 1.5
+    root_position_noise_std: 0.05
+    root_yaw_noise_std: 0.15
+    root_velocity_noise_std: 0.6
+
+agent:
+  learning_epochs: 8
+  entropy_loss_scale: 0.0005
+
+trainer:
+  max_iterations: 700
+  benchmark:
+    interval: 10
+
+experiment:
+  directory: humanoid/skills/run_entry

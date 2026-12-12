@@ -1,0 +1,59 @@
+# @package _global_
+defaults:
+  - /ant/isaac_ant_direct
+  - _self_
+
+task: instantmimic.envs.leaper:Leaper-Walk-v0
+seed: 42
+env:
+  character_render_mode: visual
+  sim:
+    mjcf_path: data/leaper/leaper.xml
+    hz: 120
+    render_interval: 4
+    njmax: 128
+    nconmax: 32
+    iterations: 8
+    ls_iterations: 4
+    is_sparse: false
+  scene:
+    num_envs: 2048
+  decimation: 4
+  action_space: 12
+  observation_space: 63
+  action_scale: 0.25
+  episode_length_s: 20.0
+models:
+  actor:
+    layers: [256, 256, 128]
+    distribution:
+      parameterization: log
+      initial_log_std: -1.0
+  critic:
+    layers: [256, 256, 128]
+agent:
+  rollouts: 24
+  state_preprocessor: RunningStandardScaler
+  value_preprocessor: RunningStandardScaler
+  entropy_loss_scale: 0.003
+  learning_epochs: 5
+  learning_rate:
+    initial: 0.0003
+    scheduler:
+      threshold: 0.02
+trainer:
+  max_iterations: 3000
+  stopping:
+    type: time_budget
+    timeout_seconds: 900.0
+    warmup_iterations: 0
+experiment:
+  directory: leaper/walk
+  write_interval: 20
+  episode_metrics_interval: 20
+  checkpoint:
+    periodic:
+      interval: 250
+    best:
+      interval: 100
+      source: auto

@@ -1,0 +1,25 @@
+# @package _global_
+# Collision-enabled backflip.
+defaults:
+  - /humanoid/skills/backflip
+  - _self_
+
+seed: 43
+
+env:
+  sim:
+    mjcf_path: data/humanoid/mjcf/humanoid_pd_hands_collide.xml
+    njmax: 256
+    nconmax: 64
+
+agent:
+  learning_epochs: 8
+  entropy_loss_scale: 0.0005
+
+trainer:
+  max_iterations: 900
+  benchmark:
+    interval: 10
+
+experiment:
+  directory: humanoid/collide/backflip

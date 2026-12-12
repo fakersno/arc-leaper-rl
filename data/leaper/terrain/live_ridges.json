@@ -1,0 +1,29 @@
+{
+  "seed": 317,
+  "spacing": 0.25,
+  "shape": [
+    513,
+    1025
+  ],
+  "half_size": [
+    128.0,
+    64.0
+  ],
+  "regions": [
+    {
+      "kind": "ridges",
+      "difficulty": 1.0,
+      "center": [
+        0,
+        0
+      ],
+      "level": 0,
+      "parameters": {
+        "ridge_height_m": 0.6,
+        "lateral_amplitude_m": 0.12
+      }
+    }
+  ],
+  "height_min": 0.0,
+  "height_max": 4.71999979019165
+}

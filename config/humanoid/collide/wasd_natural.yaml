@@ -1,0 +1,19 @@
+# @package _global_
+# Collision-enabled locomotion.
+#
+# The shipped humanoid only collides through its feet, so a fallen avatar sinks
+# through the floor. This variant trains on humanoid_pd_collide.xml, where the
+# pelvis, torso, head, arms and legs collide with the floor (but not with each
+# other), and raises the contact limits to match.
+defaults:
+  - /humanoid/wasd_natural_yaw
+  - _self_
+
+env:
+  sim:
+    mjcf_path: data/humanoid/mjcf/humanoid_pd_collide.xml
+    njmax: 256
+    nconmax: 64
+
+experiment:
+  directory: humanoid/collide/wasd_natural

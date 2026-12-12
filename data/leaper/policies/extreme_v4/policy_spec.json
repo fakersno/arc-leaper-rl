@@ -1,0 +1,59 @@
+{
+  "checkpoint": "data/leaper/policies/extreme_v4/checkpoints/agent_iter_3000.pt",
+  "checkpoint_sha256": "388e2261475364ec56fc9c6fb416831336b27a8747897f28057c9427f9f5d216",
+  "input_shape": [
+    "batch",
+    144
+  ],
+  "output_shape": [
+    "batch",
+    12
+  ],
+  "native_max_absolute_error": 1.1920928955078125e-06,
+  "observation_order": {
+    "0": "root height relative to mean terrain under nominal feet",
+    "1:4": "heading-horizontal forward/lateral velocity and world vertical velocity",
+    "4:7": "root angular velocity * 0.25 (MuJoCo freejoint body frame)",
+    "7:10": "gravity direction in body frame",
+    "10:13": "forward/lateral/yaw commands",
+    "13:25": "joint angles radians",
+    "25:37": "joint velocities * .1 clipped +/-5",
+    "37:49": "previous clipped policy output",
+    "49:51": "sin/cos phase",
+    "51:63": "current IK reference joint angles",
+    "63:144": "9x9 heading-aligned heights: forward -2..6m at 1m spacing, lateral -3..3m at .75m spacing; relative to nominal foot terrain mean; clipped +/-4m"
+  },
+  "joints": [
+    "fl_yaw",
+    "fl_pitch",
+    "fl_knee",
+    "fr_yaw",
+    "fr_pitch",
+    "fr_knee",
+    "rl_yaw",
+    "rl_pitch",
+    "rl_knee",
+    "rr_yaw",
+    "rr_pitch",
+    "rr_knee"
+  ],
+  "units": "metres, kilograms, radians",
+  "policy_hz": 30,
+  "physics_hz": 120,
+  "actuator_target": "IK_reference + 0.35 * clamp(actor_output, -2, 2)",
+  "gait_yaw_gain": 6.0,
+  "gait_static_idle": true,
+  "kp": 9000,
+  "kv": 200,
+  "torque_limit": 5000,
+  "controller_source": [
+    "src/instantmimic/envs/leaper/extreme_kernels.py",
+    "src/instantmimic/envs/leaper/extreme_v2.py",
+    "src/instantmimic/envs/leaper/extreme_v3.py"
+  ],
+  "note": "Actor and normalization only; terrain sampling, terrain-adaptive foot IK and PD physics remain part of the controller.",
+  "gait_transition_parameters": [
+    0.4,
+    1.6
+  ]
+}

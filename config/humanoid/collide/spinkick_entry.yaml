@@ -1,0 +1,23 @@
+# @package _global_
+# Entry-robust spinkick on the collision model.
+#
+# The plain skill policy can only start from its reference pose, so the
+# controller has to seat the avatar there (a visible jump). Training with entry
+# noise lets it take over from a standing avatar instead.
+defaults:
+  - /humanoid/collide/spinkick
+  - _self_
+
+env:
+  reset:
+    motion_noise_std: 0.08
+    joint_velocity_noise_std: 1.5
+    root_position_noise_std: 0.05
+    root_yaw_noise_std: 0.15
+    root_velocity_noise_std: 0.6
+
+trainer:
+  max_iterations: 1500
+
+experiment:
+  directory: humanoid/collide/spinkick_entry

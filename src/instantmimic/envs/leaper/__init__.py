@@ -1,0 +1,45 @@
+"""Articulated Leaper locomotion task, independently reconstructed from reference."""
+
+import gymnasium as gym
+
+gym.register(
+    id="Leaper-Walk-v0",
+    entry_point="instantmimic.envs.leaper.env:LeaperEnv",
+    disable_env_checker=True,
+)
+
+gym.register(
+    id="Leaper-Run-v0",
+    entry_point="instantmimic.envs.leaper.run_env:RunningLeaperEnv",
+    disable_env_checker=True,
+)
+
+gym.register(
+    id="Leaper-Terrain-v0",
+    entry_point="instantmimic.envs.leaper.terrain_env:TerrainLeaperEnv",
+    disable_env_checker=True,
+)
+
+gym.register(
+    id="Leaper-Extreme-v0",
+    entry_point="instantmimic.envs.leaper.extreme_env:ExtremeLeaperEnv",
+    disable_env_checker=True,
+)
+
+gym.register(
+    id="Leaper-ExtremeSlope-v0",
+    entry_point="instantmimic.envs.leaper.extreme_v2:ExtremeSlopeLeaperEnv",
+    disable_env_checker=True,
+)
+
+gym.register(
+    id="Leaper-ExtremeSlopeFeedback-v0",
+    entry_point="instantmimic.envs.leaper.extreme_v3:ExtremeSlopeFeedbackLeaperEnv",
+    disable_env_checker=True,
+)
+
+gym.register(
+    id="Leaper-ExtremeSlopeFeedbackWalkRun-v0",
+    entry_point="instantmimic.envs.leaper.extreme_v5:ExtremeWalkRunLeaperEnv",
+    disable_env_checker=True,
+)

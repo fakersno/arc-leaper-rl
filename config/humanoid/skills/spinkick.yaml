@@ -1,0 +1,12 @@
+# @package _global_
+defaults:
+  - /humanoid/imitation/spinkick_pd
+  - _self_
+seed: 43
+env:
+  sim:
+    mjcf_path: data/humanoid/mjcf/humanoid_pd_hands.xml
+    njmax: 96
+    nconmax: 16
+experiment:
+  directory: humanoid/skills/spinkick

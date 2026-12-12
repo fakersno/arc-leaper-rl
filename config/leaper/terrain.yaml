@@ -1,0 +1,28 @@
+# @package _global_
+defaults:
+  - run
+  - _self_
+task: instantmimic.envs.leaper:Leaper-Terrain-v0
+env:
+  sim:
+    mjcf_path: data/leaper/terrain/atlas_42.xml
+    njmax: 256
+    nconmax: 64
+    iterations: 10
+  scene:
+    num_envs: 1024
+  observation_space: 144
+  episode_length_s: 12.0
+agent:
+  learning_rate:
+    initial: 0.00015
+  entropy_loss_scale: 0.001
+trainer:
+  max_iterations: 4000
+  stopping:
+    timeout_seconds: 1800.0
+  initialization:
+    type: policy_init
+    checkpoint: logs/ppo/leaper/run/2026-12-12_20-42-16_ppo_custom_agile_run_v2/checkpoints/agent_iter_3000.pt
+experiment:
+  directory: leaper/terrain

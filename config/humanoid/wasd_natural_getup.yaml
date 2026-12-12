@@ -1,0 +1,32 @@
+# @package _global_
+# Locomotion that can physically stand up from the floor.
+#
+# The walking policy terminates the episode the moment the avatar is down and
+# scores -5 there, so it never learns to get up. This variant starts a share of
+# the episodes lying on the floor with a random heading and limb pose, and lets
+# those episodes continue, so the existing upright / height / pose-imitation
+# reward terms drive a real get-up.
+#
+# nconmax/njmax are raised because a lying humanoid touches the floor with far
+# more than 16 contacts; with the inherited 16 the dropped contacts let the
+# body sink through the floor and the training distribution is unusable.
+defaults:
+  - /humanoid/wasd_natural_yaw
+  - _self_
+
+env:
+  sim:
+    njmax: 256
+    nconmax: 64
+  reset:
+    fallen_start_prob: 0.5
+  termination:
+    allow_fallen: true
+
+trainer:
+  max_iterations: 4000
+  stopping:
+    timeout_seconds: 2400.0
+
+experiment:
+  directory: humanoid/wasd_natural_getup

@@ -1,0 +1,139 @@
+/* Pygments marks YAML flow-sequence items such as [384, 384, 192] as
+   variables; colour them like the block-style values next to them. */
+.language-yaml.highlight .nv {
+  color: var(--md-code-hl-string-color);
+}
+
+/* Inline SVG diagrams. Shapes take their colours from these classes so the
+   diagrams follow the theme's fonts and colours. */
+.im-diagram {
+  margin: 1.5em 0;
+}
+.im-diagram svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 680px;
+  margin: 0 auto;
+  font-family: var(--md-text-font-family, sans-serif);
+  font-size: 13px;
+}
+.im-diagram text {
+  fill: var(--md-default-fg-color);
+}
+.im-diagram .im-code {
+  font-family: var(--md-code-font-family, monospace);
+  font-size: 12.5px;
+}
+.im-diagram .im-note,
+.im-diagram .im-caption {
+  fill: var(--md-default-fg-color--light);
+  font-size: 12px;
+}
+.im-diagram .im-hook {
+  fill: #eceefb;
+  stroke: var(--md-primary-fg-color, #4051b5);
+  stroke-width: 1.2;
+}
+.im-diagram .im-optional {
+  stroke-dasharray: 4 3;
+}
+.im-diagram .im-base {
+  fill: var(--md-code-bg-color, #f5f5f5);
+  stroke: var(--md-default-fg-color--lighter);
+  stroke-width: 1;
+}
+.im-diagram .im-physics {
+  fill: #fdecd7;
+  stroke: #d9822b;
+  stroke-width: 1;
+}
+.im-diagram .im-refresh {
+  fill: #dcf0e4;
+  stroke: #3d9a5f;
+  stroke-width: 1;
+}
+.im-diagram .im-line {
+  fill: none;
+  stroke: var(--md-default-fg-color--light);
+  stroke-width: 1.2;
+}
+.im-diagram .im-spine {
+  stroke: var(--md-default-fg-color--lightest);
+  stroke-width: 2;
+}
+.im-diagram .im-arrowhead {
+  fill: var(--md-default-fg-color--light);
+}
+
+/* Diagram fills for the dark colour scheme. */
+[data-md-color-scheme="slate"] .im-diagram .im-hook { fill: #2a3058; }
+[data-md-color-scheme="slate"] .im-diagram .im-physics { fill: #4a3218; }
+[data-md-color-scheme="slate"] .im-diagram .im-refresh { fill: #1f3d2b; }
+
+/* MUSUBI exploration diagrams (docs/assets/musubi/*.svg, drawn from the
+   project page). The SVGs fall back to light colours; these tokens switch
+   them for the dark colour scheme. */
+.md-typeset .im-musubi {
+  margin: 1.5em 0 0.5em;
+}
+.im-musubi svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--md-text-font-family, sans-serif);
+}
+[data-md-color-scheme="slate"] .im-musubi {
+  --im-musubi-panel: var(--md-default-fg-color--lightest);
+  --im-musubi-ink: #c4c3bf;
+  --im-musubi-strong: #eceae6;
+  --im-musubi-node: var(--md-default-bg-color);
+  --im-musubi-node-stroke: #d8d6d2;
+  --im-musubi-edge: #6d6c68;
+  --im-musubi-red: #f0695c;
+  --im-musubi-blue: #5c97f2;
+  --im-musubi-red-tint: rgba(240, 105, 92, 0.16);
+  --im-musubi-blue-tint: rgba(92, 151, 242, 0.16);
+}
+
+/* Data figures, styled like the project page's figures. Series colours are
+   tokens so they can change with the colour scheme. */
+.md-typeset .im-figure {
+  --im-s-mjlab: #5f5f5f;
+  --im-s-baseline: #6b97b5;
+  --im-s-hpo: #2f5d7c;
+  --im-surface: var(--md-default-bg-color);
+  width: 100%;
+  max-width: 680px;
+  margin: 1.5em auto;
+}
+[data-md-color-scheme="slate"] .im-figure {
+  --im-s-mjlab: #a3a9ad;
+  --im-s-baseline: #4f86ba;
+  --im-s-hpo: #86c0f0;
+}
+.im-figure svg { display: block; width: 100%; height: auto; max-width: 680px; font-family: var(--md-text-font-family, sans-serif); font-size: 14px; }
+.im-figure .plot-axis { stroke: var(--md-default-fg-color--lighter); stroke-width: 1; }
+.im-figure .plot-grid { stroke: var(--md-default-fg-color--lightest); stroke-width: 1; }
+.im-figure .plot-tick { fill: var(--md-default-fg-color--light); font-size: 13px; font-variant-numeric: tabular-nums; }
+.im-figure .plot-label { fill: var(--md-default-fg-color); font-size: 14px; }
+.im-figure .plot-threshold { stroke: var(--md-default-fg-color--light); stroke-width: 1.2; stroke-dasharray: 5 4; }
+.im-figure .im-s-mjlab { stroke: var(--im-s-mjlab); }
+.im-figure .im-s-baseline { stroke: var(--im-s-baseline); }
+.im-figure .im-s-hpo { stroke: var(--im-s-hpo); }
+.im-figure .im-fill.im-s-mjlab { fill: var(--im-s-mjlab); }
+.im-figure .im-fill.im-s-baseline { fill: var(--im-s-baseline); }
+.im-figure .im-fill.im-s-hpo { fill: var(--im-s-hpo); }
+.im-figure__legend { display: flex; flex-direction: column; gap: .2rem; align-self: stretch; max-width: calc(24rem + min(9.41%, 64px)); margin-top: .5rem; text-align: left; padding-left: min(9.41%, 64px); color: var(--md-default-fg-color--light); font-size: .7rem; }
+.im-figure__legend > span { display: inline-flex; align-items: center; gap: .45rem; }
+.im-figure__legend i { flex: none; display: inline-block; width: 14px; height: 0; border-top: 3px solid; }
+.im-figure__legend i.im-s-mjlab { border-color: var(--im-s-mjlab); }
+.im-figure__legend i.im-s-baseline { border-color: var(--im-s-baseline); }
+.im-figure__legend i.im-s-hpo { border-color: var(--im-s-hpo); }
+.im-figure__legend i.im-figure__threshold { border-top: 1.5px dashed var(--md-default-fg-color--light); }
+.im-figure__legend strong { margin-left: auto; padding-left: .75rem; white-space: nowrap; color: var(--md-default-fg-color); font-variant-numeric: tabular-nums; }
+.im-figure .im-figure__span { fill: none; stroke: var(--md-default-fg-color--light); stroke-width: 1.2; }
+.im-figure .im-figure__gain { fill: var(--md-default-fg-color--light); font-size: 13px; }
+.im-figure .im-figure__gain tspan { fill: var(--md-default-fg-color); font-weight: 700; }
+.md-typeset .im-figure__legend code { background: none; padding: 0; font-size: .95em; }
+.im-figure figcaption { margin-top: .5rem; color: var(--md-default-fg-color--light); font-size: .7rem; line-height: 1.6; }

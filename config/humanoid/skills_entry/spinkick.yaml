@@ -1,0 +1,35 @@
+# @package _global_
+# Entry-robust training for the spinkick.
+#
+# The reference reset only ever perturbed joint angles by 0.02, so the policy
+# could not take over from an avatar that a locomotion controller was driving:
+# the measured handover had a joint velocity error of 2.19 rad/s RMS (6.17 max),
+# a root velocity error of ~0.5 m/s and a root offset, all far outside the
+# training distribution. These reset options widen it. Velocity noise is the
+# dominant term and barely moves the reward (velocity weights are 0.1), while
+# position noise is kept small so the early-termination threshold still holds.
+defaults:
+  - /humanoid/skills/spinkick
+  - _self_
+
+seed: 43
+
+env:
+  reset:
+    motion_noise_std: 0.08
+    joint_velocity_noise_std: 1.5
+    root_position_noise_std: 0.05
+    root_yaw_noise_std: 0.15
+    root_velocity_noise_std: 0.6
+
+agent:
+  learning_epochs: 8
+  entropy_loss_scale: 0.0005
+
+trainer:
+  max_iterations: 700
+  benchmark:
+    interval: 10
+
+experiment:
+  directory: humanoid/skills/spinkick_entry

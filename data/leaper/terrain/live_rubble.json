@@ -1,0 +1,28 @@
+{
+  "seed": 317,
+  "spacing": 0.25,
+  "shape": [
+    513,
+    1025
+  ],
+  "half_size": [
+    128.0,
+    64.0
+  ],
+  "regions": [
+    {
+      "kind": "rubble",
+      "difficulty": 1.0,
+      "center": [
+        0,
+        0
+      ],
+      "level": 0,
+      "parameters": {
+        "max_absolute_amplitude_m": 0.45
+      }
+    }
+  ],
+  "height_min": 0.0,
+  "height_max": 4.449999809265137
+}

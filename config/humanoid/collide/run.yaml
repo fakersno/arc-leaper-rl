@@ -1,0 +1,33 @@
+# @package _global_
+# Collision-enabled run. See collide/wasd_natural.yaml for why the model
+# variant exists; the skill policies must be trained on the same body the
+# controller simulates.
+defaults:
+  - /humanoid/skills/run
+  - _self_
+
+seed: 43
+
+env:
+  sim:
+    mjcf_path: data/humanoid/mjcf/humanoid_pd_hands_collide.xml
+    njmax: 256
+    nconmax: 64
+  reset:
+    motion_noise_std: 0.08
+    joint_velocity_noise_std: 1.5
+    root_position_noise_std: 0.05
+    root_yaw_noise_std: 0.15
+    root_velocity_noise_std: 0.6
+
+agent:
+  learning_epochs: 8
+  entropy_loss_scale: 0.0005
+
+trainer:
+  max_iterations: 900
+  benchmark:
+    interval: 10
+
+experiment:
+  directory: humanoid/collide/run

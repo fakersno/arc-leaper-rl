@@ -1,0 +1,20 @@
+# @package _global_
+# One directed correction after measured slip and yaw smoothness regressions.
+defaults:
+  - wasd_transitions
+  - _self_
+env:
+  stance_slip_scale: 3.0
+  yaw_acceleration_scale: 0.004
+trainer:
+  max_iterations: 1000
+  stopping:
+    timeout_seconds: 245.0
+  initialization:
+    type: resume
+    checkpoint: logs/ppo/humanoid/wasd_transitions/2026-12-09_21-46-26_ppo_custom_wasd_transitions/checkpoints/agent_iter_4000.pt
+experiment:
+  directory: humanoid/wasd_transitions_refined
+  checkpoint:
+    periodic:
+      interval: 250

@@ -1,0 +1,17 @@
+# @package _global_
+# Collision-enabled walk-to-sprint transition.
+defaults:
+  - /humanoid/skills_transition/run_accel
+  - _self_
+
+env:
+  sim:
+    mjcf_path: data/humanoid/mjcf/humanoid_pd_hands_collide.xml
+    njmax: 256
+    nconmax: 64
+
+trainer:
+  max_iterations: 2000
+
+experiment:
+  directory: humanoid/collide/run_accel

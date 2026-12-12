@@ -1,0 +1,2009 @@
+{
+  "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+  "sha256": "388e2261475364ec56fc9c6fb416831336b27a8747897f28057c9427f9f5d216",
+  "normal": [
+    {
+      "kind": "flat",
+      "seed": 317,
+      "difficulty": 1.0,
+      "target_speed": 3.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 2.937404517332713,
+      "requested_distance": 36.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": true,
+      "progress_m": 34.89030456542969,
+      "forward_mae": 0.08784949514600966,
+      "falls": 0,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 0.173012375831604,
+      "final_stop_speed": 0.07541572780179549,
+      "final_stop_yaw": 0.006918935166322626,
+      "min_up": 0.976055383682251,
+      "min_relative_height": 1.1250123977661133,
+      "seconds": 15.5,
+      "model": "data\\leaper\\terrain\\extreme_flat_317_1_heldout_v3_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (21,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "flat",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {}
+      }
+    },
+    {
+      "kind": "ramps",
+      "seed": 317,
+      "difficulty": 1.0,
+      "target_speed": 3.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 2.9424992402394614,
+      "requested_distance": 36.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": true,
+      "progress_m": 34.54538536071777,
+      "forward_mae": 0.2106336173084047,
+      "falls": 0,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 1.0788663625717163,
+      "final_stop_speed": 0.1026307724155559,
+      "final_stop_yaw": 0.015823718847241253,
+      "min_up": 0.8718274831771851,
+      "min_relative_height": 0.8536710739135742,
+      "seconds": 15.5,
+      "model": "data\\leaper\\terrain\\extreme_ramps_317_1_heldout_v3_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (21,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "ramps",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "slope_deg": 30.0
+        }
+      }
+    },
+    {
+      "kind": "stairs",
+      "seed": 317,
+      "difficulty": 1.0,
+      "target_speed": 3.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 2.902809230486552,
+      "requested_distance": 36.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": false,
+      "progress_m": 7.933470726013184,
+      "forward_mae": 0.2906499574581782,
+      "falls": 1,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 0.7716881036758423,
+      "final_stop_speed": 0.06283724285083046,
+      "final_stop_yaw": 0.028863122783756506,
+      "min_up": 0.8565303087234497,
+      "min_relative_height": 0.8684267997741699,
+      "seconds": 15.5,
+      "model": "data\\leaper\\terrain\\extreme_stairs_317_1_heldout_v3_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (21,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "stairs",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "step_m": 0.4,
+          "tread_m": 0.75
+        }
+      }
+    },
+    {
+      "kind": "cross_slope",
+      "seed": 317,
+      "difficulty": 1.0,
+      "target_speed": 3.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 3.2812326669692995,
+      "requested_distance": 36.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": false,
+      "progress_m": 35.59509468078613,
+      "forward_mae": 0.21701985630724166,
+      "falls": 0,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 4.937067031860352,
+      "final_stop_speed": 0.1471742630209322,
+      "final_stop_yaw": 0.011164046920021065,
+      "min_up": 0.8955543041229248,
+      "min_relative_height": 0.8259191513061523,
+      "seconds": 15.5,
+      "model": "data\\leaper\\terrain\\extreme_cross_slope_317_1_heldout_v3_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (21,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "cross_slope",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "max_slope_deg": 25.0
+        }
+      }
+    },
+    {
+      "kind": "rubble",
+      "seed": 317,
+      "difficulty": 1.0,
+      "target_speed": 3.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 2.9711078921953837,
+      "requested_distance": 36.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": true,
+      "progress_m": 35.32081985473633,
+      "forward_mae": 0.1241339902083079,
+      "falls": 0,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 0.4471952021121979,
+      "final_stop_speed": 0.1450757398189113,
+      "final_stop_yaw": 0.0690160278075685,
+      "min_up": 0.9569779634475708,
+      "min_relative_height": 1.1322646141052246,
+      "seconds": 15.5,
+      "model": "data\\leaper\\terrain\\extreme_rubble_317_1_heldout_v3_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (21,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "rubble",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "max_absolute_amplitude_m": 0.45
+        }
+      }
+    },
+    {
+      "kind": "blocks",
+      "seed": 317,
+      "difficulty": 1.0,
+      "target_speed": 3.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 2.889632225036621,
+      "requested_distance": 36.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": false,
+      "progress_m": 33.78508377075195,
+      "forward_mae": 0.3001512007580863,
+      "falls": 0,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 0.6663121581077576,
+      "final_stop_speed": 0.5504037236282378,
+      "final_stop_yaw": 0.35897264258625605,
+      "min_up": 0.911329448223114,
+      "min_relative_height": 0.9255847930908203,
+      "seconds": 15.5,
+      "model": "data\\leaper\\terrain\\extreme_blocks_317_1_heldout_v3_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (21,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "blocks",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "max_height_m": 0.6
+        }
+      }
+    },
+    {
+      "kind": "ridges",
+      "seed": 317,
+      "difficulty": 1.0,
+      "target_speed": 3.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 2.945890406767527,
+      "requested_distance": 36.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": false,
+      "progress_m": 36.18565368652344,
+      "forward_mae": 0.3111853814787335,
+      "falls": 0,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 0.771947979927063,
+      "final_stop_speed": 0.3090062125587669,
+      "final_stop_yaw": 0.08725735833868384,
+      "min_up": 0.9086072444915771,
+      "min_relative_height": 0.6811633110046387,
+      "seconds": 15.5,
+      "model": "data\\leaper\\terrain\\extreme_ridges_317_1_heldout_v3_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (21,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "ridges",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "ridge_height_m": 0.6,
+          "lateral_amplitude_m": 0.12
+        }
+      }
+    },
+    {
+      "kind": "pits",
+      "seed": 317,
+      "difficulty": 1.0,
+      "target_speed": 3.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 2.979692614078522,
+      "requested_distance": 36.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": true,
+      "progress_m": 34.7741756439209,
+      "forward_mae": 0.2017660978767607,
+      "falls": 0,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 0.9522073864936829,
+      "final_stop_speed": 0.1383263034309804,
+      "final_stop_yaw": 0.11265318884203832,
+      "min_up": 0.9682154655456543,
+      "min_relative_height": 1.1253833770751953,
+      "seconds": 15.5,
+      "model": "data\\leaper\\terrain\\extreme_pits_317_1_heldout_v3_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (21,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "pits",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "max_depth_m": 0.6
+        }
+      }
+    },
+    {
+      "kind": "mixed",
+      "seed": 317,
+      "difficulty": 1.0,
+      "target_speed": 3.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 3.0108303825060525,
+      "requested_distance": 36.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": true,
+      "progress_m": 35.13456916809082,
+      "forward_mae": 0.24811960955460866,
+      "falls": 0,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 1.0803215503692627,
+      "final_stop_speed": 0.12984280666923195,
+      "final_stop_yaw": 0.014604963350575418,
+      "min_up": 0.8618202209472656,
+      "min_relative_height": 0.87322998046875,
+      "seconds": 15.5,
+      "model": "data\\leaper\\terrain\\extreme_mixed_317_1_heldout_v3_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (21,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "mixed",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "ramp_component_scale": 0.7,
+          "noise_amplitude_m": 0.25
+        }
+      }
+    },
+    {
+      "kind": "flat",
+      "seed": 911,
+      "difficulty": 1.0,
+      "target_speed": 3.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 2.9386521498362224,
+      "requested_distance": 36.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": true,
+      "progress_m": 34.88335990905762,
+      "forward_mae": 0.08738245831595527,
+      "falls": 0,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 0.18112266063690186,
+      "final_stop_speed": 0.07321255966502395,
+      "final_stop_yaw": 0.022067558780812156,
+      "min_up": 0.9795573949813843,
+      "min_relative_height": 1.1249957084655762,
+      "seconds": 15.5,
+      "model": "data\\leaper\\terrain\\extreme_flat_911_1_heldout_v3_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (21,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "flat",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {}
+      }
+    },
+    {
+      "kind": "ramps",
+      "seed": 911,
+      "difficulty": 1.0,
+      "target_speed": 3.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 2.920659593741099,
+      "requested_distance": 36.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": true,
+      "progress_m": 34.03346252441406,
+      "forward_mae": 0.2335922885272238,
+      "falls": 0,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 1.0739034414291382,
+      "final_stop_speed": 0.10384872789957328,
+      "final_stop_yaw": 0.018524882833783826,
+      "min_up": 0.8703497648239136,
+      "min_relative_height": 0.8566808700561523,
+      "seconds": 15.5,
+      "model": "data\\leaper\\terrain\\extreme_ramps_911_1_heldout_v3_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (21,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "ramps",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "slope_deg": 30.0
+        }
+      }
+    },
+    {
+      "kind": "stairs",
+      "seed": 911,
+      "difficulty": 1.0,
+      "target_speed": 3.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 3.0823942025502524,
+      "requested_distance": 36.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": true,
+      "progress_m": 36.05465126037598,
+      "forward_mae": 0.2903845027089119,
+      "falls": 0,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 0.4848548471927643,
+      "final_stop_speed": 0.11050958632794178,
+      "final_stop_yaw": 0.05194849542652567,
+      "min_up": 0.8925851583480835,
+      "min_relative_height": 0.7906689643859863,
+      "seconds": 15.5,
+      "model": "data\\leaper\\terrain\\extreme_stairs_911_1_heldout_v3_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (21,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "stairs",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "step_m": 0.4,
+          "tread_m": 0.75
+        }
+      }
+    },
+    {
+      "kind": "cross_slope",
+      "seed": 911,
+      "difficulty": 1.0,
+      "target_speed": 3.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 3.245114636421204,
+      "requested_distance": 36.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": false,
+      "progress_m": 35.14031791687012,
+      "forward_mae": 0.2168697386980057,
+      "falls": 0,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 4.968822956085205,
+      "final_stop_speed": 0.09624125375774076,
+      "final_stop_yaw": 0.07245695445065697,
+      "min_up": 0.8899384140968323,
+      "min_relative_height": 0.8125147819519043,
+      "seconds": 15.5,
+      "model": "data\\leaper\\terrain\\extreme_cross_slope_911_1_heldout_v3_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (21,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "cross_slope",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "max_slope_deg": 25.0
+        }
+      }
+    },
+    {
+      "kind": "rubble",
+      "seed": 911,
+      "difficulty": 1.0,
+      "target_speed": 3.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 2.9585309863090514,
+      "requested_distance": 36.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": true,
+      "progress_m": 34.85256004333496,
+      "forward_mae": 0.16032156050205232,
+      "falls": 0,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 0.4938898980617523,
+      "final_stop_speed": 0.01953864854837613,
+      "final_stop_yaw": 0.0018033235533342425,
+      "min_up": 0.9721777439117432,
+      "min_relative_height": 1.1319942474365234,
+      "seconds": 15.5,
+      "model": "data\\leaper\\terrain\\extreme_rubble_911_1_heldout_v3_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (21,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "rubble",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "max_absolute_amplitude_m": 0.45
+        }
+      }
+    },
+    {
+      "kind": "blocks",
+      "seed": 911,
+      "difficulty": 1.0,
+      "target_speed": 3.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 2.4443995326757433,
+      "requested_distance": 36.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": false,
+      "progress_m": 29.975135803222656,
+      "forward_mae": 0.5608407285892301,
+      "falls": 0,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 1.2071493864059448,
+      "final_stop_speed": 0.24241043482866245,
+      "final_stop_yaw": 0.06360411023100217,
+      "min_up": 0.7023119926452637,
+      "min_relative_height": 0.9888067245483398,
+      "seconds": 15.5,
+      "model": "data\\leaper\\terrain\\extreme_blocks_911_1_heldout_v3_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (21,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "blocks",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "max_height_m": 0.6
+        }
+      }
+    },
+    {
+      "kind": "ridges",
+      "seed": 911,
+      "difficulty": 1.0,
+      "target_speed": 3.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 3.163407651583354,
+      "requested_distance": 36.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": true,
+      "progress_m": 34.09066581726074,
+      "forward_mae": 0.41926060451401603,
+      "falls": 0,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 1.0308198928833008,
+      "final_stop_speed": 0.08848580133735758,
+      "final_stop_yaw": 0.11803984367288649,
+      "min_up": 0.9208663702011108,
+      "min_relative_height": 0.6370153427124023,
+      "seconds": 15.5,
+      "model": "data\\leaper\\terrain\\extreme_ridges_911_1_heldout_v3_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (21,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "ridges",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "ridge_height_m": 0.6,
+          "lateral_amplitude_m": 0.12
+        }
+      }
+    },
+    {
+      "kind": "pits",
+      "seed": 911,
+      "difficulty": 1.0,
+      "target_speed": 3.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 3.0059333483378095,
+      "requested_distance": 36.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": true,
+      "progress_m": 34.71055221557617,
+      "forward_mae": 0.19693379865752325,
+      "falls": 0,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 0.9292469024658203,
+      "final_stop_speed": 0.146809534599223,
+      "final_stop_yaw": 0.04388975085069736,
+      "min_up": 0.967047929763794,
+      "min_relative_height": 1.1254630088806152,
+      "seconds": 15.5,
+      "model": "data\\leaper\\terrain\\extreme_pits_911_1_heldout_v3_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (21,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "pits",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "max_depth_m": 0.6
+        }
+      }
+    },
+    {
+      "kind": "mixed",
+      "seed": 911,
+      "difficulty": 1.0,
+      "target_speed": 3.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 2.9937297622362773,
+      "requested_distance": 36.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": true,
+      "progress_m": 34.98113441467285,
+      "forward_mae": 0.2511084794998169,
+      "falls": 0,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 0.6284220814704895,
+      "final_stop_speed": 0.08835352110513035,
+      "final_stop_yaw": 0.011630582759001603,
+      "min_up": 0.8652791976928711,
+      "min_relative_height": 0.8948955535888672,
+      "seconds": 15.5,
+      "model": "data\\leaper\\terrain\\extreme_mixed_911_1_heldout_v3_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (21,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "mixed",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "ramp_component_scale": 0.7,
+          "noise_amplitude_m": 0.25
+        }
+      }
+    }
+  ],
+  "sprint": [
+    {
+      "kind": "flat",
+      "seed": 317,
+      "difficulty": 1.0,
+      "target_speed": 9.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 9.000333881378173,
+      "requested_distance": 54.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": true,
+      "progress_m": 49.2319450378418,
+      "forward_mae": 0.8094220840268664,
+      "falls": 0,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 1.1253162622451782,
+      "final_stop_speed": 0.22200015213081853,
+      "final_stop_yaw": 0.1712560405333837,
+      "min_up": 0.9433194994926453,
+      "min_relative_height": 0.618220329284668,
+      "seconds": 9.5,
+      "model": "data\\leaper\\terrain\\extreme_flat_317_1_heldout_v9_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (30,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "flat",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {}
+      }
+    },
+    {
+      "kind": "ramps",
+      "seed": 317,
+      "difficulty": 1.0,
+      "target_speed": 9.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 8.35372592608134,
+      "requested_distance": 54.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": false,
+      "progress_m": 37.969200134277344,
+      "forward_mae": 2.7604633565578194,
+      "falls": 0,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 0,
+      "lateral_drift_m": 4.761091232299805,
+      "final_stop_speed": 0.33580152388390955,
+      "final_stop_yaw": 0.17952981864412626,
+      "min_up": 0.7924687266349792,
+      "min_relative_height": 0.8697338104248047,
+      "seconds": 9.5,
+      "model": "data\\leaper\\terrain\\extreme_ramps_317_1_heldout_v9_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (30,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "ramps",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "slope_deg": 30.0
+        }
+      }
+    },
+    {
+      "kind": "stairs",
+      "seed": 317,
+      "difficulty": 1.0,
+      "target_speed": 9.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 8.603819719950359,
+      "requested_distance": 54.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": false,
+      "progress_m": 44.01118087768555,
+      "forward_mae": 1.8009684592485429,
+      "falls": 0,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 5.014452934265137,
+      "final_stop_speed": 0.505257861019,
+      "final_stop_yaw": 0.12296601095780109,
+      "min_up": 0.8776037693023682,
+      "min_relative_height": 0.8520922660827637,
+      "seconds": 9.5,
+      "model": "data\\leaper\\terrain\\extreme_stairs_317_1_heldout_v9_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (30,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "stairs",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "step_m": 0.4,
+          "tread_m": 0.75
+        }
+      }
+    },
+    {
+      "kind": "cross_slope",
+      "seed": 317,
+      "difficulty": 1.0,
+      "target_speed": 9.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 8.917233149210611,
+      "requested_distance": 54.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": false,
+      "progress_m": 46.44324493408203,
+      "forward_mae": 1.287118289205763,
+      "falls": 0,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 6.468318939208984,
+      "final_stop_speed": 0.2882054143349436,
+      "final_stop_yaw": 0.11036089245850841,
+      "min_up": 0.9068626761436462,
+      "min_relative_height": 0.8263177871704102,
+      "seconds": 9.5,
+      "model": "data\\leaper\\terrain\\extreme_cross_slope_317_1_heldout_v9_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (30,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "cross_slope",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "max_slope_deg": 25.0
+        }
+      }
+    },
+    {
+      "kind": "rubble",
+      "seed": 317,
+      "difficulty": 1.0,
+      "target_speed": 9.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 9.070357910792033,
+      "requested_distance": 54.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": false,
+      "progress_m": 48.58339500427246,
+      "forward_mae": 0.9622409217887454,
+      "falls": 0,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 0.9698656797409058,
+      "final_stop_speed": 0.4714194317769859,
+      "final_stop_yaw": 0.1274311676621437,
+      "min_up": 0.9181226491928101,
+      "min_relative_height": 0.8192386627197266,
+      "seconds": 9.5,
+      "model": "data\\leaper\\terrain\\extreme_rubble_317_1_heldout_v9_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (30,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "rubble",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "max_absolute_amplitude_m": 0.45
+        }
+      }
+    },
+    {
+      "kind": "blocks",
+      "seed": 317,
+      "difficulty": 1.0,
+      "target_speed": 9.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 3.7808085915166885,
+      "requested_distance": 54.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": false,
+      "progress_m": 0.0,
+      "forward_mae": 4.311392528258471,
+      "falls": 3,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 2.287477493286133,
+      "final_stop_speed": 0.02566184545710967,
+      "final_stop_yaw": 0.0013392952771634251,
+      "min_up": 0.7748938202857971,
+      "min_relative_height": 1.1096744537353516,
+      "seconds": 9.5,
+      "model": "data\\leaper\\terrain\\extreme_blocks_317_1_heldout_v9_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (30,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "blocks",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "max_height_m": 0.6
+        }
+      }
+    },
+    {
+      "kind": "ridges",
+      "seed": 317,
+      "difficulty": 1.0,
+      "target_speed": 9.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 6.421366024017334,
+      "requested_distance": 54.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": false,
+      "progress_m": 0.4416007995605469,
+      "forward_mae": 3.866601456867324,
+      "falls": 2,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 3.3305656909942627,
+      "final_stop_speed": 0.04022330240919247,
+      "final_stop_yaw": 0.0027887652705733974,
+      "min_up": 0.48470771312713623,
+      "min_relative_height": 0.63037109375,
+      "seconds": 9.5,
+      "model": "data\\leaper\\terrain\\extreme_ridges_317_1_heldout_v9_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (30,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "ridges",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "ridge_height_m": 0.6,
+          "lateral_amplitude_m": 0.12
+        }
+      }
+    },
+    {
+      "kind": "pits",
+      "seed": 317,
+      "difficulty": 1.0,
+      "target_speed": 9.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 8.91276224454244,
+      "requested_distance": 54.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": false,
+      "progress_m": 48.12547492980957,
+      "forward_mae": 1.0067876636981965,
+      "falls": 0,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 0.9330890774726868,
+      "final_stop_speed": 0.3394690316904779,
+      "final_stop_yaw": 0.1656908239548405,
+      "min_up": 0.840238094329834,
+      "min_relative_height": 0.9115347862243652,
+      "seconds": 9.5,
+      "model": "data\\leaper\\terrain\\extreme_pits_317_1_heldout_v9_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (30,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "pits",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "max_depth_m": 0.6
+        }
+      }
+    },
+    {
+      "kind": "mixed",
+      "seed": 317,
+      "difficulty": 1.0,
+      "target_speed": 9.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 1.1363948283096155,
+      "requested_distance": 54.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": false,
+      "progress_m": 0.8707237243652344,
+      "forward_mae": 4.938215225740957,
+      "falls": 1,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 2.0492892265319824,
+      "final_stop_speed": 0.07747706299736389,
+      "final_stop_yaw": 0.07103158429575464,
+      "min_up": 0.7458770275115967,
+      "min_relative_height": 1.119999885559082,
+      "seconds": 9.5,
+      "model": "data\\leaper\\terrain\\extreme_mixed_317_1_heldout_v9_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (30,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "mixed",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "ramp_component_scale": 0.7,
+          "noise_amplitude_m": 0.25
+        }
+      }
+    },
+    {
+      "kind": "flat",
+      "seed": 911,
+      "difficulty": 1.0,
+      "target_speed": 9.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 8.980525382359822,
+      "requested_distance": 54.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": true,
+      "progress_m": 49.13525581359863,
+      "forward_mae": 0.8179814553923077,
+      "falls": 0,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 1.1628106832504272,
+      "final_stop_speed": 0.19140637101624405,
+      "final_stop_yaw": 0.15499229729175568,
+      "min_up": 0.9429209232330322,
+      "min_relative_height": 0.6680431365966797,
+      "seconds": 9.5,
+      "model": "data\\leaper\\terrain\\extreme_flat_911_1_heldout_v9_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (30,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "flat",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {}
+      }
+    },
+    {
+      "kind": "ramps",
+      "seed": 911,
+      "difficulty": 1.0,
+      "target_speed": 9.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 7.752004207402933,
+      "requested_distance": 54.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": false,
+      "progress_m": 0.3055381774902344,
+      "forward_mae": 2.8381729042429167,
+      "falls": 1,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 4.179342269897461,
+      "final_stop_speed": 0.20720350826103293,
+      "final_stop_yaw": 0.05017887735545325,
+      "min_up": 0.8121986985206604,
+      "min_relative_height": 0.584561824798584,
+      "seconds": 9.5,
+      "model": "data\\leaper\\terrain\\extreme_ramps_911_1_heldout_v9_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (30,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "ramps",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "slope_deg": 30.0
+        }
+      }
+    },
+    {
+      "kind": "stairs",
+      "seed": 911,
+      "difficulty": 1.0,
+      "target_speed": 9.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 8.629781436920165,
+      "requested_distance": 54.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": false,
+      "progress_m": 43.805057525634766,
+      "forward_mae": 1.8809947240683766,
+      "falls": 0,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 3.7791476249694824,
+      "final_stop_speed": 0.3731062822064085,
+      "final_stop_yaw": 0.18438866411646207,
+      "min_up": 0.849644660949707,
+      "min_relative_height": 0.9152588844299316,
+      "seconds": 9.5,
+      "model": "data\\leaper\\terrain\\extreme_stairs_911_1_heldout_v9_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (30,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "stairs",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "step_m": 0.4,
+          "tread_m": 0.75
+        }
+      }
+    },
+    {
+      "kind": "cross_slope",
+      "seed": 911,
+      "difficulty": 1.0,
+      "target_speed": 9.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 8.914439169565837,
+      "requested_distance": 54.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": false,
+      "progress_m": 45.53508949279785,
+      "forward_mae": 1.4433206150929132,
+      "falls": 0,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 6.55508279800415,
+      "final_stop_speed": 0.29618053395289556,
+      "final_stop_yaw": 0.10003995956697811,
+      "min_up": 0.9016578793525696,
+      "min_relative_height": 0.8134818077087402,
+      "seconds": 9.5,
+      "model": "data\\leaper\\terrain\\extreme_cross_slope_911_1_heldout_v9_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (30,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "cross_slope",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "max_slope_deg": 25.0
+        }
+      }
+    },
+    {
+      "kind": "rubble",
+      "seed": 911,
+      "difficulty": 1.0,
+      "target_speed": 9.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 9.054382928212483,
+      "requested_distance": 54.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": true,
+      "progress_m": 48.74009323120117,
+      "forward_mae": 0.9659249769316779,
+      "falls": 0,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 2.0753841400146484,
+      "final_stop_speed": 0.20415460926696516,
+      "final_stop_yaw": 0.1036869922245387,
+      "min_up": 0.9448966383934021,
+      "min_relative_height": 0.9324893951416016,
+      "seconds": 9.5,
+      "model": "data\\leaper\\terrain\\extreme_rubble_911_1_heldout_v9_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (30,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "rubble",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "max_absolute_amplitude_m": 0.45
+        }
+      }
+    },
+    {
+      "kind": "blocks",
+      "seed": 911,
+      "difficulty": 1.0,
+      "target_speed": 9.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 8.824564981460572,
+      "requested_distance": 54.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": false,
+      "progress_m": 32.03717613220215,
+      "forward_mae": 2.625619892941581,
+      "falls": 1,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 4.529905319213867,
+      "final_stop_speed": 0.5453048796209797,
+      "final_stop_yaw": 0.11390899680942917,
+      "min_up": 0.4587475061416626,
+      "min_relative_height": 1.0187759399414062,
+      "seconds": 9.5,
+      "model": "data\\leaper\\terrain\\extreme_blocks_911_1_heldout_v9_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (30,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "blocks",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "max_height_m": 0.6
+        }
+      }
+    },
+    {
+      "kind": "ridges",
+      "seed": 911,
+      "difficulty": 1.0,
+      "target_speed": 9.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 8.74843065738678,
+      "requested_distance": 54.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": false,
+      "progress_m": 46.505449295043945,
+      "forward_mae": 1.4162973675462935,
+      "falls": 1,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 0.787465512752533,
+      "final_stop_speed": 0.18025862372087728,
+      "final_stop_yaw": 0.03654164603406874,
+      "min_up": 0.8413779735565186,
+      "min_relative_height": 0.7190170288085938,
+      "seconds": 9.5,
+      "model": "data\\leaper\\terrain\\extreme_ridges_911_1_heldout_v9_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (30,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "ridges",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "ridge_height_m": 0.6,
+          "lateral_amplitude_m": 0.12
+        }
+      }
+    },
+    {
+      "kind": "pits",
+      "seed": 911,
+      "difficulty": 1.0,
+      "target_speed": 9.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 8.93219715754191,
+      "requested_distance": 54.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": false,
+      "progress_m": 47.981706619262695,
+      "forward_mae": 1.052437674999237,
+      "falls": 0,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 1.0012907981872559,
+      "final_stop_speed": 0.28405194073844225,
+      "final_stop_yaw": 0.12474773003098866,
+      "min_up": 0.8240948915481567,
+      "min_relative_height": 0.8019866943359375,
+      "seconds": 9.5,
+      "model": "data\\leaper\\terrain\\extreme_pits_911_1_heldout_v9_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (30,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "pits",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "max_depth_m": 0.6
+        }
+      }
+    },
+    {
+      "kind": "mixed",
+      "seed": 911,
+      "difficulty": 1.0,
+      "target_speed": 9.0,
+      "action_scale": 0.35,
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true,
+      "zero_actions": false,
+      "steady_speed": 6.67304178699851,
+      "requested_distance": 54.0,
+      "course_size_m": [
+        256.0,
+        128.0
+      ],
+      "passed": false,
+      "progress_m": 0.04149436950683594,
+      "forward_mae": 4.064341045833296,
+      "falls": 1,
+      "timeouts": 0,
+      "collision_overflow": 0,
+      "solver_iteration_limit_bits": 1024,
+      "lateral_drift_m": 9.57345199584961,
+      "final_stop_speed": 0.24486830423221181,
+      "final_stop_yaw": 0.02543945022043772,
+      "min_up": 0.7757316827774048,
+      "min_relative_height": 0.9465937614440918,
+      "seconds": 9.5,
+      "model": "data\\leaper\\terrain\\extreme_mixed_911_1_heldout_v9_large.xml",
+      "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+      "navigation": "waypoint (30,0): steering commands only, no root or joint override",
+      "nominal_limits": false,
+      "terrain_parameters": {
+        "kind": "mixed",
+        "difficulty": 1.0,
+        "center": [
+          0,
+          0
+        ],
+        "level": 0,
+        "parameters": {
+          "ramp_component_scale": 0.7,
+          "noise_amplitude_m": 0.25
+        }
+      }
+    }
+  ],
+  "agility": {
+    "checkpoint": "logs/ppo/leaper/extreme_v4/2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4/checkpoints/agent_iter_3000.pt",
+    "checkpoint_sha256": "388e2261475364ec56fc9c6fb416831336b27a8747897f28057c9427f9f5d216",
+    "baseline": false,
+    "seed": 90210,
+    "command_sequence": [
+      [
+        "STAND",
+        0.0,
+        0.0,
+        2.0
+      ],
+      [
+        "WALK_3",
+        3.0,
+        0.0,
+        4.0
+      ],
+      [
+        "SPRINT_9",
+        9.0,
+        0.0,
+        5.0
+      ],
+      [
+        "WALK_3_AGAIN",
+        3.0,
+        0.0,
+        3.0
+      ],
+      [
+        "LEFT",
+        3.0,
+        0.5,
+        3.0
+      ],
+      [
+        "RIGHT",
+        3.0,
+        -0.5,
+        3.0
+      ],
+      [
+        "SPRINT_LEFT",
+        9.0,
+        0.4,
+        3.0
+      ],
+      [
+        "SPRINT_RIGHT",
+        9.0,
+        -0.4,
+        3.0
+      ],
+      [
+        "STOP",
+        0.0,
+        0.0,
+        3.0
+      ],
+      [
+        "ROTATE_LEFT",
+        0.0,
+        0.8,
+        2.0
+      ],
+      [
+        "ROTATE_RIGHT",
+        0.0,
+        -0.8,
+        2.0
+      ],
+      [
+        "REVERSE",
+        -3.0,
+        0.0,
+        3.0
+      ],
+      [
+        "FINAL_STOP",
+        0.0,
+        0.0,
+        3.0
+      ]
+    ],
+    "controller_runtime": {
+      "gait_yaw_gain": 6.0,
+      "gait_static_idle": true
+    },
+    "model": "E:\\GPTProject\\InstantMimic\\data\\leaper\\terrain\\live_flat.xml",
+    "seconds": 39.0,
+    "falls": 0,
+    "passed": false,
+    "forward_mae": 0.48388822077615123,
+    "yaw_mae": 0.20636830405175685,
+    "min_up": 0.9325492122612493,
+    "observed_peak_forward": 9.25190124636637,
+    "response_measurement": "First three consecutive 30Hz samples within max(0.20 m/s,15% target speed), max(0.15 rad/s,20% target yaw), lateral speed <0.25 m/s; stop also planar speed <0.25 m/s",
+    "mean_reward": 7.766584173239704,
+    "segments": [
+      {
+        "label": "STAND",
+        "target_forward": 0.0,
+        "target_yaw": 0.0,
+        "mean_forward": -0.006565447692741418,
+        "mean_yaw": -0.0024054689332842828,
+        "mean_planar_speed": 0.03082840819275473,
+        "mean_absolute_lateral": 0.029913184117815923,
+        "min_height": 5.125020503997803,
+        "falls": 0,
+        "passed": true,
+        "response_seconds": 0.1
+      },
+      {
+        "label": "WALK_3",
+        "target_forward": 3.0,
+        "target_yaw": 0.0,
+        "mean_forward": 2.9446505852434446,
+        "mean_yaw": -0.02550624975313743,
+        "mean_planar_speed": 2.9448552800852488,
+        "mean_absolute_lateral": 0.02469921858243419,
+        "min_height": 5.212218284606934,
+        "falls": 0,
+        "passed": true,
+        "response_seconds": 0.36666666666666664
+      },
+      {
+        "label": "SPRINT_9",
+        "target_forward": 9.0,
+        "target_yaw": 0.0,
+        "mean_forward": 8.74492766828737,
+        "mean_yaw": 0.028775047007444744,
+        "mean_planar_speed": 8.74766474316457,
+        "mean_absolute_lateral": 0.1922324310953151,
+        "min_height": 5.141990661621094,
+        "falls": 0,
+        "passed": false,
+        "response_seconds": 0.8
+      },
+      {
+        "label": "WALK_3_AGAIN",
+        "target_forward": 3.0,
+        "target_yaw": 0.0,
+        "mean_forward": 2.933195147549637,
+        "mean_yaw": -0.017990595237775284,
+        "mean_planar_speed": 2.9333964761711457,
+        "mean_absolute_lateral": 0.03038536312009731,
+        "min_height": 4.994533538818359,
+        "falls": 0,
+        "passed": true,
+        "response_seconds": 0.6666666666666666
+      },
+      {
+        "label": "LEFT",
+        "target_forward": 3.0,
+        "target_yaw": 0.5,
+        "mean_forward": 2.990631118027188,
+        "mean_yaw": 0.37267688602547755,
+        "mean_planar_speed": 2.991683686624232,
+        "mean_absolute_lateral": 0.06569986229928472,
+        "min_height": 5.232553958892822,
+        "falls": 0,
+        "passed": true,
+        "response_seconds": 0.2
+      },
+      {
+        "label": "RIGHT",
+        "target_forward": 3.0,
+        "target_yaw": -0.5,
+        "mean_forward": 2.9029023835281733,
+        "mean_yaw": -0.5075313770635561,
+        "mean_planar_speed": 2.9057393593088263,
+        "mean_absolute_lateral": 0.11466887135626126,
+        "min_height": 5.276383876800537,
+        "falls": 0,
+        "passed": true,
+        "response_seconds": null
+      },
+      {
+        "label": "SPRINT_LEFT",
+        "target_forward": 9.0,
+        "target_yaw": 0.4,
+        "mean_forward": 8.780316781586093,
+        "mean_yaw": 0.1101305119227618,
+        "mean_planar_speed": 8.785543527904842,
+        "mean_absolute_lateral": 0.2860144596882682,
+        "min_height": 5.278048515319824,
+        "falls": 0,
+        "passed": false,
+        "response_seconds": null
+      },
+      {
+        "label": "SPRINT_RIGHT",
+        "target_forward": 9.0,
+        "target_yaw": -0.4,
+        "mean_forward": 8.752288808784785,
+        "mean_yaw": -0.16202116317369722,
+        "mean_planar_speed": 8.753033240461196,
+        "mean_absolute_lateral": 0.09253899731700893,
+        "min_height": 5.421273231506348,
+        "falls": 0,
+        "passed": true,
+        "response_seconds": 1.0333333333333332
+      },
+      {
+        "label": "STOP",
+        "target_forward": 0.0,
+        "target_yaw": 0.0,
+        "mean_forward": -0.01806420382152965,
+        "mean_yaw": 0.02370733479884538,
+        "mean_planar_speed": 0.10296503899454,
+        "mean_absolute_lateral": 0.10121439756540264,
+        "min_height": 4.704195022583008,
+        "falls": 0,
+        "passed": true,
+        "response_seconds": 1.3
+      },
+      {
+        "label": "ROTATE_LEFT",
+        "target_forward": 0.0,
+        "target_yaw": 0.8,
+        "mean_forward": -0.09152577762223726,
+        "mean_yaw": 0.5851384252309799,
+        "mean_planar_speed": 0.17948794537759458,
+        "mean_absolute_lateral": 0.09588459747245658,
+        "min_height": 5.157182216644287,
+        "falls": 0,
+        "passed": true,
+        "response_seconds": null
+      },
+      {
+        "label": "ROTATE_RIGHT",
+        "target_forward": 0.0,
+        "target_yaw": -0.8,
+        "mean_forward": -0.11869959880200116,
+        "mean_yaw": -0.9050495584805807,
+        "mean_planar_speed": 0.21642204801185894,
+        "mean_absolute_lateral": 0.11128507047082571,
+        "min_height": 5.184128284454346,
+        "falls": 0,
+        "passed": true,
+        "response_seconds": null
+      },
+      {
+        "label": "REVERSE",
+        "target_forward": -3.0,
+        "target_yaw": 0.0,
+        "mean_forward": -2.9921264030795482,
+        "mean_yaw": 0.20709348243491893,
+        "mean_planar_speed": 2.9932289200469016,
+        "mean_absolute_lateral": 0.06801200776544941,
+        "min_height": 5.384621620178223,
+        "falls": 0,
+        "passed": true,
+        "response_seconds": 0.8333333333333334
+      },
+      {
+        "label": "FINAL_STOP",
+        "target_forward": 0.0,
+        "target_yaw": 0.0,
+        "mean_forward": -0.06975614743035279,
+        "mean_yaw": 0.021854709287502126,
+        "mean_planar_speed": 0.0719764432368833,
+        "mean_absolute_lateral": 0.015902263780521217,
+        "min_height": 5.17769718170166,
+        "falls": 0,
+        "passed": true,
+        "response_seconds": 0.8333333333333334
+      }
+    ],
+    "control": "IK foot reference + trained PPO joint residual; free physical root; no assist forces"
+  },
+  "runtime_profile": "workspaces/leaper/extreme/optimization/final_isolated.json",
+  "tests": "9 passed; Ruff passed",
+  "limits": "Maximum difficulty not fully passed; see complete physical results. V5 unselected, training stopped.",
+  "runtime": {
+    "loading_seconds": 12.623131799991825,
+    "frames": 720,
+    "seconds": 12.003972300008172,
+    "fps": 59.98014207447174,
+    "resolution": [
+      960,
+      720
+    ],
+    "shadow_size": 4096,
+    "physics_hz": 120,
+    "checkpoint": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\checkpoints\\agent_iter_3000.pt",
+    "gait_yaw_gain": 6.0,
+    "gait_static_idle": true,
+    "policy_hz": 30,
+    "display_hz": 60,
+    "work_mean_ms": [
+      2.1604138891335527,
+      3.8450729164550363,
+      1.5156213890602683,
+      7.780006666406633
+    ],
+    "work_p95_ms": [
+      4.957289995218161,
+      4.410629996709758,
+      1.9011349955690091,
+      10.799085009057308
+    ],
+    "frame_p95_ms": 17.059779995906865,
+    "frame_p99_ms": 19.55759700009366,
+    "frames_over_25ms": 0,
+    "metric_window_frames": 720,
+    "metric_window_seconds": 12.00007550000737,
+    "falls": 0,
+    "switches": [
+      {
+        "kind": "flat",
+        "time_s": 3.0100010917522013e-05,
+        "reset_ms": 10.694500000681728
+      },
+      {
+        "kind": "ramps",
+        "time_s": 1.0002364000101807,
+        "reset_ms": 10.825099991052411
+      },
+      {
+        "kind": "stairs",
+        "time_s": 2.000488600009703,
+        "reset_ms": 10.313099992345087
+      },
+      {
+        "kind": "cross_slope",
+        "time_s": 3.0004743000026792,
+        "reset_ms": 10.24219999089837
+      },
+      {
+        "kind": "rubble",
+        "time_s": 4.000104300008388,
+        "reset_ms": 10.4836999962572
+      },
+      {
+        "kind": "blocks",
+        "time_s": 5.000196100008907,
+        "reset_ms": 10.007999997469597
+      },
+      {
+        "kind": "ridges",
+        "time_s": 6.0003752000047825,
+        "reset_ms": 10.461300000315532
+      },
+      {
+        "kind": "pits",
+        "time_s": 7.000413800007664,
+        "reset_ms": 10.135700009413995
+      },
+      {
+        "kind": "mixed",
+        "time_s": 8.000069400004577,
+        "reset_ms": 9.99039999442175
+      },
+      {
+        "kind": "flat",
+        "time_s": 9.00022600000375,
+        "reset_ms": 10.119300000951625
+      },
+      {
+        "kind": "ramps",
+        "time_s": 10.000282599998172,
+        "reset_ms": 9.867799992207438
+      },
+      {
+        "kind": "stairs",
+        "time_s": 11.000391400011722,
+        "reset_ms": 9.850000002188608
+      }
+    ],
+    "pool_size": 9,
+    "physics_steps": 360,
+    "simulated_seconds": 12.0,
+    "clock_resyncs": 0,
+    "terrain_display": "0.25m within 22m; 1m far LOD; full collision precision unchanged"
+  }
+}

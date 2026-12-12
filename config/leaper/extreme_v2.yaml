@@ -1,0 +1,14 @@
+# @package _global_
+defaults:
+  - extreme
+  - _self_
+task: instantmimic.envs.leaper:Leaper-ExtremeSlope-v0
+trainer:
+  max_iterations: 3000
+  stopping:
+    timeout_seconds: 1200.0
+  initialization:
+    type: policy_init
+    checkpoint: data/local/leaper_extreme_v2_init.pt
+experiment:
+  directory: leaper/extreme_v2

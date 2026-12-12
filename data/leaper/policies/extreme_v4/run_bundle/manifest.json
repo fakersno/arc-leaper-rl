@@ -1,0 +1,19 @@
+{
+  "created_at": "2026-12-12T22:31:11.962297",
+  "resolved_seed": 42,
+  "config_path": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\run_bundle\\config\\train_config_resolved.yaml",
+  "source_mjcf_path": "data\\leaper\\terrain\\extreme_atlas.xml",
+  "bundled_mjcf_path": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\run_bundle\\mjcf_tree\\data\\leaper\\terrain\\extreme_atlas.xml",
+  "bundled_model_paths": {
+    "env.sim.mjcf_path": "run_bundle\\mjcf_tree\\data\\leaper\\terrain\\extreme_atlas.xml"
+  },
+  "bundled_xml_files": [
+    "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4\\run_bundle\\mjcf_tree\\data\\leaper\\terrain\\extreme_atlas.xml"
+  ],
+  "shared_meshdirs": [
+    "data\\leaper\\meshes"
+  ],
+  "task_overrides": [
+    "experiment.name=extreme_matched_controls_v4"
+  ]
+}

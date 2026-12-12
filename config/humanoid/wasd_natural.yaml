@@ -1,0 +1,23 @@
+# @package _global_
+# Natural motion targets from the included MimicKit walk, with learned balance.
+defaults:
+  - wasd
+  - _self_
+task: instantmimic.envs.humanoid_natural:Humanoid-Natural-WASD-v0
+env:
+  reference_path: data/local/wasd_natural_reference.npz
+  observation_space: 136
+  action_scale: 0.22
+agent:
+  entropy_loss_scale: 0.002
+trainer:
+  max_iterations: 2500
+  stopping:
+    timeout_seconds: 900.0
+experiment:
+  directory: humanoid/wasd_natural
+  checkpoint:
+    periodic:
+      interval: 250
+    best:
+      interval: 100

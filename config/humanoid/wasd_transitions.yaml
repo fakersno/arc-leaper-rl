@@ -1,0 +1,21 @@
+# @package _global_
+defaults:
+  - wasd_natural
+  - _self_
+task: instantmimic.envs.humanoid_transitions:Humanoid-Transitions-WASD-v0
+agent:
+  learning_rate:
+    initial: 0.0001
+  entropy_loss_scale: 0.001
+trainer:
+  max_iterations: 4000
+  stopping:
+    timeout_seconds: 1000.0
+  initialization:
+    type: policy_init
+    checkpoint: logs/ppo/humanoid/wasd_natural/2026-12-09_21-14-28_ppo_custom_wasd_natural/checkpoints/agent_iter_2500.pt
+experiment:
+  directory: humanoid/wasd_transitions
+  checkpoint:
+    periodic:
+      interval: 500

@@ -1,0 +1,19 @@
+# @package _global_
+# Entry-robust backflip on the collision model.
+defaults:
+  - /humanoid/collide/backflip
+  - _self_
+
+env:
+  reset:
+    motion_noise_std: 0.08
+    joint_velocity_noise_std: 1.5
+    root_position_noise_std: 0.05
+    root_yaw_noise_std: 0.15
+    root_velocity_noise_std: 0.6
+
+trainer:
+  max_iterations: 1500
+
+experiment:
+  directory: humanoid/collide/backflip_entry

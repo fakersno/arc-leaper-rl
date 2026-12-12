@@ -1,0 +1,11 @@
+# @package _global_
+defaults:
+  - extreme_v4
+  - _self_
+task: instantmimic.envs.leaper:Leaper-ExtremeSlopeFeedbackWalkRun-v0
+trainer:
+  initialization:
+    type: policy_init
+    checkpoint: data/local/leaper_extreme_v5_init.pt
+experiment:
+  directory: leaper/extreme_v5

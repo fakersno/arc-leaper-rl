@@ -1,0 +1,404 @@
+"""Prewarmed runtime terrain switching and a paced 60-Hz interpolated view.
+
+Physics remains the trained MuJoCo-Warp backend at 120 Hz, policy at 30 Hz.
+Only display poses are interpolated; simulator root state is never interpolated.
+"""
+
+import argparse
+import ctypes
+import gc
+import json
+import math
+import time
+from collections import deque
+from pathlib import Path
+
+import cv2
+import gymnasium as gym
+import numpy as np
+import torch
+from omegaconf import open_dict
+
+from instantmimic.bootstrap import configure_process, prepare_environment_runtime
+from instantmimic.envs.leaper.extreme_terrain import KINDS
+from instantmimic.play.config import load_artifact_playback_runtime
+from instantmimic.play.setup import build_playback_agent_runtime
+from play_leaper import render_frame, renderer_setup
+
+
+def interpolate(a, b, alpha):
+    out = a + (b - a) * alpha
+    qa = a[3:7]
+    qb = b[3:7]
+    if np.dot(qa, qb) < 0:
+        qb = -qb
+    out[3:7] = qa * (1 - alpha) + qb * alpha
+    out[3:7] /= np.linalg.norm(out[3:7])
+    return out
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--checkpoint", type=Path)
+    p.add_argument("--seconds", type=float, default=0.0)
+    p.add_argument("--self-test", action="store_true")
+    p.add_argument("--no-lod", action="store_true")
+    p.add_argument(
+        "--yaw-gain",
+        type=float,
+        default=6.0,
+        help="Gait turning calibration for Feedback policies",
+    )
+    p.add_argument(
+        "--profile",
+        type=Path,
+        default=Path("workspaces/leaper/extreme/live_profile.json"),
+    )
+    p.add_argument("--kind", choices=KINDS, default="mixed")
+    a = p.parse_args()
+    configure_process()
+    prepare_environment_runtime()
+    pointer = Path("workspaces/leaper/extreme/checkpoint.txt")
+    checkpoint = a.checkpoint
+    if checkpoint is None and pointer.exists():
+        candidate = Path(pointer.read_text().strip())
+        if candidate.is_file():
+            checkpoint = candidate
+    checkpoint = checkpoint or Path(
+        "data/leaper/policies/extreme_v4/checkpoints/agent_iter_3000.pt"
+    )
+    artifact = load_artifact_playback_runtime(
+        checkpoint, num_envs=1, use_cuda_graph=True
+    )
+    action = torch.zeros((1, 12), device="cuda")
+    window = "Leaper | W/S 3m/s | Shift+W 9m/s | 1-9 terrain | R reset | Esc exit"
+    cv2.namedWindow(window, cv2.WINDOW_AUTOSIZE)
+    pool = []
+    switches = deque(maxlen=256)
+    times = deque(maxlen=7200)
+    intervals = deque(maxlen=7200)
+    agent = None
+    pending_env = None
+    pending_bundle = None
+    load_start = time.perf_counter()
+    try:
+        for i, kind in enumerate(KINDS):
+            screen = np.full((720, 960, 3), (25, 30, 28), dtype=np.uint8)
+            cv2.putText(
+                screen,
+                f"Preparing terrain {i + 1}/{len(KINDS)}: {kind}",
+                (85, 330),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.8,
+                (210, 230, 220),
+                1,
+                cv2.LINE_AA,
+            )
+            cv2.putText(
+                screen,
+                "Maps and CUDA graphs are warmed once for instant switching.",
+                (85, 375),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.5,
+                (170, 190, 180),
+                1,
+                cv2.LINE_AA,
+            )
+            cv2.imshow(window, screen)
+            if (
+                cv2.pollKey() & 255 == 27
+                or cv2.getWindowProperty(window, cv2.WND_PROP_VISIBLE) < 1
+            ):
+                return
+            cfg = artifact.execution_config.env.copy()
+            with open_dict(cfg):
+                cfg.sim.mjcf_path = str(
+                    Path(f"data/leaper/terrain/live_{kind}.xml").resolve()
+                )
+                cfg.terrain_family = i
+                cfg.episode_length_s = 600.0
+                if "Feedback" in artifact.semantic_config.task:
+                    cfg.gait_yaw_gain = a.yaw_gain
+                    cfg.gait_static_idle = True
+            env = gym.make(artifact.semantic_config.task, cfg=cfg, render_mode=None)
+            pending_env = env
+            raw = env.unwrapped
+            raw.set_spawn(-9, 0, 0)
+            raw.set_command()
+            obs, _ = env.reset()
+            if agent is None:
+                agent = build_playback_agent_runtime(
+                    cfg=artifact.semantic_config,
+                    env=env,
+                    checkpoint_path=checkpoint,
+                    environment_cfg=cfg,
+                ).agent
+            with torch.inference_mode():
+                for _ in range(4):
+                    agent.policy_mean_into(obs["policy"], action)
+                    obs, *_ = env.step(action)
+            obs, _ = env.reset()
+            q = raw.qpos[0].cpu().numpy().copy()
+            bundle = renderer_setup(cfg.sim.mjcf_path, terrain_lod=not a.no_lod)
+            pending_bundle = bundle
+            render_frame(bundle, q, "warmup", 0.0)
+            pool.append(
+                dict(
+                    kind=kind,
+                    env=env,
+                    raw=raw,
+                    obs=obs,
+                    bundle=bundle,
+                    prev=q.copy(),
+                    q=q.copy(),
+                )
+            )
+            pending_env = None
+            pending_bundle = None
+        loading = time.perf_counter() - load_start
+        selected = KINDS.index(a.kind)
+        scene = pool[selected]
+        user32 = ctypes.windll.user32
+        user32.FindWindowW.restype = ctypes.c_void_p
+        user32.GetForegroundWindow.restype = ctypes.c_void_p
+        user32.FindWindowW.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p]
+        old_keys = set()
+        heading_target = None
+        was_moving = False
+        start = time.perf_counter()
+        physics_deadline = start
+        physics_steps = 0
+        clock_resyncs = 0
+        deadline = start
+        last = start
+        frame = 0
+        smooth_frame_seconds = 1 / 60
+        falls = 0
+        gc_enabled = gc.isenabled()
+        gc.disable()
+        try:
+            with torch.inference_mode():
+                while True:
+                    now = time.perf_counter()
+                    elapsed = now - start
+                    if a.seconds > 0 and elapsed >= a.seconds:
+                        break
+                    keys = set()
+                    shift = False
+                    hwnd = user32.FindWindowW(None, window)
+                    if hwnd and user32.GetForegroundWindow() == hwnd:
+                        keys = {
+                            k
+                            for k in "WASDR123456789"
+                            if user32.GetAsyncKeyState(ord(k)) & 0x8000
+                        }
+                        shift = bool(user32.GetAsyncKeyState(16) & 0x8000)
+                        if user32.GetAsyncKeyState(27) & 0x8000:
+                            break
+                    target = selected
+                    for i in range(9):
+                        if str(i + 1) in keys - old_keys:
+                            target = i
+                    if a.self_test:
+                        target = int(elapsed // 1.0) % 9
+                        keys = {"W"}
+                        shift = int(elapsed) % 2 == 1
+                    t = time.perf_counter()
+                    if target != selected or "R" in keys - old_keys:
+                        selected = target
+                        scene = pool[selected]
+                        scene["raw"].set_command()
+                        scene["obs"], _ = scene["env"].reset()
+                        q = scene["raw"].qpos[0].cpu().numpy().copy()
+                        scene["q"] = q
+                        scene["prev"] = q.copy()
+                        heading_target = None
+                        was_moving = False
+                        physics_deadline = time.perf_counter()
+                        switches.append(
+                            dict(
+                                kind=scene["kind"],
+                                time_s=elapsed,
+                                reset_ms=(time.perf_counter() - t) * 1000,
+                            )
+                        )
+                    old_keys = keys.copy()
+                    physics_ms = 0.0
+                    if time.perf_counter() - physics_deadline > 0.25:
+                        physics_deadline = time.perf_counter()
+                        clock_resyncs += 1
+                    while time.perf_counter() >= physics_deadline:
+                        raw = scene["raw"]
+                        q = scene["q"]
+                        qw, qx, qy, qz = q[3:7]
+                        yaw = math.atan2(
+                            2 * (qw * qz + qx * qy), 1 - 2 * (qy * qy + qz * qz)
+                        )
+                        moving = "W" in keys or "S" in keys
+                        forward = (9.0 if shift else 3.0) * int(
+                            "W" in keys
+                        ) - 3.0 * int("S" in keys)
+                        turn = (0.4 if shift and moving else 0.5 if moving else 0.8) * (
+                            int("A" in keys) - int("D" in keys)
+                        )
+                        if (
+                            heading_target is None
+                            or not moving
+                            or not was_moving
+                            or "A" in keys
+                            or "D" in keys
+                        ):
+                            heading_target = yaw
+                        elif moving:
+                            turn = float(
+                                np.clip(
+                                    1.5
+                                    * math.atan2(
+                                        math.sin(heading_target - yaw),
+                                        math.cos(heading_target - yaw),
+                                    ),
+                                    -0.65,
+                                    0.65,
+                                )
+                            )
+                        was_moving = moving
+                        pt = time.perf_counter()
+                        raw.set_command(forward, turn)
+                        raw._get_observations()
+                        agent.policy_mean_into(scene["obs"]["policy"], action)
+                        scene["obs"], _, done, truncated, _ = scene["env"].step(action)
+                        falls += int(done.item())
+                        scene["prev"] = scene["q"]
+                        scene["q"] = raw.qpos[0].cpu().numpy().copy()
+                        if done.item() or truncated.item():
+                            scene["prev"] = scene["q"].copy()
+                            heading_target = None
+                            was_moving = False
+                        velocity = raw.qvel[0, :3].cpu().numpy()
+                        speed = float(np.linalg.norm(velocity[:2]))
+                        physics_ms += (time.perf_counter() - pt) * 1000
+                        physics_deadline += 1 / 30
+                        physics_steps += 1
+                    qview = interpolate(
+                        scene["prev"],
+                        scene["q"],
+                        float(
+                            np.clip(
+                                1 - (physics_deadline - time.perf_counter()) * 30,
+                                0.0,
+                                1.0,
+                            )
+                        ),
+                    )
+                    rt = time.perf_counter()
+                    img = render_frame(
+                        scene["bundle"],
+                        qview,
+                        f"{selected + 1}:{scene['kind']} | target {forward:.0f} m/s | actual {speed:.2f} m/s",
+                        elapsed,
+                    )
+                    cv2.putText(
+                        img,
+                        "1 flat  2 ramps  3 stairs  4 side slope  5 rubble  6 blocks  7 ridges  8 pits  9 mixed",
+                        (15, 699),
+                        cv2.FONT_HERSHEY_SIMPLEX,
+                        0.43,
+                        (200, 220, 210),
+                        1,
+                        cv2.LINE_AA,
+                    )
+                    cv2.putText(
+                        img,
+                        f"{1 / smooth_frame_seconds:.0f} FPS",
+                        (850, 29),
+                        cv2.FONT_HERSHEY_SIMPLEX,
+                        0.5,
+                        (220, 235, 230),
+                        1,
+                        cv2.LINE_AA,
+                    )
+                    render_ms = (time.perf_counter() - rt) * 1000
+                    pt = time.perf_counter()
+                    cv2.imshow(window, cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
+                    key = cv2.pollKey() & 255
+                    if (
+                        key == 27
+                        or cv2.getWindowProperty(window, cv2.WND_PROP_VISIBLE) < 1
+                    ):
+                        break
+                    work = (time.perf_counter() - t) * 1000
+                    present_ms = (time.perf_counter() - pt) * 1000
+                    deadline += 1 / 60
+                    remaining = deadline - time.perf_counter()
+                    if remaining > 0:
+                        time.sleep(remaining)
+                    elif remaining < -0.25:
+                        deadline = time.perf_counter()
+                    end = time.perf_counter()
+                    interval = (end - last) * 1000
+                    smooth_frame_seconds = (
+                        0.95 * smooth_frame_seconds + 0.05 * interval / 1000
+                    )
+                    last = end
+                    times.append([physics_ms, render_ms, present_ms, work])
+                    intervals.append(interval)
+                    frame += 1
+        finally:
+            if gc_enabled:
+                gc.enable()
+        arr = np.array(list(times))
+        ints = np.array(list(intervals))
+        result = dict(
+            loading_seconds=loading,
+            frames=frame,
+            seconds=time.perf_counter() - start,
+            fps=frame / (time.perf_counter() - start),
+            resolution=[960, 720],
+            shadow_size=4096,
+            physics_hz=120,
+            checkpoint=str(checkpoint),
+            gait_yaw_gain=a.yaw_gain
+            if "Feedback" in artifact.semantic_config.task
+            else 1.0,
+            gait_static_idle="Feedback" in artifact.semantic_config.task,
+            policy_hz=30,
+            display_hz=60,
+            work_mean_ms=arr.mean(axis=0).tolist(),
+            work_p95_ms=np.percentile(arr, 95, axis=0).tolist(),
+            frame_p95_ms=float(np.percentile(ints, 95)),
+            frame_p99_ms=float(np.percentile(ints, 99)),
+            frames_over_25ms=int((ints > 25).sum()),
+            metric_window_frames=len(ints),
+            metric_window_seconds=float(ints.sum() / 1000),
+            falls=falls,
+            switches=list(switches),
+            raw_work_ms=list(times),
+            raw_frame_ms=list(intervals),
+            pool_size=len(pool),
+            physics_steps=physics_steps,
+            simulated_seconds=physics_steps / 30,
+            clock_resyncs=clock_resyncs,
+            terrain_display="full 0.25m"
+            if a.no_lod
+            else "0.25m within 22m; 1m far LOD; full collision precision unchanged",
+        )
+        a.profile.parent.mkdir(parents=True, exist_ok=True)
+        a.profile.write_text(json.dumps(result, indent=2))
+        print(json.dumps({k: v for k, v in result.items() if not k.startswith("raw_")}))
+    finally:
+        from instantmimic.rendering.leaper_lod import release
+
+        if pending_bundle is not None:
+            release(pending_bundle[0])
+            pending_bundle[-1].close()
+        if pending_env is not None:
+            pending_env.close()
+        for s in pool:
+            release(s["bundle"][0])
+            s["bundle"][-1].close()
+            s["env"].close()
+        cv2.destroyAllWindows()
+
+
+if __name__ == "__main__":
+    main()

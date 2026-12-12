@@ -1,0 +1,19 @@
+# @package _global_
+# Collision-enabled locomotion that also absorbs the run chain's handback.
+#
+# The deceleration clip hands control back at about 0.6 m/s in a walking pose.
+# That state was never in the locomotion policy's initial-state distribution, so
+# it toppled at the handback. This samples the recorded handback states
+# (workspaces/humanoid-skills/record_handback.py) so the policy learns to take
+# over from them.
+defaults:
+  - /humanoid/collide/wasd_natural
+  - _self_
+
+env:
+  reset:
+    handback_states_path: data/local/locomotion_handback.npz
+    handback_prob: 0.35
+
+experiment:
+  directory: humanoid/collide/wasd_natural_handback

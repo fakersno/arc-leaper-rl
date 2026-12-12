@@ -1,0 +1,24 @@
+# @package _global_
+defaults:
+  - terrain
+  - _self_
+task: instantmimic.envs.leaper:Leaper-Extreme-v0
+env:
+  sim:
+    mjcf_path: data/leaper/terrain/extreme_atlas.xml
+    iterations: 12
+  action_scale: 0.35
+  episode_length_s: 10.0
+agent:
+  learning_rate:
+    initial: 0.0002
+  entropy_loss_scale: 0.001
+trainer:
+  max_iterations: 4000
+  stopping:
+    timeout_seconds: 1800.
+  initialization:
+    type: policy_init
+    checkpoint: data/local/leaper_extreme_init.pt
+experiment:
+  directory: leaper/extreme

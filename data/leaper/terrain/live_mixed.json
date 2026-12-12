@@ -1,0 +1,29 @@
+{
+  "seed": 317,
+  "spacing": 0.25,
+  "shape": [
+    513,
+    1025
+  ],
+  "half_size": [
+    128.0,
+    64.0
+  ],
+  "regions": [
+    {
+      "kind": "mixed",
+      "difficulty": 1.0,
+      "center": [
+        0,
+        0
+      ],
+      "level": 0,
+      "parameters": {
+        "ramp_component_scale": 0.7,
+        "noise_amplitude_m": 0.25
+      }
+    }
+  ],
+  "height_min": 0.0,
+  "height_max": 6.811694622039795
+}
