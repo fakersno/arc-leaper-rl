@@ -17,3 +17,6 @@ Third-party code included in this distribution is identified in
 THIRD_PARTY_NOTICES.md. The sources and licenses of the included motion
 assets and body models are listed in data/README.md and the PROVENANCE.md
 files of the included data families.
+
+ARC Leaper RL
+Personal project maintained by fakersno. This distribution includes modified InstantMimic source, Leaper-specific extensions and project presentation material. Original copyright and third-party notices remain applicable.

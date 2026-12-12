@@ -1,7 +1,7 @@
 [project]
 name = "instantmimic"
 version = "0.3.0"
-description = "GPU-native reinforcement learning for physics-based character skills"
+description = "ARC Raiders-inspired Leaper locomotion project built on InstantMimic"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = "Apache-2.0"
@@ -10,6 +10,8 @@ authors = [
     { name = "Ikjun Choi", email = "ikjun@imo.snu.ac.kr" },
     { name = "Geonho Leem", email = "geonholeem@imo.snu.ac.kr" },
 ]
+maintainers = [{ name = "fakersno" }]
+
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
@@ -43,11 +45,11 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/Scripter36/InstantMimic"
-Documentation = "https://instantmimic.readthedocs.io/"
-Repository = "https://github.com/Scripter36/InstantMimic"
-Issues = "https://github.com/Scripter36/InstantMimic/issues"
-Releases = "https://github.com/Scripter36/InstantMimic/releases"
+Homepage = "https://github.com/fakersno/arc-leaper-rl"
+Documentation = "https://github.com/fakersno/arc-leaper-rl/blob/main/LEAPER_TECHNICAL_REPORT.md"
+Repository = "https://github.com/fakersno/arc-leaper-rl"
+Issues = "https://github.com/fakersno/arc-leaper-rl/issues"
+Releases = "https://github.com/fakersno/arc-leaper-rl/releases"
 
 [project.scripts]
 train = "instantmimic.train.__main__:main"

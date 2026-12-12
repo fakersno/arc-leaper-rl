@@ -1,196 +1,109 @@
-<div align="center">
+# ARC Leaper RL
 
-<h1>InstantMimic</h1>
+**参考 ARC Raiders 跳跃者（Leaper）的个人机器学习与物理角色控制项目。**
 
-<p><strong>A High Performance System for Learning Physics-based Skills in Seconds</strong></p>
+我在这个项目中探索如何将程序化角色建模、地形感知运动控制和强化学习结合，让四足机械角色在物理仿真中前进、冲刺、转向和停止。项目基于 **InstantMimic、MuJoCo Warp 与 PyTorch** 二次开发。
 
-<p><a href="https://scripter36.github.io/">Ikjun Choi</a> ·
-<a href="https://daebangstn.github.io/">Geonho Leem</a> ·
-<a href="https://sites.google.com/view/jungdam">Jungdam Won</a><br>
-<a href="https://imo.snu.ac.kr/">Intelligent Motion Lab</a>, Seoul National University</p>
+维护者：[fakersno](https://github.com/fakersno) · [技术文档](LEAPER_TECHNICAL_REPORT.md) · [运行说明](LEAPER_EXTREME_RUN.md) · [验收数据](data/leaper/policies/extreme_v4/result.json)
 
-<p>SIGGRAPH Asia 2026</p>
+![程序化重建的 Leaper 模型](media/images/leaper-model.png)
 
-[![Project page](https://img.shields.io/badge/Project-Page-blue)](https://scripter36.github.io/projects/instantmimic/)
-[![arXiv](https://img.shields.io/badge/arXiv-2609.09821-b31b1b)](https://arxiv.org/abs/2609.09821)
-[![Docs](https://img.shields.io/readthedocs/instantmimic?label=docs)](https://instantmimic.readthedocs.io/)
-[![Checks](https://img.shields.io/github/actions/workflow/status/Scripter36/InstantMimic/checks.yml?branch=main&label=checks)](https://github.com/Scripter36/InstantMimic/actions/workflows/checks.yml)
-[![License](https://img.shields.io/badge/License-Apache_2.0-green)](LICENSE)
+## 训练效果
 
-</div>
+### 当前 V4：普通行进、冲刺与地形穿越
 
-[![Walk, run, spinkick, backflip and cartwheel policies](docs/assets/motion-preview.gif)](https://scripter36.github.io/projects/instantmimic/#motion-demo)
+![当前模型冲刺预览](media/images/current-sprint-preview.gif)
 
-InstantMimic is an AI-native framework for learning physics-based character
-skills. A humanoid learns to walk, run or backflip in about one to two seconds
-of training on a single GPU, which is fast enough for a coding agent to run the
-experiments itself, and the repository ships the agent skills to do so: set up
-the environment, train, evaluate, profile, tune hyperparameters and port
-environments from other frameworks. Simulation
-([MuJoCo Warp](https://github.com/google-deepmind/mujoco_warp)), rollout
-collection and PPO updates all stay on the GPU and run as CUDA graphs. The
-[motion demonstrations](https://instantmimic.readthedocs.io/en/latest/reference/motion-demo/) page lists the configs
-and timings behind the clips above.
+[![点击打开当前模型演示视频](media/images/current-v4-storyboard.jpg)](media/videos/current-v4-demo.mp4)
 
-> [!NOTE]
-> Here for MUSUBI? The code (with PPO) and the configs for the paper's
-> experiments are in this repository. See
-> [Muscle simulation and control](https://instantmimic.readthedocs.io/en/latest/guides/muscle-control/)
-> and the [project page](https://scripter36.github.io/projects/musubi/).
+**[打开 / 下载完整 MP4](media/videos/current-v4-demo.mp4)** — 25 秒、30 FPS、物理时间 1 倍速。包含普通行进、冲刺、坡道、碎石形起伏和混合地形，画面显示目标速度与实际物理速度。
 
-## What's included
+视频选取代表性通过片段，不能代替完整验收；最高难度下的失败案例也保留在仓库的验收数据中。页面内提供 GIF 预览，完整 MP4 通过缩略图或链接打开。
 
-| Task | Example config | Guide |
-| --- | --- | --- |
-| Motion imitation with a PD humanoid: walk, run, spinkick, backflip and cartwheel | `humanoid/imitation/walk_pd` | [First run](https://instantmimic.readthedocs.io/en/latest/getting-started/first-run/) |
-| MUSUBI muscle control for the SNU humanoid, FreeMusco ostrich and Chimanoid, with its baselines, latent policies and point-goal and velocity commands | `snu_humanoid/imitation/walk_musubi` | [Muscle control](https://instantmimic.readthedocs.io/en/latest/guides/muscle-control/) |
-| Latent policies trained on AMASS, and point-goal navigation on top of them | `humanoid/amass/imitation/phc_train_pd_vae` | [AMASS](https://instantmimic.readthedocs.io/en/latest/data/amass-retargeting/) |
-| Hyperparameter searches planned by an LLM agent | `config/hpo/` | [HPO](https://instantmimic.readthedocs.io/en/latest/guides/hpo/) |
-| Example port from another framework: BeyondMimic's Unitree G1 motion tracking | `unitree_g1/beyondmimic/side_kick` | [BeyondMimic](https://instantmimic.readthedocs.io/en/latest/guides/beyondmimic/) |
+### 早期训练迭代
 
-## Getting started
-
-InstantMimic needs an NVIDIA GPU with driver 595.71.05 or newer (R595 or newer
-on Windows), and [uv](https://docs.astral.sh/uv/getting-started/installation/),
-which also installs Python 3.12 if it is missing. The default training path uses
-Triton, whose official support starts at NVIDIA Ampere (compute capability 8.0).
-
-If you use a coding agent, the quickest start is the
-[InstantMimic skill](https://instantmimic.readthedocs.io/en/latest/guides/assistant-workflows/#start-without-a-checkout):
-add it to your agent and tell it what to train. The agent sets up the
-repository and runs the training for you.
-
-To set it up yourself:
-
-```bash
-git clone https://github.com/Scripter36/InstantMimic.git
-cd InstantMimic
-uv sync --locked
-```
-
-Train the humanoid walk, then watch its best checkpoint in the viewer:
-
-```bash
-uv run train --config-name humanoid/imitation/walk_pd
-uv run play --config-name humanoid/imitation/walk_pd \
-  +play.checkpoint='logs/ppo/humanoid/imitation/walk_pd/YOUR_RUN/checkpoints/best_agent.pt'
-```
-
-On a machine without a display, [record a video](https://instantmimic.readthedocs.io/en/latest/guides/rendering/)
-instead. The first run compiles its kernels before training starts, and later runs
-reuse them. Any setting can be overridden on the command line, for example
-`trainer.max_iterations=300`. The
-[configuration reference](https://instantmimic.readthedocs.io/en/latest/reference/configuration/) describes them.
-
-When you work in the checkout with Codex or Claude Code, install the
-`instantmimic-workflows` plugin to get the [skills below](#coding-agent-skills);
-[assistant workflows](https://instantmimic.readthedocs.io/en/latest/guides/assistant-workflows/#install-for-codex)
-shows how.
-
-## Coding agent skills
-
-Making a task train fast usually takes a lot of code work, debugging and
-measurement. InstantMimic includes skills that let a coding agent such as Codex
-or Claude Code take on much of that work. They are in the
-`instantmimic-workflows` plugin under `plugins/`. The main skills:
-
-| Skill | What the agent does |
+| 展示 | 版本说明 |
 | --- | --- |
-| `instantmimic` | Starts from a goal in your own project: clones and installs InstantMimic, then trains, evaluates or renders. |
-| `migrate-external-env` | Ports an environment from Isaac Lab, mjlab or another framework: freezes the behavior to match, implements it, checks parity with the source, then moves the task onto the fused GPU path. |
-| `review-external-env-migration` | Reviews a finished port from its evidence alone, in a fresh context. |
-| `optimize-runtime` | Speeds up a workload by repeatedly profiling, changing and validating it. |
-| `tune-hyperparameters` | Plans and runs a hyperparameter search over training settings. |
-| `train`, `smoke-run`, `play-best`, `experiment-report` | Builds training commands, checks wiring, evaluates checkpoints and compares runs fairly. |
+| [![早期快跑与转向](media/images/legacy-agility-storyboard.jpg)](media/videos/legacy-agility-4p5mps.mp4) | [53 秒快跑与转向录像](media/videos/legacy-agility-4p5mps.mp4)：早期平地策略，最高目标 4.5 m/s，包含转向、倒退和停止；不是当前 9 m/s 版本 |
+| [![早期多地形训练](media/images/legacy-terrain-storyboard.jpg)](media/videos/legacy-terrain-1p2mps.mp4) | [64 秒多地形录像](media/videos/legacy-terrain-1p2mps.mp4)：早期八类地形策略，目标 1.2 m/s，地形参数低于当前复杂地形版本 |
 
-[Assistant workflows](https://instantmimic.readthedocs.io/en/latest/guides/assistant-workflows/)
-lists every skill and how to install them.
+视频来自记录的物理轨迹，不是游戏录像或机身位置驱动动画。素材版本、解码帧数、片段来源与文件哈希见 [素材说明](media/README.md)和 [manifest](media/manifest.json)。
 
-### Example: porting BeyondMimic
+## 项目内容
 
-A coding agent ported the Unitree G1 motion-tracking task of
-[BeyondMimic](https://github.com/HybridRobotics/whole_body_tracking) from
-[mjlab](https://github.com/mujocolab/mjlab) under our review, and we turned that
-workflow into the `migrate-external-env` skill. The port tracks nearly as
-well as mjlab and trains about 2.2× faster. A `tune-hyperparameters` search
-then found settings
-([`side_kick_hpo`](https://instantmimic.readthedocs.io/en/latest/guides/beyondmimic/#tune-the-training-settings-with-hpo))
-that cut the training time by another 2.2×. The tuned port reaches mjlab's
-final tracking error 4.8× sooner than mjlab:
+- **角色建模**：程序化重建四条 yaw / pitch / knee 腿链，共 12 个受控关节；视觉网格与简化碰撞分离，并验证站立和动力学一致性。
+- **混合运动控制**：足端参考与地形适配 IK 提供基础动作，PPO 学习关节目标残差，PD 执行器与接触求解产生机身运动。
+- **地形感知**：144 维策略输入包含 9×9 局部高度扫描，结合坡面参考坐标系、水平速度反馈与静止控制规则。
+- **并行训练与验证**：扩展 1024 环境的训练任务、独立穿越评估、轨迹记录、模型选择和 TorchScript 导出验证。
+- **实时演示**：物理 120 Hz、策略 30 Hz、显示目标 60 Hz；独立时钟、显示插值、分块地形 LOD、场景预热与运行时地形切换。
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/beyondmimic-time-to-mjlab-dark.svg">
-  <img src="docs/assets/beyondmimic-time-to-mjlab-light.svg" width="680" alt="MPKPE against active training time: mjlab reaches its final tracking error, 107 mm, after 37 min 33 s; the InstantMimic port with mjlab's PPO settings after 17 min 18 s; the port with HPO-tuned settings after 7 min 48 s.">
-</picture>
+底层 PPO、GPU rollout、CUDA Graph 和通用训练框架来自 InstantMimic；本项目不将这些上游能力描述为从零原创。个人项目扩展与来源记录见 [SOURCE_PROVENANCE.md](SOURCE_PROVENANCE.md)。
 
-Mean of two seeds. After full training (6,000 iterations, three seeds), the
-tuned settings also raise success from 0.968 to 0.984. The
-[BeyondMimic guide](https://instantmimic.readthedocs.io/en/latest/guides/beyondmimic/#how-this-port-was-made)
-has the full measurements.
+## 当前结果与边界
 
-## Documentation
+| 指标 | 默认 V4 模型实测 |
+| --- | --- |
+| 平地普通速度 | 约 **2.94 m/s**，目标 3 m/s |
+| 平地冲刺速度 | 约 **8.98～9.00 m/s**，目标 9 m/s |
+| 最高难度普通档 | 18 项中 17 项无跌倒；严格综合通过 12 项 |
+| 最高难度冲刺档 | 严格综合通过 3/18 项，共 10 次跌倒 |
+| 交互显示 | RTX 5070 Laptop、960×720，短时独立复测 **59.98 FPS** |
+| 帧间隔 p95 / p99 | 17.06 ms / 19.56 ms |
+| 导出策略一致性 | 与原生推理最大绝对输出误差约 1.19e-6 |
 
-The [documentation](https://instantmimic.readthedocs.io/) covers
-installation, experiment logging, training and playback, video rendering, the
-configuration reference and the simulation runtime. To browse it locally:
+无跌倒不等于严格通过：验收还检查速度、进度、侧向偏移和停止状态。**当前是研究原型，尚未实现任意地形稳定 9 m/s 冲刺。** 未完成真实机器人部署、视觉感知、自主路径规划、跳跃 / 战斗能力或游戏引擎集成。
 
-```bash
-uv run --group docs mkdocs serve
+性能数据对应没有并发游戏负载的 12 秒短时测试；60 FPS 是交互显示指标，不是训练吞吐，录像以 30 FPS 保存。详见[完整技术报告](LEAPER_TECHNICAL_REPORT.md)与[性能记录](data/leaper/policies/extreme_v4/runtime_profile.json)。
+
+## 地形系统
+
+![九类复杂地形的几何预览](media/images/terrain-catalog.png)
+
+九类地形包括平地、坡道、台阶、侧坡、碎石形起伏、障碍块、沟脊、凹坑和混合地形。地图为 256×128 m，碰撞与感知使用 0.25 m 网格，支持固定种子重建及难度配置。
+
+最高档生成参数包括 30° 纵坡、25° 局部侧坡、40 cm 台阶和 60 cm 障碍 / 凹坑。它们是生成范围，不代表已经通过对应运动能力验收。高度场为固定单层表面，不表示洞穴或重叠道路；块体不会独立滚动。远景使用 1 m 显示网格，物理和策略观测仍保持 0.25 m 分辨率。
+
+## 快速运行
+
+交互演示已在 **Windows + NVIDIA CUDA GPU** 上验证，Python 要求为 3.12。需要 uv、兼容的 NVIDIA 驱动和可用的 OpenGL 显示环境。
+
+```powershell
+git clone https://github.com/fakersno/arc-leaper-rl.git
+cd arc-leaper-rl
+uv python install 3.12
+uv sync --locked --python 3.12
+./play-leaper-terrain.ps1 -Terrain mixed -Seed 317 -Difficulty 1.0
 ```
 
-## Citation
+也可双击 `play-leaper-terrain.cmd`。首次启动会预加载场景，测试机器约需 13 秒。
 
-If you use InstantMimic in your research, please cite:
+| 按键 | 操作 |
+| --- | --- |
+| W / S | 前进 / 倒退，普通目标 3 m/s |
+| Shift + W | 向前冲刺，目标 9 m/s |
+| A / D | 转向 |
+| 1～9 | 切换地形并回到对应起点 |
+| R / Esc | 重置 / 退出 |
 
-```bibtex
-@inproceedings{10.1145/3829340.3842170,
-  author = {Choi, Ikjun and Leem, Geonho and Won, Jungdam},
-  title = {InstantMimic: A High Performance System for Learning Physics-based Skills in Seconds},
-  year = {2026},
-  isbn = {9798400728426},
-  publisher = {Association for Computing Machinery},
-  address = {New York, NY, USA},
-  url = {https://doi.org/10.1145/3829340.3842170},
-  doi = {10.1145/3829340.3842170},
-  booktitle = {Proceedings of the SIGGRAPH Asia 2026 Conference Papers},
-  numpages = {9},
-  location = {Kuala Lumpur, Malaysia},
-  series = {SA Conference Papers '26}
-}
+正式检查点、冻结配置、模型依赖、导出策略和验收数据位于 [data/leaper/policies/extreme_v4](data/leaper/policies/extreme_v4)。回放不依赖作者机器的日志目录；重新训练仍需按文档准备阶段性初始化模型，不承诺一条命令从零复现训练历史。
+
+## 文档与验证
+
+- [技术架构、训练方法与简历项目描述](LEAPER_TECHNICAL_REPORT.md)
+- [当前运行方式、评估和限制](LEAPER_EXTREME_RUN.md)
+- [早期地形训练记录](LEAPER_TERRAIN_RUN.md)
+- [早期快跑训练记录](LEAPER_AGILITY_RUN.md)
+- [保留的上游 README](UPSTREAM_README.md)
+
+```powershell
+uv run --no-sync pytest tests/test_leaper_model.py tests/test_leaper_terrain.py tests/test_leaper_live.py -q
+uv run --no-sync python scripts/validate_project_release.py
 ```
 
-If you use MUSUBI or the muscle-actuated control, please also cite:
+主要代码位于 `src/instantmimic/envs/leaper/`、`config/leaper/`、`play_leaper_live.py` 和 `src/instantmimic/rendering/leaper_lod.py`。内部保留 `instantmimic` 包名以兼容上游训练栈。
 
-```bibtex
-@inproceedings{10.1145/3829340.3842169,
-  author = {Choi, Ikjun and Park, Jungnam and Won, Jungdam},
-  title = {MUSUBI: Musculoskeletal Control Using Torque-Space Exploration with Built-In Muscle Dynamics},
-  year = {2026},
-  isbn = {9798400728426},
-  publisher = {Association for Computing Machinery},
-  address = {New York, NY, USA},
-  url = {https://doi.org/10.1145/3829340.3842169},
-  doi = {10.1145/3829340.3842169},
-  booktitle = {Proceedings of the SIGGRAPH Asia 2026 Conference Papers},
-  articleno = {51},
-  numpages = {10},
-  location = {Kuala Lumpur, Malaysia},
-  series = {SA Conference Papers '26}
-}
-```
+## 致谢与许可
 
-## License
+本仓库是个人项目的独立仓库，基于 [InstantMimic](https://github.com/Scripter36/InstantMimic) 二次开发，保留其 Apache-2.0 许可、版权和第三方声明。详见 [LICENSE](LICENSE)、[NOTICE](NOTICE)、[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。附带的其他上游模型 / 数据适用其各自来源声明。
 
-Code is licensed under [Apache-2.0](LICENSE). Models and motions keep their own
-terms, listed in the [data inventory](data/README.md) and
-[third-party notices](THIRD_PARTY_NOTICES.md).
-
-## Acknowledgments
-
-InstantMimic builds on [MuJoCo Warp](https://github.com/google-deepmind/mujoco_warp)
-and adapts parts of the [Isaac Lab](https://github.com/isaac-sim/IsaacLab)
-direct-workflow environment. The humanoid clips come from
-[MimicKit](https://github.com/xbpeng/MimicKit), the ostrich and Chimanoid models
-from [FreeMusco](https://github.com/palkan21/FreeMusco), and the G1 tracking task
-follows [BeyondMimic](https://github.com/HybridRobotics/whole_body_tracking) and
-its [mjlab](https://github.com/mujocolab/mjlab) implementation.
+ARC Raiders / Leaper 仅作为外观灵感来源。本项目非官方、无关联或背书；展示网格由程序生成，不分发从游戏提取的官方模型、纹理或游戏截图。
