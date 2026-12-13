@@ -42,6 +42,11 @@ class Tripod:
         self.missing = missing
         self.indices = [i for i in range(12) if i // 3 != LEGS.index(missing)]
         self.keep = np.r_[:7, np.array(self.indices) + 7]
+        self.reset(q, v)
+
+    def reset(self, q, v):
+        mujoco.mj_resetData(self.model, self.data)
+        missing = self.missing
         self.data.qpos[:] = q[self.keep]
         self.data.qvel[:] = v[np.r_[:6, np.array(self.indices) + 6]]
         self.start = self.data.qpos[7:].copy()

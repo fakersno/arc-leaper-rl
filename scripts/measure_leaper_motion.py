@@ -55,6 +55,12 @@ def main():
         help="0 selects live flat tuning",
     )
     p.add_argument("--yaw-gain", type=float, default=None)
+    p.add_argument("--course-dir", type=Path, default=Path("data/leaper/terrain"))
+    p.add_argument(
+        "--all-snapshots",
+        action="store_true",
+        help="Capture two moving four-leg states per terrain",
+    )
     p.add_argument("--kind", choices=KINDS, default="flat")
     p.add_argument(
         "--compare",
@@ -85,6 +91,14 @@ def main():
     if a.jsonl:
         a.jsonl.parent.mkdir(parents=True, exist_ok=True)
         a.jsonl.write_text("", encoding="utf-8")
+    if a.all_snapshots:
+        if not a.snapshot_dir:
+            p.error("--all-snapshots needs --snapshot-dir")
+        for a.kind in KINDS:
+            a.speeds = [1.5, 3.0 if a.kind == "mixed" else 3.5]
+            a.phases = [0.0]
+            evaluate(a, checkpoint)
+        return
     for path in [checkpoint, *a.compare]:
         evaluate(a, path)
 
@@ -110,7 +124,7 @@ def evaluate(a, checkpoint):
     i = KINDS.index(kind)
     cfg = artifact.execution_config.env.copy()
     with open_dict(cfg):
-        cfg.sim.mjcf_path = str(Path(f"data/leaper/terrain/live_{kind}.xml").resolve())
+        cfg.sim.mjcf_path = str((a.course_dir / f"live_{kind}.xml").resolve())
         cfg.terrain_family = i
         cfg.scale_swing = kind == "flat" or any(a.scales)
         cfg.episode_length_s = 600.0

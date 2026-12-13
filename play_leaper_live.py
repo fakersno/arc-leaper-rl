@@ -21,7 +21,8 @@ from omegaconf import open_dict
 
 from instantmimic.bootstrap import configure_process, prepare_environment_runtime
 from instantmimic.envs.leaper.extreme_terrain import KINDS
-from instantmimic.envs.leaper.tripod import LEGS, Tripod
+from instantmimic.envs.leaper.tripod import LEGS
+from instantmimic.envs.leaper.tripod_policy import RUN, WALK, LearnedTripod
 from instantmimic.play.config import load_artifact_playback_runtime
 from instantmimic.play.setup import build_playback_agent_runtime
 from play_leaper import render_frame, renderer_setup
@@ -284,6 +285,7 @@ def main():
         user32.FindWindowW.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p]
         camera_z = None
         damaged = None
+        tripod_steps = tripod_falls = 0
         demo = a.tripod_demo
         old_keys = set()
         steering = Steering()
@@ -367,13 +369,14 @@ def main():
                     if damaged is None:
                         for key, leg in zip("ZXCV", LEGS, strict=True):
                             if key in keys - old_keys:
-                                damaged = Tripod(
+                                damaged = LearnedTripod(
                                     scene["path"],
                                     leg,
                                     scene["q"],
                                     scene["raw"].qvel[0].cpu().numpy(),
                                 )
                                 damaged.show_leg(scene["bundle"][0], False)
+                                tipped = False
                                 physics_deadline = time.perf_counter()
                                 break
                     old_keys = keys.copy()
@@ -391,19 +394,24 @@ def main():
                         forward = (
                             run_speed(scene["kind"], run, contact) if shift else walk
                         ) * int("W" in keys) - walk * int("S" in keys)
+                        if damaged is not None:
+                            forward = float(
+                                np.clip(forward, -0.9, RUN if shift else WALK)
+                            )
                         turn = steering.step(
                             forward, int("A" in keys) - int("D" in keys), yaw
                         )
                         pt = time.perf_counter()
                         if damaged is not None:
-                            forward = float(
-                                np.clip(forward, -1.0, 1.2 if shift else 0.85)
-                            )
                             scene["prev"] = scene["q"]
                             scene["q"] = damaged.step(
                                 forward, float(np.clip(turn, -0.5, 0.5))
                             )
                             velocity = damaged.data.qvel[:3]
+                            tripod_steps += 1
+                            if not tipped and damaged.data.xmat[1, 8] < 0.45:
+                                tipped = True
+                                tripod_falls += 1
                         else:
                             if raw.clearance_scale is not None:
                                 raw.clearance_scale.fill_(
@@ -454,9 +462,9 @@ def main():
                         elapsed,
                         camera_yaw=None if a.original_motion else camera_yaw,
                         camera_z=None if a.original_motion else camera_z,
-                        title="LEAPER / TRIPOD "
+                        title="LEAPER / RL TRIPOD "
                         + damaged.missing.upper()
-                        + " LOST | W walk | Shift faster | R reset"
+                        + " LOST | W walk | Shift run | R reset"
                         if damaged
                         else "LEAPER / Z X C V lose FL FR RL RR",
                     )
@@ -533,7 +541,9 @@ def main():
             frames_over_25ms=int((ints > 25).sum()),
             metric_window_frames=len(ints),
             metric_window_seconds=float(ints.sum() / 1000),
-            falls=falls,
+            falls=falls + tripod_falls,
+            tripod_steps=tripod_steps,
+            tripod_falls=tripod_falls,
             switches=list(switches),
             raw_work_ms=list(times),
             raw_frame_ms=list(intervals),
