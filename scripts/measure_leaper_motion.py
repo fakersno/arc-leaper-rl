@@ -1,6 +1,7 @@
 """Compare the live policy on flat ground at 30 Hz, excluding 1.5 s startup."""
 
 import argparse
+import json
 import math
 from itertools import product
 from pathlib import Path
@@ -16,7 +17,7 @@ from instantmimic.envs.leaper.extreme_terrain import KINDS
 from instantmimic.envs.leaper.tripod import LEGS
 from instantmimic.play.config import load_artifact_playback_runtime
 from instantmimic.play.setup import build_playback_agent_runtime
-from play_leaper_live import flat_clearance
+from play_leaper_live import default_checkpoint, flat_clearance, run_speed
 
 
 def main():
@@ -43,28 +44,33 @@ def main():
     p.add_argument(
         "--continuous", action="store_true", help="Chain speeds without resets"
     )
+    p.add_argument("--jsonl", type=Path, help="Write one record per test segment")
     a = p.parse_args()
     configure_process()
     prepare_environment_runtime()
-    pointer = Path("workspaces/leaper/extreme/checkpoint.txt")
-    preset = Path("data/leaper/policies/moderate/checkpoints/default.pt")
-    checkpoint = a.checkpoint or (preset if preset.is_file() else None)
-    if checkpoint is None and pointer.exists():
-        candidate = Path(pointer.read_text().strip())
-        if candidate.is_file():
-            checkpoint = candidate
-    checkpoint = checkpoint or Path(
-        "data/leaper/policies/extreme_v4/checkpoints/agent_iter_3000.pt"
-    )
+    checkpoint = a.checkpoint or default_checkpoint()
+    if a.jsonl:
+        a.jsonl.parent.mkdir(parents=True, exist_ok=True)
+        a.jsonl.write_text("", encoding="utf-8")
+    for path in [checkpoint, *a.compare]:
+        evaluate(a, path)
+
+
+def evaluate(a, checkpoint):
+    # Use each run bundle's gait and command kernels, even with matching tensor shapes.
     artifact = load_artifact_playback_runtime(
         checkpoint, num_envs=1, use_cuda_graph=True
     )
+    # Keep the first model's commands fixed for all comparisons.
     if a.speeds is None:
         easy = any(
             k in artifact.semantic_config.task
             for k in ("FeedbackEasy", "FeedbackModerate")
         )
-        a.speeds = [1.5, 3.5, -1.5] if easy else [3, 9, -3]
+        run = run_speed(
+            a.kind, 3.5, artifact.execution_config.env.get("contact_cost", False)
+        )
+        a.speeds = [1.5, run, -1.5] if easy else [3, 9, -3]
     action = torch.zeros((1, 12), device="cuda")
 
     kind = a.kind
@@ -84,7 +90,8 @@ def main():
     raw.set_spawn(-9, 0, 0)
     raw.set_command()
     obs, _ = env.reset()
-    for candidate in [checkpoint, *a.compare]:
+    try:
+        candidate = checkpoint
         print("CHECKPOINT", candidate, flush=True)
         raw.set_command()
         obs, _ = env.reset()
@@ -112,17 +119,22 @@ def main():
                         obs, _ = env.reset()
                         raw.phase.fill_(phase)
                         turn = 0.0
-                    scale = alpha or (flat_clearance(speed) if kind == "flat" else 1.0)
+                    scale = alpha or (
+                        flat_clearance(speed, cfg.get("contact_cost", False))
+                        if kind == "flat"
+                        else 1.0
+                    )
                     if raw.clearance_scale is not None:
                         raw.clearance_scale.fill_(scale)
                     rows = []
-                    falls = 0
+                    falls = truncations = 0
                     for j in range(120):
                         raw.set_command(speed, turn)
                         raw._get_observations()
                         agent.policy_mean_into(obs["policy"], action)
-                        obs, _, done, _, _ = env.step(action)
+                        obs, _, done, truncated, _ = env.step(action)
                         falls += int(done.item())
+                        truncations += int(truncated.item())
                         d.qpos[:] = raw.qpos[0].cpu().numpy()
                         d.qvel[:] = raw.qvel[0].cpu().numpy()
                         mujoco.mj_forward(model, d)
@@ -163,27 +175,50 @@ def main():
                                 *d.qpos[7:],
                             ]
                         )
-                    x = np.array(rows)[45:]
+                    all_frames = np.asarray(rows)
+                    x = all_frames[45:]
+                    contact = x[np.isfinite(x[:, 5]), 5]
+                    metrics = dict(
+                        vx=x[:, 0].mean(),
+                        vy=x[:, 1].mean(),
+                        vz_std=x[:, 2].std(),
+                        angular_speed=x[:, 3].mean(),
+                        height_std=x[:, 4].std(),
+                        contact_speed=contact.mean() if contact.size else None,
+                        joint_second_difference=np.abs(
+                            np.diff(x[:, 6:], n=2, axis=0)
+                        ).mean(),
+                    )
                     print(
                         "METRIC",
                         scale,
                         phase,
                         speed,
                         falls,
-                        np.round(
-                            [
-                                *x[:, :2].mean(0),
-                                x[:, 2].std(),
-                                x[:, 3].mean(),
-                                x[:, 4].std(),
-                                np.nanmean(x[:, 5]),
-                                np.mean(np.abs(np.diff(x[:, 6:], n=2, axis=0))),
-                            ],
-                            4,
-                        ),
+                        np.round(list(metrics.values()), 4)
+                        if contact.size
+                        else metrics,
                         flush=True,
                     )
-    env.close()
+                    if a.jsonl:
+                        record = dict(
+                            checkpoint=checkpoint.name,
+                            terrain=kind,
+                            phase=phase,
+                            segment=index,
+                            command=speed,
+                            scale=scale,
+                            falls=falls,
+                            truncations=truncations,
+                            contact_frames=int(contact.size),
+                            peak_angular_speed=all_frames[:, 3].max(),
+                            planar_speed=np.linalg.norm(x[:, :2], axis=1).mean(),
+                            **metrics,
+                        )
+                        with a.jsonl.open("a", encoding="utf-8") as out:
+                            print(json.dumps(record, allow_nan=False), file=out)
+    finally:
+        env.close()
 
 
 if __name__ == "__main__":

@@ -41,7 +41,7 @@
 
 ## 默认走跑模型
 
-双击 [play-walk-run.cmd](play-walk-run.cmd) 从平地开始。W 和 Shift+W 分别使用 1.5 和 3.5 m/s。新权重来自 leaper/easy 第 120 次迭代，保留 V4 作为对照。平地四种起步相位各测试 4 秒，取末尾 2.5 秒，走、跑平均速度分别约 1.48 和 3.50 m/s。以下地形统计仅适用于原 V4。
+双击 [play-walk-run.cmd](play-walk-run.cmd) 从平地开始。W 和 Shift+W 分别使用 1.5 和 3.5 m/s。混合地形跑速目标为 3.0 m/s。默认权重来自 leaper/contact 第 80 次迭代，保留 Easy 和 V4。平地连续走跑实测约 1.48 和 3.45 m/s，详见[训练对比与复测方法](LEAPER_CONTACT.md)。以下地形统计仅适用于原 V4。
 
 ## 原 V4 结果与边界
 
@@ -84,7 +84,7 @@ uv sync --locked --python 3.12
 | 按键 | 操作 |
 | --- | --- |
 | W / S | 前进 / 倒退，目标 1.5 m/s |
-| Shift + W | 向前小跑，目标 3.5 m/s |
+| Shift + W | 向前小跑，混合地形目标 3.0 m/s，其他地形 3.5 m/s |
 | A / D | 转向 |
 | 1～9 | 切换地形并回到对应起点 |
 | R / Esc | 重置 / 退出 |

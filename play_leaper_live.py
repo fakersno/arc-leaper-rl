@@ -38,7 +38,31 @@ def interpolate(a, b, alpha):
     return out
 
 
-def flat_clearance(forward):
+def default_checkpoint():
+    pointer = Path("workspaces/leaper/extreme/checkpoint.txt")
+    preset = Path("data/leaper/policies/moderate/checkpoints/default.pt")
+    contact = Path("data/leaper/policies/contact/checkpoints/agent_iter_80.pt")
+    if contact.is_file():
+        return contact
+    checkpoint = preset if preset.is_file() else None
+    if checkpoint is None and pointer.exists():
+        candidate = Path(pointer.read_text().strip())
+        if candidate.is_file():
+            checkpoint = candidate
+    return checkpoint or Path(
+        "data/leaper/policies/extreme_v4/checkpoints/agent_iter_3000.pt"
+    )
+
+
+def run_speed(kind, nominal, contact):
+    return 3.0 if contact and kind == "mixed" else nominal
+
+
+def flat_clearance(forward, contact=False):
+    if contact and forward == 3.5:
+        return 0.65
+    if contact and forward == -1.5:
+        return 0.8
     if forward == 1.5:
         return 0.7
     # The extreme_v4 policy uses a 40 cm trot arc even at walking speed.
@@ -74,27 +98,18 @@ def main():
     a = p.parse_args()
     configure_process()
     prepare_environment_runtime()
-    pointer = Path("workspaces/leaper/extreme/checkpoint.txt")
-    preset = Path("data/leaper/policies/moderate/checkpoints/default.pt")
-    checkpoint = a.checkpoint or (preset if preset.is_file() else None)
-    if checkpoint is None and pointer.exists():
-        candidate = Path(pointer.read_text().strip())
-        if candidate.is_file():
-            checkpoint = candidate
-    checkpoint = checkpoint or Path(
-        "data/leaper/policies/extreme_v4/checkpoints/agent_iter_3000.pt"
-    )
+    checkpoint = a.checkpoint or default_checkpoint()
     artifact = load_artifact_playback_runtime(
         checkpoint, num_envs=1, use_cuda_graph=True
     )
     action = torch.zeros((1, 12), device="cuda")
+    contact = artifact.execution_config.env.get("contact_cost", False)
     moderate = any(
-        name in artifact.semantic_config.task for name in ("FeedbackModerate", "FeedbackEasy")
+        name in artifact.semantic_config.task
+        for name in ("FeedbackModerate", "FeedbackEasy")
     )
     walk, run = (1.5, 3.5) if moderate else (3.0, 9.0)
-    window = (
-        f"Leaper | W/S {walk:g}m/s | Shift+W {run:g}m/s | 1-9 terrain | R reset | Esc exit"
-    )
+    window = f"Leaper | W/S {walk:g}m/s | Shift+W up to {run:g}m/s | 1-9 terrain | R reset | Esc exit"
     cv2.namedWindow(window, cv2.WINDOW_AUTOSIZE)
     pool = []
     switches = deque(maxlen=256)
@@ -283,9 +298,9 @@ def main():
                             2 * (qw * qz + qx * qy), 1 - 2 * (qy * qy + qz * qz)
                         )
                         moving = "W" in keys or "S" in keys
-                        forward = (run if shift else walk) * int(
-                            "W" in keys
-                        ) - walk * int("S" in keys)
+                        forward = (
+                            run_speed(scene["kind"], run, contact) if shift else walk
+                        ) * int("W" in keys) - walk * int("S" in keys)
                         turn = (0.4 if shift and moving else 0.5 if moving else 0.8) * (
                             int("A" in keys) - int("D" in keys)
                         )
@@ -320,7 +335,9 @@ def main():
                             velocity = damaged.data.qvel[:3]
                         else:
                             if raw.clearance_scale is not None:
-                                raw.clearance_scale.fill_(flat_clearance(forward))
+                                raw.clearance_scale.fill_(
+                                    flat_clearance(forward, contact)
+                                )
                             raw.set_command(forward, turn)
                             raw._get_observations()
                             agent.policy_mean_into(scene["obs"]["policy"], action)

@@ -1,0 +1,12 @@
+# @package _global_
+defaults:
+  - easy
+  - _self_
+env:
+  contact_cost: true
+trainer:
+  initialization:
+    checkpoint: data/leaper/policies/moderate/checkpoints/default.pt
+experiment:
+  directory: leaper/contact
+  name: contact

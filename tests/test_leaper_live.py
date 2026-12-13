@@ -62,3 +62,14 @@ def test_camera_damping_is_frame_rate_independent():
 def test_clearance_presets():
     assert flat_clearance(3) == 0.8
     assert flat_clearance(-3) == flat_clearance(9) == flat_clearance(0) == 1.0
+
+
+def test_contact_policy_tuning_is_scoped_to_the_trained_model():
+    from play_leaper_live import run_speed
+
+    assert run_speed("mixed", 3.5, True) == 3.0
+    assert run_speed("flat", 3.5, True) == 3.5
+    assert run_speed("mixed", 9.0, False) == 9.0
+    assert flat_clearance(3.5, True) == 0.65
+    assert flat_clearance(-1.5, True) == 0.8
+    assert flat_clearance(-1.5, False) == flat_clearance(3.5, False) == 1.0

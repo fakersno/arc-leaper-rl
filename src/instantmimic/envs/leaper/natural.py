@@ -46,6 +46,29 @@ def motion_cost(
 class NaturalLeaperEnv(ExtremeSlopeFeedbackLeaperEnv):
     def _get_rewards(self):
         reward = super()._get_rewards()
+        if self.cfg.get("contact_cost", False):
+            data = self.mjw_data
+            wp.launch(
+                support_cost,
+                self.num_envs,
+                inputs=[
+                    data.qvel,
+                    data.cvel,
+                    data.subtree_com,
+                    data.geom_xpos,
+                    self._foot_ids,
+                    self.mjw_model.geom_bodyid,
+                    self._terrain_state,
+                    self._heights,
+                    self.half_x,
+                    self.half_y,
+                    self.spacing,
+                    self._actions,
+                    self._previous,
+                    wp.from_torch(reward),
+                ],
+            )
+            return reward
         wp.launch(
             motion_cost,
             self.num_envs,
@@ -66,3 +89,44 @@ class NaturalLeaperEnv(ExtremeSlopeFeedbackLeaperEnv):
             ],
         )
         return reward
+
+
+@wp.kernel(enable_backward=False)
+def support_cost(
+    v: wp.array2d(dtype=float),
+    cvel: wp.array2d(dtype=wp.spatial_vector),
+    com: wp.array2d(dtype=wp.vec3),
+    feet: wp.array2d(dtype=wp.vec3),
+    ids: wp.array(dtype=int),
+    bodies: wp.array(dtype=int),
+    state: wp.array2d(dtype=float),
+    h: wp.array2d(dtype=float),
+    hx: float,
+    hy: float,
+    spacing: float,
+    actions: wp.array2d(dtype=float),
+    previous: wp.array2d(dtype=float),
+    rewards: wp.array(dtype=float),
+):
+    e = wp.tid()
+    if rewards[e] > -9.0:
+        level = wp.clamp(1.0 - state[e, 2] / 0.30, 0.0, 1.0)
+        sway = v[e, 3] * v[e, 3] + v[e, 4] * v[e, 4]
+        cost = level * (
+            0.28 * wp.min(v[e, 2] * v[e, 2], 4.0) + 0.10 * wp.min(sway, 4.0)
+        )
+        for j in range(12):
+            delta = actions[e, j] - previous[e, j]
+            cost += 0.02 * delta * delta
+        for leg in range(4):
+            geom = ids[leg]
+            p = feet[e, geom]
+            # Approximate the 16 cm sphere contact on locally level ground.
+            ground = sample(h, p[0], p[1], hx, hy, spacing)
+            if p[2] - ground < 0.165:
+                twist = cvel[e, bodies[geom]]
+                arm = p - wp.vec3(0.0, 0.0, 0.16) - com[e, 1]
+                vel = wp.spatial_bottom(twist) + wp.cross(wp.spatial_top(twist), arm)
+                speed2 = vel[0] * vel[0] + vel[1] * vel[1]
+                cost += 0.24 * level * wp.min(speed2, 2.0)
+        rewards[e] -= wp.min(cost, 2.0)
