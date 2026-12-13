@@ -1,0 +1,17 @@
+# @package _global_
+defaults:
+  - contact
+  - _self_
+task: instantmimic.envs.leaper:Leaper-FeedbackEasySteering-v0
+env:
+  gait_yaw_gain: 3.0
+trainer:
+  max_iterations: 240
+  initialization:
+    checkpoint: data/leaper/policies/contact/checkpoints/agent_iter_80.pt
+experiment:
+  directory: leaper/steering
+  name: steering
+  checkpoint:
+    periodic:
+      interval: 80

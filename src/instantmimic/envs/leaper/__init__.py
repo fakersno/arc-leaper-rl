@@ -61,3 +61,9 @@ gym.register(
     entry_point="instantmimic.envs.leaper.moderate:EasyLeaperEnv",
     disable_env_checker=True,
 )
+
+gym.register(
+    id="Leaper-FeedbackEasySteering-v0",
+    entry_point="instantmimic.envs.leaper.moderate:SteeringLeaperEnv",
+    disable_env_checker=True,
+)

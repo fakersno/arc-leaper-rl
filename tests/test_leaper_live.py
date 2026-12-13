@@ -73,3 +73,45 @@ def test_contact_policy_tuning_is_scoped_to_the_trained_model():
     assert flat_clearance(3.5, True) == 0.65
     assert flat_clearance(-1.5, True) == 0.8
     assert flat_clearance(-1.5, False) == flat_clearance(3.5, False) == 1.0
+
+
+def test_steering_reversal_and_release_do_not_snap_back():
+    from play_leaper_live import Steering
+
+    control = Steering()
+    rates = [control.step(1.5, key, 0.0) for key in [1] * 30 + [-1] * 30]
+    assert rates[29] == 0.46 and rates[-1] == -0.46
+    assert np.max(np.abs(np.diff(rates))) <= 0.052001
+    release = [control.step(1.5, 0, -0.01 * i) for i in range(12)]
+    assert max(release) <= 0.0
+    assert control.step(1.5, 0, -0.12) <= 0.0
+    for _ in range(30):
+        control.step(0.0, 0, 1.0)
+    assert control.rate == 0
+
+
+def test_camera_uses_short_arc_across_pi():
+    from play_leaper_live import follow_yaw
+
+    start = np.pi - 0.02
+    end = -np.pi + 0.02
+    mid = follow_yaw(start, end, 0.05)
+    assert start < mid < np.pi
+    np.testing.assert_allclose(follow_yaw(mid, end, 0.05), follow_yaw(start, end, 0.10))
+
+
+def test_policy_crossfade_handles_reverse_steering_and_stopping():
+    from play_leaper_live import Steering
+
+    control = Steering()
+    for _ in range(15):
+        control.step(3.5, 1, 0)
+    assert control.mix == 1.0
+    control.step(3.5, -1, 0)
+    assert control.mix == 1.0
+    control.step(3.5, 0, 0)
+    assert 0 < control.mix < 1
+    for _ in range(20):
+        control.step(3.5, 0, 0)
+    assert control.mix == 0.0
+    assert control.rate == 0.0

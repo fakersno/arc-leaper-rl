@@ -41,7 +41,7 @@
 
 ## 默认走跑模型
 
-双击 [play-walk-run.cmd](play-walk-run.cmd) 从平地开始。W 和 Shift+W 分别使用 1.5 和 3.5 m/s。混合地形跑速目标为 3.0 m/s。默认权重来自 leaper/contact 第 80 次迭代，保留 Easy 和 V4。平地连续走跑实测约 1.48 和 3.45 m/s，详见[训练对比与复测方法](LEAPER_CONTACT.md)。以下地形统计仅适用于原 V4。
+双击 [play-walk-run.cmd](play-walk-run.cmd) 从平地开始。W 和 Shift+W 分别使用 1.5 和 3.5 m/s。混合地形跑速目标为 3.0 m/s。直行使用 Contact 第 80 轮权重，按 A/D 后渐进混入 Steering 第 240 轮权重。松开后平滑退出转向，再保持当前朝向。[转向实测](LEAPER_STEERING.md)和[上一版走跑对照](LEAPER_CONTACT.md)。以下地形统计仅适用于原 V4。
 
 ## 原 V4 结果与边界
 

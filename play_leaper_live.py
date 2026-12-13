@@ -38,10 +38,16 @@ def interpolate(a, b, alpha):
     return out
 
 
+STRAIGHT = Path("data/leaper/policies/contact/checkpoints/agent_iter_80.pt")
+STEERING = Path("data/leaper/policies/steering/checkpoints/agent_iter_240.pt")
+
+
 def default_checkpoint():
+    if STEERING.is_file() and STRAIGHT.is_file():
+        return STEERING
     pointer = Path("workspaces/leaper/extreme/checkpoint.txt")
     preset = Path("data/leaper/policies/moderate/checkpoints/default.pt")
-    contact = Path("data/leaper/policies/contact/checkpoints/agent_iter_80.pt")
+    contact = STRAIGHT
     if contact.is_file():
         return contact
     checkpoint = preset if preset.is_file() else None
@@ -69,6 +75,76 @@ def flat_clearance(forward, contact=False):
     return 0.8 if 0.0 < forward <= 3.0 else 1.0
 
 
+def follow_yaw(previous, yaw, dt):
+    if previous is None:
+        return yaw
+    error = math.remainder(yaw - previous, math.tau)
+    return previous + error * (-math.expm1(-dt / 0.18))
+
+
+class MotionPolicy:
+    """Blend compatible residual actions before stepping the same physics world."""
+
+    def __init__(self, artifact, env, cfg, checkpoint, action):
+        def load(path):
+            return build_playback_agent_runtime(
+                cfg=artifact.semantic_config,
+                env=env,
+                checkpoint_path=path,
+                environment_cfg=cfg,
+            ).agent
+
+        self.corner = load(checkpoint)
+        self.straight = (
+            load(STRAIGHT)
+            if checkpoint.resolve() == STEERING.resolve()
+            else self.corner
+        )
+        self.buffer = torch.empty_like(action)
+
+    def policy_mean_into(self, obs, action, weight=0.0):
+        if weight >= 1.0 or self.straight is self.corner:
+            self.corner.policy_mean_into(obs, action)
+        else:
+            self.straight.policy_mean_into(obs, action)
+            if weight > 0.0:
+                self.corner.policy_mean_into(obs, self.buffer)
+                action.lerp_(self.buffer, weight)
+
+
+class Steering:
+    """Fixed 30 Hz controller. Coast to the new heading before engaging heading hold."""
+
+    def __init__(self):
+        self.rate = 0.0
+        self.heading = None
+        self.coast = 0
+        self.mix = 0.0
+
+    def step(self, forward, direction, yaw):
+        limit = 0.64 if not forward else 0.4 if abs(forward) >= 3 else 0.46
+        if direction:
+            self.coast = 12
+            self.heading = None
+            target = direction * limit
+        elif self.coast or not forward:
+            self.coast = max(0, self.coast - 1)
+            self.heading = None
+            target = 0.0
+        else:
+            if self.heading is None:
+                self.heading = yaw
+            error = math.remainder(self.heading - yaw, math.tau)
+            target = max(-0.32, min(0.32, 1.5 * error))
+        # Keep the turning policy engaged through a quick left/right reversal.
+        self.mix = min(1.0, self.mix + 0.1) if direction else max(0.0, self.mix - 0.075)
+        delta = 0.28 * (target - self.rate)
+        self.rate += max(-0.052, min(0.052, delta))
+        if abs(self.rate - target) < 0.006:
+            self.rate = target
+        return self.rate
+
+
 def follow_height(previous, height, dt):
     """Damp stride bounce without filtering physics or delaying horizontal tracking."""
     if previous is None or abs(height - previous) > 0.6:
@@ -86,7 +162,7 @@ def main():
     p.add_argument(
         "--yaw-gain",
         type=float,
-        default=6.0,
+        default=None,
         help="Gait turning calibration for Feedback policies",
     )
     p.add_argument(
@@ -103,6 +179,8 @@ def main():
         checkpoint, num_envs=1, use_cuda_graph=True
     )
     action = torch.zeros((1, 12), device="cuda")
+    if a.yaw_gain is None:
+        a.yaw_gain = artifact.execution_config.env.get("gait_yaw_gain", 6.0)
     contact = artifact.execution_config.env.get("contact_cost", False)
     moderate = any(
         name in artifact.semantic_config.task
@@ -170,12 +248,7 @@ def main():
             raw.set_command()
             obs, _ = env.reset()
             if agent is None:
-                agent = build_playback_agent_runtime(
-                    cfg=artifact.semantic_config,
-                    env=env,
-                    checkpoint_path=checkpoint,
-                    environment_cfg=cfg,
-                ).agent
+                agent = MotionPolicy(artifact, env, cfg, checkpoint, action)
             with torch.inference_mode():
                 for _ in range(4):
                     agent.policy_mean_into(obs["policy"], action)
@@ -209,8 +282,8 @@ def main():
         camera_z = None
         damaged = None
         old_keys = set()
-        heading_target = None
-        was_moving = False
+        steering = Steering()
+        camera_yaw = None
         start = time.perf_counter()
         physics_deadline = start
         physics_steps = 0
@@ -263,8 +336,8 @@ def main():
                         q = scene["raw"].qpos[0].cpu().numpy().copy()
                         scene["q"] = q
                         scene["prev"] = q.copy()
-                        heading_target = None
-                        was_moving = False
+                        steering = Steering()
+                        camera_yaw = None
                         physics_deadline = time.perf_counter()
                         switches.append(
                             dict(
@@ -297,34 +370,12 @@ def main():
                         yaw = math.atan2(
                             2 * (qw * qz + qx * qy), 1 - 2 * (qy * qy + qz * qz)
                         )
-                        moving = "W" in keys or "S" in keys
                         forward = (
                             run_speed(scene["kind"], run, contact) if shift else walk
                         ) * int("W" in keys) - walk * int("S" in keys)
-                        turn = (0.4 if shift and moving else 0.5 if moving else 0.8) * (
-                            int("A" in keys) - int("D" in keys)
+                        turn = steering.step(
+                            forward, int("A" in keys) - int("D" in keys), yaw
                         )
-                        if (
-                            heading_target is None
-                            or not moving
-                            or not was_moving
-                            or "A" in keys
-                            or "D" in keys
-                        ):
-                            heading_target = yaw
-                        elif moving:
-                            turn = float(
-                                np.clip(
-                                    1.5
-                                    * math.atan2(
-                                        math.sin(heading_target - yaw),
-                                        math.cos(heading_target - yaw),
-                                    ),
-                                    -0.65,
-                                    0.65,
-                                )
-                            )
-                        was_moving = moving
                         pt = time.perf_counter()
                         if damaged is not None:
                             forward = float(np.clip(forward, -1.0, 1.2))
@@ -340,7 +391,9 @@ def main():
                                 )
                             raw.set_command(forward, turn)
                             raw._get_observations()
-                            agent.policy_mean_into(scene["obs"]["policy"], action)
+                            agent.policy_mean_into(
+                                scene["obs"]["policy"], action, steering.mix
+                            )
                             scene["obs"], _, done, truncated, _ = scene["env"].step(
                                 action
                             )
@@ -350,8 +403,8 @@ def main():
                             if done.item() or truncated.item():
                                 camera_z = None
                                 scene["prev"] = scene["q"].copy()
-                                heading_target = None
-                                was_moving = False
+                                steering = Steering()
+                                camera_yaw = None
                             velocity = raw.qvel[0, :3].cpu().numpy()
                         speed = float(np.linalg.norm(velocity[:2]))
                         physics_ms += (time.perf_counter() - pt) * 1000
@@ -370,12 +423,16 @@ def main():
                     )
                     rt = time.perf_counter()
                     camera_z = follow_height(camera_z, qview[2], now - last_view)
+                    w, x, y, z = qview[3:7]
+                    view_yaw = math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))
+                    camera_yaw = follow_yaw(camera_yaw, view_yaw, now - last_view)
                     last_view = now
                     img = render_frame(
                         scene["bundle"],
                         qview,
                         f"{selected + 1}:{scene['kind']} | target {forward:.1f} m/s | actual {speed:.2f} m/s",
                         elapsed,
+                        camera_yaw=None if a.original_motion else camera_yaw,
                         camera_z=None if a.original_motion else camera_z,
                         title="LEAPER / TRIPOD "
                         + damaged.missing.upper()

@@ -16,8 +16,32 @@ from instantmimic.bootstrap import configure_process, prepare_environment_runtim
 from instantmimic.envs.leaper.extreme_terrain import KINDS
 from instantmimic.envs.leaper.tripod import LEGS
 from instantmimic.play.config import load_artifact_playback_runtime
-from instantmimic.play.setup import build_playback_agent_runtime
-from play_leaper_live import default_checkpoint, flat_clearance, run_speed
+from play_leaper_live import (
+    MotionPolicy,
+    Steering,
+    default_checkpoint,
+    flat_clearance,
+    run_speed,
+)
+
+
+def contact_speed(model, d, feet):
+    slip = []
+    for c in d.contact:
+        if c.geom2 in feet or c.geom1 in feet:
+            vel = np.zeros(6)
+            mujoco.mj_objectVelocity(
+                model,
+                d,
+                mujoco.mjtObj.mjOBJ_GEOM,
+                int(c.geom2 if c.geom2 in feet else c.geom1),
+                vel,
+                0,
+            )
+            foot = int(c.geom2 if c.geom2 in feet else c.geom1)
+            point = vel[3:] + np.cross(vel[:3], c.pos - d.geom_xpos[foot])
+            slip.append(np.linalg.norm(point[:2]))
+    return np.mean(slip) if slip else np.nan
 
 
 def main():
@@ -30,7 +54,7 @@ def main():
         default=[0.0],
         help="0 selects live flat tuning",
     )
-    p.add_argument("--yaw-gain", type=float, default=6.0)
+    p.add_argument("--yaw-gain", type=float, default=None)
     p.add_argument("--kind", choices=KINDS, default="flat")
     p.add_argument(
         "--compare",
@@ -45,6 +69,8 @@ def main():
         "--continuous", action="store_true", help="Chain speeds without resets"
     )
     p.add_argument("--jsonl", type=Path, help="Write one record per test segment")
+    p.add_argument("--turn-test", action="store_true")
+    p.add_argument("--legacy-turn", action="store_true")
     a = p.parse_args()
     configure_process()
     prepare_environment_runtime()
@@ -82,7 +108,9 @@ def evaluate(a, checkpoint):
         cfg.scale_swing = kind == "flat" or any(a.scales)
         cfg.episode_length_s = 600.0
         if "Feedback" in artifact.semantic_config.task:
-            cfg.gait_yaw_gain = a.yaw_gain
+            cfg.gait_yaw_gain = (
+                a.yaw_gain if a.yaw_gain is not None else cfg.get("gait_yaw_gain", 6.0)
+            )
             cfg.gait_static_idle = True
     env = gym.make(artifact.semantic_config.task, cfg=cfg, render_mode=None)
 
@@ -95,12 +123,7 @@ def evaluate(a, checkpoint):
         print("CHECKPOINT", candidate, flush=True)
         raw.set_command()
         obs, _ = env.reset()
-        agent = build_playback_agent_runtime(
-            cfg=artifact.semantic_config,
-            env=env,
-            checkpoint_path=candidate,
-            environment_cfg=cfg,
-        ).agent
+        agent = MotionPolicy(artifact, env, cfg, checkpoint, action)
         with torch.inference_mode():
             for _ in range(4):
                 agent.policy_mean_into(obs["policy"], action)
@@ -108,6 +131,10 @@ def evaluate(a, checkpoint):
         model = raw.model
         d = mujoco.MjData(model)
         feet = [model.geom(k + "_foot").id for k in LEGS]
+        if a.turn_test:
+            with torch.inference_mode():
+                measure_turns(a, env, agent, action, d, feet, checkpoint)
+            return
         print(
             "scale phase command falls [vx vy vz_std angular_speed height_std contact_speed joint_second_difference]"
         )
@@ -118,7 +145,8 @@ def evaluate(a, checkpoint):
                         raw.set_command()
                         obs, _ = env.reset()
                         raw.phase.fill_(phase)
-                        turn = 0.0
+                        steering = Steering()
+                        yaw = 0.0
                     scale = alpha or (
                         flat_clearance(speed, cfg.get("contact_cost", False))
                         if kind == "flat"
@@ -129,41 +157,17 @@ def evaluate(a, checkpoint):
                     rows = []
                     falls = truncations = 0
                     for j in range(120):
+                        turn = steering.step(speed, 0, yaw)
                         raw.set_command(speed, turn)
                         raw._get_observations()
-                        agent.policy_mean_into(obs["policy"], action)
+                        agent.policy_mean_into(obs["policy"], action, steering.mix)
                         obs, _, done, truncated, _ = env.step(action)
                         falls += int(done.item())
                         truncations += int(truncated.item())
                         d.qpos[:] = raw.qpos[0].cpu().numpy()
                         d.qvel[:] = raw.qvel[0].cpu().numpy()
                         mujoco.mj_forward(model, d)
-                        turn = float(
-                            np.clip(
-                                -1.5 * math.atan2(d.xmat[1, 3], d.xmat[1, 0]),
-                                -0.65,
-                                0.65,
-                            )
-                        )
-                        if speed == 0:
-                            turn = 0.0
-                        slip = []
-                        for c in d.contact:
-                            if c.geom2 in feet or c.geom1 in feet:
-                                vel = np.zeros(6)
-                                mujoco.mj_objectVelocity(
-                                    model,
-                                    d,
-                                    mujoco.mjtObj.mjOBJ_GEOM,
-                                    int(c.geom2 if c.geom2 in feet else c.geom1),
-                                    vel,
-                                    0,
-                                )
-                                foot = int(c.geom2 if c.geom2 in feet else c.geom1)
-                                point = vel[3:] + np.cross(
-                                    vel[:3], c.pos - d.geom_xpos[foot]
-                                )
-                                slip.append(np.linalg.norm(point[:2]))
+                        yaw = math.atan2(d.xmat[1, 3], d.xmat[1, 0])
                         rows.append(
                             [
                                 d.qvel[0],
@@ -171,7 +175,7 @@ def evaluate(a, checkpoint):
                                 d.qvel[2],
                                 np.linalg.norm(d.qvel[3:6]),
                                 d.qpos[2],
-                                np.mean(slip) if slip else np.nan,
+                                contact_speed(model, d, feet),
                                 *d.qpos[7:],
                             ]
                         )
@@ -219,6 +223,86 @@ def evaluate(a, checkpoint):
                             print(json.dumps(record, allow_nan=False), file=out)
     finally:
         env.close()
+
+
+def measure_turns(a, env, agent, action, d, feet, checkpoint):
+    raw = env.unwrapped
+    model = raw.model
+    for speed, rate in [(0.0, 0.8), (1.5, 0.5), (3.5, 0.4), (-1.5, 0.5)]:
+        for phase in a.phases:
+            raw.set_command()
+            obs, _ = env.reset()
+            raw.phase.fill_(phase)
+            previous = 0.0
+            steering = Steering()
+            heading = 0.0
+            for segment, (direction, count) in enumerate(
+                [(0, 45), (1, 90), (-1, 90), (0, 45)]
+            ):
+                rows = []
+                falls = 0
+                for frame in range(count):
+                    if a.legacy_turn:
+                        if direction or not speed:
+                            heading = previous
+                            turn = direction * rate
+                        else:
+                            turn = max(
+                                -0.65,
+                                min(
+                                    0.65,
+                                    1.5 * math.remainder(heading - previous, math.tau),
+                                ),
+                            )
+                    else:
+                        turn = steering.step(speed, direction, previous)
+                    if raw.clearance_scale is not None:
+                        raw.clearance_scale.fill_(
+                            flat_clearance(speed, raw.cfg.get("contact_cost", False))
+                        )
+                    raw.set_command(speed, turn)
+                    raw._get_observations()
+                    agent.policy_mean_into(obs["policy"], action, steering.mix)
+                    obs, _, done, trunc, _ = env.step(action)
+                    falls += int(done.item() or trunc.item())
+                    d.qpos[:] = raw.qpos[0].cpu().numpy()
+                    d.qvel[:] = raw.qvel[0].cpu().numpy()
+                    mujoco.mj_forward(model, d)
+                    yaw = math.atan2(d.xmat[1, 3], d.xmat[1, 0])
+                    dy = math.remainder(yaw - previous, 2 * math.pi)
+                    previous = yaw
+                    vx, vy = d.qvel[:2]
+                    rows.append(
+                        [
+                            dy * 30,
+                            math.cos(yaw) * vx + math.sin(yaw) * vy,
+                            -math.sin(yaw) * vx + math.cos(yaw) * vy,
+                            contact_speed(model, d, feet),
+                            np.linalg.norm(d.qvel[3:5]),
+                            *d.qpos[7:],
+                        ]
+                    )
+                x = np.array(rows)
+                if rows:
+                    rec = dict(
+                        segment=segment,
+                        checkpoint=checkpoint.name,
+                        speed=speed,
+                        phase=phase,
+                        direction=direction,
+                        falls=falls,
+                        yaw=x[-30:, 0].mean(),
+                        forward=x[-30:, 1].mean(),
+                        side=np.abs(x[:, 2]).mean(),
+                        slip=np.nanmean(x[:, 3]),
+                        rock=x[:, 4].mean(),
+                        jerk=np.abs(np.diff(x[:, 5:], n=2, axis=0)).mean(),
+                        peak=np.abs(x[:, 0]).max(),
+                    )
+                    print("TURN", json.dumps(rec), flush=True)
+                    if a.jsonl:
+                        with a.jsonl.open("a") as out:
+                            print(json.dumps(rec), file=out)
 
 
 if __name__ == "__main__":
