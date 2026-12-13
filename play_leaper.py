@@ -49,7 +49,14 @@ def renderer_setup(model_path=None, terrain_lod=False):
     return model, data, camera, option, renderer
 
 
-def render_frame(bundle, q, caption="", elapsed=0.0):
+def render_frame(
+    bundle,
+    q,
+    caption="",
+    elapsed=0.0,
+    title="LEAPER / LEARNED LOCOMOTION",
+    camera_z=None,
+):
     import cv2
     import mujoco
 
@@ -62,14 +69,14 @@ def render_frame(bundle, q, caption="", elapsed=0.0):
     mujoco.mj_camlight(model, data)
     w, x, y, z = q[3:7]
     yaw = math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))
-    camera.lookat[:] = [q[0], q[1], q[2]]
+    camera.lookat[:] = [q[0], q[1], q[2] if camera_z is None else camera_z]
     camera.azimuth = math.degrees(yaw) + 155
     renderer.update_scene(data, camera=camera, scene_option=option)
     frame = renderer.render().copy()
     cv2.rectangle(frame, (0, 0), (960, 70), (15, 22, 25), -1)
     cv2.putText(
         frame,
-        "LEAPER / LEARNED LOCOMOTION",
+        title,
         (22, 29),
         cv2.FONT_HERSHEY_SIMPLEX,
         0.65,

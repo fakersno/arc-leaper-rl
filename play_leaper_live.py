@@ -1,6 +1,6 @@
 """Prewarmed runtime terrain switching and a paced 60-Hz interpolated view.
 
-Physics remains the trained MuJoCo-Warp backend at 120 Hz, policy at 30 Hz.
+Intact physics uses the trained MuJoCo-Warp backend at 120 Hz, policy at 30 Hz.
 Only display poses are interpolated; simulator root state is never interpolated.
 """
 
@@ -21,6 +21,7 @@ from omegaconf import open_dict
 
 from instantmimic.bootstrap import configure_process, prepare_environment_runtime
 from instantmimic.envs.leaper.extreme_terrain import KINDS
+from instantmimic.envs.leaper.tripod import LEGS, Tripod
 from instantmimic.play.config import load_artifact_playback_runtime
 from instantmimic.play.setup import build_playback_agent_runtime
 from play_leaper import render_frame, renderer_setup
@@ -37,11 +38,26 @@ def interpolate(a, b, alpha):
     return out
 
 
+def flat_clearance(forward):
+    if forward == 1.5:
+        return 0.7
+    # The extreme_v4 policy uses a 40 cm trot arc even at walking speed.
+    return 0.8 if 0.0 < forward <= 3.0 else 1.0
+
+
+def follow_height(previous, height, dt):
+    """Damp stride bounce without filtering physics or delaying horizontal tracking."""
+    if previous is None or abs(height - previous) > 0.6:
+        return height
+    return height + (previous - height) * math.exp(-dt / 0.10)
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--checkpoint", type=Path)
     p.add_argument("--seconds", type=float, default=0.0)
     p.add_argument("--self-test", action="store_true")
+    p.add_argument("--original-motion", action="store_true")
     p.add_argument("--no-lod", action="store_true")
     p.add_argument(
         "--yaw-gain",
@@ -59,7 +75,8 @@ def main():
     configure_process()
     prepare_environment_runtime()
     pointer = Path("workspaces/leaper/extreme/checkpoint.txt")
-    checkpoint = a.checkpoint
+    preset = Path("data/leaper/policies/moderate/checkpoints/default.pt")
+    checkpoint = a.checkpoint or (preset if preset.is_file() else None)
     if checkpoint is None and pointer.exists():
         candidate = Path(pointer.read_text().strip())
         if candidate.is_file():
@@ -71,7 +88,13 @@ def main():
         checkpoint, num_envs=1, use_cuda_graph=True
     )
     action = torch.zeros((1, 12), device="cuda")
-    window = "Leaper | W/S 3m/s | Shift+W 9m/s | 1-9 terrain | R reset | Esc exit"
+    moderate = any(
+        name in artifact.semantic_config.task for name in ("FeedbackModerate", "FeedbackEasy")
+    )
+    walk, run = (1.5, 3.5) if moderate else (3.0, 9.0)
+    window = (
+        f"Leaper | W/S {walk:g}m/s | Shift+W {run:g}m/s | 1-9 terrain | R reset | Esc exit"
+    )
     cv2.namedWindow(window, cv2.WINDOW_AUTOSIZE)
     pool = []
     switches = deque(maxlen=256)
@@ -116,6 +139,11 @@ def main():
                     Path(f"data/leaper/terrain/live_{kind}.xml").resolve()
                 )
                 cfg.terrain_family = i
+                cfg.scale_swing = (
+                    kind == "flat"
+                    and not a.original_motion
+                    and "Feedback" in artifact.semantic_config.task
+                )
                 cfg.episode_length_s = 600.0
                 if "Feedback" in artifact.semantic_config.task:
                     cfg.gait_yaw_gain = a.yaw_gain
@@ -145,6 +173,7 @@ def main():
             pool.append(
                 dict(
                     kind=kind,
+                    path=cfg.sim.mjcf_path,
                     env=env,
                     raw=raw,
                     obs=obs,
@@ -162,6 +191,8 @@ def main():
         user32.FindWindowW.restype = ctypes.c_void_p
         user32.GetForegroundWindow.restype = ctypes.c_void_p
         user32.FindWindowW.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p]
+        camera_z = None
+        damaged = None
         old_keys = set()
         heading_target = None
         was_moving = False
@@ -170,6 +201,7 @@ def main():
         physics_steps = 0
         clock_resyncs = 0
         deadline = start
+        last_view = start
         last = start
         frame = 0
         smooth_frame_seconds = 1 / 60
@@ -189,7 +221,7 @@ def main():
                     if hwnd and user32.GetForegroundWindow() == hwnd:
                         keys = {
                             k
-                            for k in "WASDR123456789"
+                            for k in "WASDRZXCV123456789"
                             if user32.GetAsyncKeyState(ord(k)) & 0x8000
                         }
                         shift = bool(user32.GetAsyncKeyState(16) & 0x8000)
@@ -205,6 +237,10 @@ def main():
                         shift = int(elapsed) % 2 == 1
                     t = time.perf_counter()
                     if target != selected or "R" in keys - old_keys:
+                        if damaged is not None:
+                            damaged.show_leg(scene["bundle"][0], True)
+                            damaged = None
+                        camera_z = None
                         selected = target
                         scene = pool[selected]
                         scene["raw"].set_command()
@@ -222,6 +258,18 @@ def main():
                                 reset_ms=(time.perf_counter() - t) * 1000,
                             )
                         )
+                    if damaged is None:
+                        for key, leg in zip("ZXCV", LEGS, strict=True):
+                            if key in keys - old_keys:
+                                damaged = Tripod(
+                                    scene["path"],
+                                    leg,
+                                    scene["q"],
+                                    scene["raw"].qvel[0].cpu().numpy(),
+                                )
+                                damaged.show_leg(scene["bundle"][0], False)
+                                physics_deadline = time.perf_counter()
+                                break
                     old_keys = keys.copy()
                     physics_ms = 0.0
                     if time.perf_counter() - physics_deadline > 0.25:
@@ -235,9 +283,9 @@ def main():
                             2 * (qw * qz + qx * qy), 1 - 2 * (qy * qy + qz * qz)
                         )
                         moving = "W" in keys or "S" in keys
-                        forward = (9.0 if shift else 3.0) * int(
+                        forward = (run if shift else walk) * int(
                             "W" in keys
-                        ) - 3.0 * int("S" in keys)
+                        ) - walk * int("S" in keys)
                         turn = (0.4 if shift and moving else 0.5 if moving else 0.8) * (
                             int("A" in keys) - int("D" in keys)
                         )
@@ -263,18 +311,31 @@ def main():
                             )
                         was_moving = moving
                         pt = time.perf_counter()
-                        raw.set_command(forward, turn)
-                        raw._get_observations()
-                        agent.policy_mean_into(scene["obs"]["policy"], action)
-                        scene["obs"], _, done, truncated, _ = scene["env"].step(action)
-                        falls += int(done.item())
-                        scene["prev"] = scene["q"]
-                        scene["q"] = raw.qpos[0].cpu().numpy().copy()
-                        if done.item() or truncated.item():
-                            scene["prev"] = scene["q"].copy()
-                            heading_target = None
-                            was_moving = False
-                        velocity = raw.qvel[0, :3].cpu().numpy()
+                        if damaged is not None:
+                            forward = float(np.clip(forward, -1.0, 1.2))
+                            scene["prev"] = scene["q"]
+                            scene["q"] = damaged.step(
+                                forward, float(np.clip(turn, -0.5, 0.5))
+                            )
+                            velocity = damaged.data.qvel[:3]
+                        else:
+                            if raw.clearance_scale is not None:
+                                raw.clearance_scale.fill_(flat_clearance(forward))
+                            raw.set_command(forward, turn)
+                            raw._get_observations()
+                            agent.policy_mean_into(scene["obs"]["policy"], action)
+                            scene["obs"], _, done, truncated, _ = scene["env"].step(
+                                action
+                            )
+                            falls += int(done.item())
+                            scene["prev"] = scene["q"]
+                            scene["q"] = raw.qpos[0].cpu().numpy().copy()
+                            if done.item() or truncated.item():
+                                camera_z = None
+                                scene["prev"] = scene["q"].copy()
+                                heading_target = None
+                                was_moving = False
+                            velocity = raw.qvel[0, :3].cpu().numpy()
                         speed = float(np.linalg.norm(velocity[:2]))
                         physics_ms += (time.perf_counter() - pt) * 1000
                         physics_deadline += 1 / 30
@@ -291,11 +352,19 @@ def main():
                         ),
                     )
                     rt = time.perf_counter()
+                    camera_z = follow_height(camera_z, qview[2], now - last_view)
+                    last_view = now
                     img = render_frame(
                         scene["bundle"],
                         qview,
-                        f"{selected + 1}:{scene['kind']} | target {forward:.0f} m/s | actual {speed:.2f} m/s",
+                        f"{selected + 1}:{scene['kind']} | target {forward:.1f} m/s | actual {speed:.2f} m/s",
                         elapsed,
+                        camera_z=None if a.original_motion else camera_z,
+                        title="LEAPER / TRIPOD "
+                        + damaged.missing.upper()
+                        + " LOST | R repair"
+                        if damaged
+                        else "LEAPER / Z X C V lose FL FR RL RR",
                     )
                     cv2.putText(
                         img,

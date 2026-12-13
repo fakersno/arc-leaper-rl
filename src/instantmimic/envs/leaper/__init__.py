@@ -43,3 +43,21 @@ gym.register(
     entry_point="instantmimic.envs.leaper.extreme_v5:ExtremeWalkRunLeaperEnv",
     disable_env_checker=True,
 )
+
+gym.register(
+    id="Leaper-ExtremeSlopeFeedbackNatural-v0",
+    entry_point="instantmimic.envs.leaper.natural:NaturalLeaperEnv",
+    disable_env_checker=True,
+)
+
+gym.register(
+    id="Leaper-FeedbackModerate-v0",
+    entry_point="instantmimic.envs.leaper.moderate:ModerateLeaperEnv",
+    disable_env_checker=True,
+)
+
+gym.register(
+    id="Leaper-FeedbackEasy-v0",
+    entry_point="instantmimic.envs.leaper.moderate:EasyLeaperEnv",
+    disable_env_checker=True,
+)

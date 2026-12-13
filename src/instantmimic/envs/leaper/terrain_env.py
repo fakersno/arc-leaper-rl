@@ -50,6 +50,9 @@ class TerrainLeaperEnv(LeaperEnv):
             self.atlas_mode = int(self.half_x > 30)
         self.family = int(cfg.get("terrain_family", 0))
         self._gait_source = self._smooth
+        self.clearance_scale = (
+            torch.ones(1, device=self.device) if cfg.get("scale_swing", False) else None
+        )
 
     def _prepare_gait(self):
         pass
@@ -102,6 +105,8 @@ class TerrainLeaperEnv(LeaperEnv):
                 *self.gait_parameters,
             ],
         )
+        if self.clearance_scale is not None:
+            self.swing.mul_(self.clearance_scale)
         wp.launch(
             self.terrain_reference_kernel,
             (self.num_envs, 4),

@@ -1,0 +1,26 @@
+# @package _global_
+defaults:
+  - extreme_v4
+  - _self_
+task: instantmimic.envs.leaper:Leaper-ExtremeSlopeFeedbackNatural-v0
+env:
+  scene:
+    num_envs: 1024
+agent:
+  learning_rate:
+    initial: 0.00003
+    bounds: [0.00001, 0.00005]
+trainer:
+  max_iterations: 120
+  stopping:
+    timeout_seconds: 300.0
+  initialization:
+    type: policy_init
+    checkpoint: data/leaper/policies/extreme_v4/checkpoints/agent_iter_3000.pt
+experiment:
+  directory: leaper/natural_v4
+  name: natural_v4
+  write_interval: 10
+  checkpoint:
+    periodic:
+      interval: 40
