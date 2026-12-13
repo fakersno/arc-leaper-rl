@@ -157,6 +157,9 @@ def main():
     p.add_argument("--checkpoint", type=Path)
     p.add_argument("--seconds", type=float, default=0.0)
     p.add_argument("--self-test", action="store_true")
+    p.add_argument(
+        "--tripod-demo", choices=LEGS, help="Run, lose one leg, then hand back control"
+    )
     p.add_argument("--original-motion", action="store_true")
     p.add_argument("--no-lod", action="store_true")
     p.add_argument(
@@ -281,6 +284,7 @@ def main():
         user32.FindWindowW.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p]
         camera_z = None
         damaged = None
+        demo = a.tripod_demo
         old_keys = set()
         steering = Steering()
         camera_yaw = None
@@ -319,6 +323,20 @@ def main():
                     for i in range(9):
                         if str(i + 1) in keys - old_keys:
                             target = i
+                    if demo and keys:
+                        demo = None
+                    if demo:
+                        # Script only the keys, preserving the live policy and physics handoff.
+                        demo_time = physics_steps / 30
+                        if demo_time < 7:
+                            keys = {"W"}
+                            shift = True
+                            if demo_time >= 2 and damaged is None:
+                                keys.add("ZXCV"[LEGS.index(demo)])
+                            if 4 <= demo_time < 6:
+                                keys.add("A")
+                        else:
+                            demo = None
                     if a.self_test:
                         target = int(elapsed // 1.0) % 9
                         keys = {"W"}
@@ -378,7 +396,9 @@ def main():
                         )
                         pt = time.perf_counter()
                         if damaged is not None:
-                            forward = float(np.clip(forward, -1.0, 1.2))
+                            forward = float(
+                                np.clip(forward, -1.0, 1.2 if shift else 0.85)
+                            )
                             scene["prev"] = scene["q"]
                             scene["q"] = damaged.step(
                                 forward, float(np.clip(turn, -0.5, 0.5))
@@ -436,7 +456,7 @@ def main():
                         camera_z=None if a.original_motion else camera_z,
                         title="LEAPER / TRIPOD "
                         + damaged.missing.upper()
-                        + " LOST | R repair"
+                        + " LOST | W walk | Shift faster | R reset"
                         if damaged
                         else "LEAPER / Z X C V lose FL FR RL RR",
                     )

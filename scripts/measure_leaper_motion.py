@@ -71,7 +71,14 @@ def main():
     p.add_argument("--jsonl", type=Path, help="Write one record per test segment")
     p.add_argument("--turn-test", action="store_true")
     p.add_argument("--legacy-turn", action="store_true")
+    p.add_argument(
+        "--snapshot-dir",
+        type=Path,
+        help="Save mid-stride states for tripod recovery tests",
+    )
     a = p.parse_args()
+    if a.snapshot_dir:
+        a.snapshot_dir.mkdir(parents=True, exist_ok=True)
     configure_process()
     prepare_environment_runtime()
     checkpoint = a.checkpoint or default_checkpoint()
@@ -168,6 +175,13 @@ def evaluate(a, checkpoint):
                         d.qvel[:] = raw.qvel[0].cpu().numpy()
                         mujoco.mj_forward(model, d)
                         yaw = math.atan2(d.xmat[1, 3], d.xmat[1, 0])
+                        if a.snapshot_dir and j == 74:
+                            np.savez(
+                                a.snapshot_dir / f"{kind}_{speed}_{phase}.npz",
+                                q=d.qpos,
+                                v=d.qvel,
+                                command=speed,
+                            )
                         rows.append(
                             [
                                 d.qvel[0],

@@ -1,5 +1,6 @@
 import numpy as np
 import pytest
+
 from instantmimic.envs.leaper.tripod import LEGS, Tripod
 
 
@@ -23,3 +24,35 @@ def test_tripod(leg):
     for _ in range(90):
         pose = robot.step(-1, 0)
     assert pose[0] < stopped - 1
+
+
+@pytest.mark.parametrize("leg", LEGS)
+def test_turn_and_recover_on_three_legs(leg):
+    import math
+
+    import mujoco
+
+    path = "data/leaper/terrain/live_flat.xml"
+    intact = mujoco.MjModel.from_xml_path(path)
+    robot = Tripod(path, leg, np.r_[-9, 0, 5.17, 1, np.zeros(15)], np.zeros(18))
+    groups = intact.geom_group.copy()
+    robot.show_leg(intact, False)
+    assert np.any(intact.geom_group != groups)
+    robot.show_leg(intact, True)
+    np.testing.assert_array_equal(intact.geom_group, groups)
+    assert mujoco.mj_name2id(robot.model, mujoco.mjtObj.mjOBJ_GEOM, leg + "_foot") == -1
+    for speed, turn in [(0.85, 0), (0, 0.45), (0, -0.45), (0, 0)]:
+
+        def yaw():
+            return math.atan2(robot.data.xmat[1, 3], robot.data.xmat[1, 0])
+
+        before = yaw()
+        for _ in range(60):
+            robot.step(speed, turn)
+            assert robot.data.xmat[1, 8] > 0.90
+            assert not robot.data.xfrc_applied[:, :3].any()
+            assert abs(robot.data.xfrc_applied[1, 3:]).max() <= 3800
+        if turn:
+            assert math.remainder(yaw() - before, math.tau) * np.sign(turn) > 0.3
+    robot.step(0, 0, assist=False)
+    assert not robot.data.xfrc_applied.any()

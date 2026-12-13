@@ -86,10 +86,25 @@ uv sync --locked --python 3.12
 | W / S | 前进 / 倒退，目标 1.5 m/s |
 | Shift + W | 向前小跑，混合地形目标 3.0 m/s，其他地形 3.5 m/s |
 | A / D | 转向 |
+| Z / X / C / V | 移除左前、右前、左后或右后腿，R 重置恢复 |
 | 1～9 | 切换地形并回到对应起点 |
 | R / Esc | 重置 / 退出 |
 
 正式检查点、冻结配置、模型依赖、导出策略和验收数据位于 [data/leaper/policies/extreme_v4](data/leaper/policies/extreme_v4)。回放不依赖作者机器的日志目录；重新训练仍需按文档准备阶段性初始化模型，不承诺一条命令从零复现训练历史。
+
+## 三足移动
+
+双击 [play-tripod.cmd](play-tripod.cmd) 从平地开始演示。跑动 2 秒后移除左前腿，随后三足前进、左转，7 秒后交还控制。按移动键可提前接管。普通试玩时也可以在运动中按 Z、X、C、V 任一键。每次只移除一条腿，切换地图或按 R 恢复完整机体。三足状态的前进、加速和倒退目标分别为 0.85、1.2 和 -1.0 m/s。
+
+断腿后切换至独立的九关节 CPU MuJoCo 模型，保留机身与剩余关节的位姿和速度。首次编译可能短暂停顿。控制器采用解析逆运动学和三足轮换支撑，机身额外力矩每轴限制在 ±3800 N·m，平移由足地接触产生。这里没有训练断腿策略。
+
+平地从站立、行走、小跑各四种初相位采样，分别移除四条腿。每次前进 3 秒、停车 1 秒、左转 2 秒、倒退 2 秒。开启辅助后 48 组保持直立，关闭后 48 组机身朝上轴均曾指向下方。未测试复杂地形。复测命令如下。
+
+~~~powershell
+python -m scripts.measure_leaper_motion --speeds 3.5 1.5 0 --snapshot-dir logs/limb_states
+python -m scripts.measure_tripod logs/limb_states
+python -m scripts.measure_tripod logs/limb_states --no-assist
+~~~
 
 ## 文档与验证
 
