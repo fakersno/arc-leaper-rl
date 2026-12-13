@@ -4,30 +4,32 @@
 
 我在这个项目中探索如何将程序化角色建模、地形感知运动控制和强化学习结合，让四足机械角色在物理仿真中前进、冲刺、转向和停止。项目基于 **InstantMimic、MuJoCo Warp 与 PyTorch** 二次开发。
 
-维护者：[fakersno](https://github.com/fakersno) · [技术文档](LEAPER_TECHNICAL_REPORT.md) · [运行说明](LEAPER_EXTREME_RUN.md) · [验收数据](data/leaper/policies/extreme_v4/result.json)
+维护者：[fakersno](https://github.com/fakersno) · [技术文档](LEAPER_TECHNICAL_REPORT.md) · [运行说明](LEAPER_TRIPOD_RL.md) · [最新验收数据](data/leaper/policies/tripod/)
 
 ![程序化重建的 Leaper 模型](media/images/leaper-model.png)
 
-## 训练效果
+## 最新训练效果与演示
 
-### 当前 V4：普通行进、冲刺与地形穿越
+完整机体使用 Contact 与 Steering 策略，行走目标 1.5 m/s，跑动 3.5 m/s，混合地形跑动 3.0 m/s。任意单腿损伤后，专用三足策略结合地形适配和限幅辅助力矩继续运动。
 
-![当前模型冲刺预览](media/images/current-sprint-preview.gif)
+[![最新三足混合地形演示](media/images/tripod-latest.jpg)](media/videos/tripod-latest.mp4)
 
-[![点击打开当前模型演示视频](media/images/current-v4-storyboard.jpg)](media/videos/current-v4-demo.mp4)
+[观看最新演示](media/videos/tripod-latest.mp4) · [自由试玩](play-walk-run.cmd) · [断腿演示](play-tripod.cmd)
 
-**[打开 / 下载完整 MP4](media/videos/current-v4-demo.mp4)** — 25 秒、30 FPS、物理时间 1 倍速。包含普通行进、冲刺、坡道、碎石形起伏和混合地形，画面显示目标速度与实际物理速度。
+视频来自当前物理试玩程序，展示起步、右后腿损伤、三足前进与转向。
 
-视频选取代表性通过片段，不能代替完整验收；最高难度下的失败案例也保留在仓库的验收数据中。页面内提供 GIF 预览，完整 MP4 通过缩略图或链接打开。
-
-### 早期训练迭代
-
-| 展示 | 版本说明 |
+| 测试 | 最新结果 |
 | --- | --- |
-| [![早期快跑与转向](media/images/legacy-agility-storyboard.jpg)](media/videos/legacy-agility-4p5mps.mp4) | [53 秒快跑与转向录像](media/videos/legacy-agility-4p5mps.mp4)：早期平地策略，最高目标 4.5 m/s，包含转向、倒退和停止；不是当前 9 m/s 版本 |
-| [![早期多地形训练](media/images/legacy-terrain-storyboard.jpg)](media/videos/legacy-terrain-1p2mps.mp4) | [64 秒多地形录像](media/videos/legacy-terrain-1p2mps.mp4)：早期八类地形策略，目标 1.2 m/s，地形参数低于当前复杂地形版本 |
+| 三足行走 / 跑动实测 | 1.03 / 2.06 m/s |
+| 九类地形、三个种子、四种断腿位置 | 540 次测试，515 次达到速度和转向误差目标，零翻倒 |
+| 连续走跑和转向 | 108 组，零翻倒，2 组停车滑动偏大 |
+| 自动化回归 | 38 项通过 |
 
-视频来自记录的物理轨迹，不是游戏录像或机身位置驱动动画。素材版本、解码帧数、片段来源与文件哈希见 [素材说明](media/README.md)和 [manifest](media/manifest.json)。
+凸脊和方块仍有降速与脚滑。部分固定地形在不同种子下重复，测试不能推断为任意地形稳定通过。
+
+[断腿训练与逐项数据](LEAPER_TRIPOD_RL.md) · [转向训练](LEAPER_STEERING.md) · [走跑训练](LEAPER_CONTACT.md)
+
+旧演示保留在[素材档案](media/README.md)，9 m/s 为历史 V4 数据。
 
 ## 项目内容
 
@@ -102,7 +104,7 @@ uv sync --locked --python 3.12
 
 ## 文档与验证
 
-- [技术架构、训练方法与简历项目描述](LEAPER_TECHNICAL_REPORT.md)
+- [V4 历史技术架构与训练方法](LEAPER_TECHNICAL_REPORT.md)
 - [当前运行方式、评估和限制](LEAPER_EXTREME_RUN.md)
 - [早期地形训练记录](LEAPER_TERRAIN_RUN.md)
 - [早期快跑训练记录](LEAPER_AGILITY_RUN.md)
