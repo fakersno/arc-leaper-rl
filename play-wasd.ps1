@@ -6,7 +6,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/local-env.ps1"
-$playArgs = @('run', '--no-sync', 'python', 'play_wasd.py', '--mode', $Mode)
+$playArgs = @('run', '--locked', 'python', 'play_wasd.py', '--mode', $Mode)
 $playArgs += @('--output-dir', $OutputDirectory)
 if ($Checkpoint) { $playArgs += @('--checkpoint', $Checkpoint) }
 if ($Mode -ne 'viewer') { $playArgs += '--diagnostics' }

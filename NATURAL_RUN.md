@@ -1,3 +1,5 @@
+> 人形模型实验记录，需要另外提供人形权重。Leaper 试玩请使用 [play.cmd](play.cmd)。
+
 # 参考动作辅助的自然步态改进
 
 用户反馈上一版运动效果不好，并明确选择“允许参考动作辅助，优先走得自然”。
@@ -44,7 +46,7 @@
 - `workspaces/wasd-natural/evaluation.json`、`evaluation.csv`、`foot-diagnostics.csv`：完整控制及脚部时序证据。
 - `scripts/prepare_natural_reference.py`：从原始随附动作重建本机参考资产的脚本；保留原动作与许可证。
 
-双击 `play-wasd.cmd` 或运行 `./play-wasd.ps1`。W/S 前后，A/D 左右转向，W+A / W+D 边走边转，松键停止，RESET 重置，Esc 退出。`-Mode demo` 和 `-Mode evaluate` 的新输出位于 `workspaces/wasd-natural/`，不会覆盖旧版录制证据。
+运行 `./play-wasd.ps1`。W/S 前后，A/D 左右转向，W+A / W+D 边走边转，松键停止，RESET 重置，Esc 退出。`-Mode demo` 和 `-Mode evaluate` 的新输出位于 `workspaces/wasd-natural/`，不会覆盖旧版录制证据。
 
 默认入口已实际执行验证，加载的是上述参考辅助检查点。桌面实时画面已检查，日志中观察到 W/A/S/D 指令进入及松键回到 STOP，有限窗口检查正常退出。两份交付视频均已完整解码 1020 帧；这些验证记录在 `result.json`。
 

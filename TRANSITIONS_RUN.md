@@ -1,3 +1,5 @@
+> 人形模型实验记录，需要另外提供人形权重。Leaper 试玩请使用 [play.cmd](play.cmd)。
+
 # 起步、多档速度、转弯与急停训练
 
 本轮沿用 `NATURAL_RUN.md` 的参考辅助步态模型，训练请求为自然起步、多档速度、平滑转弯和急停。
@@ -74,9 +76,9 @@ uv run --no-sync train --config-name humanoid/wasd_transitions
 
 额外 34 秒序列中，前进速度误差 0.0678 → 0.0392m/s，转向误差 0.0792 → 0.0748rad/s；贴地脚速 0.0901 → 0.1146m/s，转向角加速度 RMS 2.923 → 3.251rad/s²。说明速度响应改善可以迁移到中间速度，但自然步态和转向平顺性没有得到整体改善。
 
-因此交付独立候选入口，**原来的 `play-wasd.cmd` 继续使用上一版自然步态模型**。新候选通过控制验收，并不代表“自然起步、多档速度、平滑转弯、急停”四项质量目标全部完成。
+因此交付独立候选入口，**原来的 `play-wasd.ps1` 继续使用上一版自然步态模型**。新候选通过控制验收，并不代表“自然起步、多档速度、平滑转弯、急停”四项质量目标全部完成。
 
-- 双击 `play-transitions.cmd` 体验新候选；W/S 前后，A/D 转向，Shift 快走，Ctrl 慢走，松键停止，Esc 退出。
+- 运行 `./play-transitions.ps1` 体验新候选；W/S 前后，A/D 转向，Shift 快走，Ctrl 慢走，松键停止，Esc 退出。
 - `./play-transitions.ps1 -Mode evaluate` 重放固定 50 秒指令，结果保存到 `workspaces/wasd-transitions/playback/`。
 - `./play-transitions.ps1 -Mode demo` 使用同一模型录制测试视频。
 - `workspaces/wasd-transitions/comparison.mp4`：左原自然步态、右新候选，同样指令，50 秒、30fps、1500 帧。两份输入及对比视频均已逐帧解码，检查了开头、中间、结尾及起步、快走、停止和转弯画面。

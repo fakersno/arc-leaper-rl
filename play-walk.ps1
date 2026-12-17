@@ -7,7 +7,7 @@ $ErrorActionPreference = 'Stop'
 $checkpoint = 'logs/ppo/humanoid/imitation/walk_pd/2026-12-08_23-02-50_ppo_custom_walk_pd/checkpoints/best_agent.pt'
 if (-not (Test-Path -LiteralPath $checkpoint)) { throw "Checkpoint missing: $checkpoint" }
 $playArgs = @(
-    'run', '--no-sync', 'play',
+    'run', '--locked', 'play',
     "+play.checkpoint=$checkpoint",
     '+play.tracking.mode=reference',
     '+play.tracking.deterministic_reset=true',

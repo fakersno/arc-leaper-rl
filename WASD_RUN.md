@@ -1,3 +1,5 @@
+> 人形模型实验记录，需要另外提供人形权重。Leaper 试玩请使用 [play.cmd](play.cmd)。
+
 # 无参考动作人形控制
 
 此文件记录旧版无参考策略。根据后续“允许参考动作辅助，优先走得自然”的要求，默认启动入口已切换到新版，见 [NATURAL_RUN.md](NATURAL_RUN.md)。旧版模型和证据保留不变，可用 `play-wasd.ps1 -Checkpoint <本文件记载的旧模型路径> -OutputDirectory workspaces/wasd-baseline-replay` 单独回放。
@@ -38,7 +40,7 @@
 
 ## 启动
 
-双击 `play-wasd.cmd`，或在工程根目录运行 `./play-wasd.ps1`。
+在工程根目录运行 `./play-wasd.ps1`。
 点击 `InstantMimic - WASD Humanoid` 窗口获取焦点后，按住 W/S 前进后退，A/D 左右原地转向；W+A / W+D 边走边转。松键停止，右上角 RESET 按钮恢复初始站姿，Esc 退出。
 脚本仅在自身窗口有焦点时响应移动键，带约 0.12 秒按键防抖。物理惯性意味着松键后需要短暂减速。
 已通过桌面工具检查实时画面，并实际发送 W/A/S/D，观察到对应策略指令进入和释放后回到 STOP；Esc 正常结束进程。测试日志为 `viewer-check2.log` 和 `viewer-final.log`。

@@ -44,6 +44,8 @@ def main():
             raise ValueError(
                 "Commands must contain nonempty, positive-duration segments"
             )
+    if not args.checkpoint and not Path("workspaces/wasd/checkpoint.txt").is_file():
+        parser.error("Humanoid checkpoint missing. Run play.cmd wasd for Leaper or pass --checkpoint.")
     checkpoint = (
         Path(args.checkpoint)
         if args.checkpoint

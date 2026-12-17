@@ -14,7 +14,7 @@
 
 [![最新三足混合地形演示](media/images/tripod-latest.jpg)](media/videos/tripod-latest.mp4)
 
-[观看最新演示](media/videos/tripod-latest.mp4) · [自由试玩](play-walk-run.cmd) · [断腿演示](play-tripod.cmd)
+[观看最新演示](media/videos/tripod-latest.mp4) · [启动菜单](play.cmd)
 
 视频来自当前物理试玩程序，展示起步、右后腿损伤、三足前进与转向。
 
@@ -41,7 +41,7 @@
 
 ## 默认走跑模型
 
-双击 [play-walk-run.cmd](play-walk-run.cmd) 从平地开始。W 和 Shift+W 分别使用 1.5 和 3.5 m/s。混合地形跑速目标为 3.0 m/s。直行使用 Contact 第 80 轮权重，按 A/D 后渐进混入 Steering 第 240 轮权重。松开后平滑退出转向，再保持当前朝向。[转向实测](LEAPER_STEERING.md)和[上一版走跑对照](LEAPER_CONTACT.md)。
+双击 [play.cmd](play.cmd) 后按回车 从平地开始。W 和 Shift+W 分别使用 1.5 和 3.5 m/s。混合地形跑速目标为 3.0 m/s。直行使用 Contact 第 80 轮权重，按 A/D 后渐进混入 Steering 第 240 轮权重。松开后平滑退出转向，再保持当前朝向。[转向实测](LEAPER_STEERING.md)和[上一版走跑对照](LEAPER_CONTACT.md)。
 
 ## 地形
 
@@ -60,10 +60,10 @@ git clone https://github.com/fakersno/arc-leaper-rl.git
 cd arc-leaper-rl
 uv python install 3.12
 uv sync --locked --python 3.12
-./play-leaper-terrain.ps1 -Terrain mixed -Seed 317 -Difficulty 1.0
+./play.cmd terrain --seed 317 --difficulty 1.0
 ```
 
-也可双击 `play-leaper-terrain.cmd`。首次启动会预加载场景，测试机器约需 13 秒。
+双击 `play.cmd` 会自动按锁文件同步依赖。按 1 或回车自由走跑，2 进入混合地形，3 观看断腿演示，0 退出。也可用 `play.cmd wasd` 直接试玩。首次启动会预加载场景，测试机器约需 13 秒。
 
 | 按键 | 操作 |
 | --- | --- |
@@ -78,7 +78,7 @@ uv sync --locked --python 3.12
 
 ## 三足移动
 
-双击 [play-tripod.cmd](play-tripod.cmd) 从平地开始演示。跑动 2 秒后移除左前腿，随后三足前进、左转，7 秒后交还控制。按移动键可提前接管。普通试玩时也可以在运动中按 Z、X、C、V 任一键。每次只移除一条腿，切换地图或按 R 恢复完整机体。三足状态的行走、跑动和倒退目标分别为 1.05、2.10 和 -0.90 m/s。可运行 `play-tripod.cmd --kind ridges --tripod-demo rr` 体验连续凸脊上的右后腿损伤。
+双击 [play.cmd](play.cmd) 选择 3 从混合地形开始演示。跑动 2 秒后移除左前腿，随后三足前进、左转，7 秒后交还控制。按移动键可提前接管。普通试玩时也可以在运动中按 Z、X、C、V 任一键。每次只移除一条腿，切换地图或按 R 恢复完整机体。三足状态的行走、跑动和倒退目标分别为 1.05、2.10 和 -0.90 m/s。可运行 `play.cmd tripod --kind ridges --tripod-demo rr` 体验连续凸脊上的右后腿损伤。
 
 断腿后切换至九关节 CPU MuJoCo 模型，保留机身与剩余关节的位姿和速度。首次编译可能短暂停顿。专用策略根据缺腿位置、速度误差和地形调整步态，辅助力矩每轴限制在 ±3800 N·m，平移由足地接触产生。
 
