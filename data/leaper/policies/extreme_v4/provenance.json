@@ -1,7 +1,0 @@
-{
-  "source_run": "logs\\ppo\\leaper\\extreme_v4\\2026-12-12_22-31-11_ppo_custom_extreme_matched_controls_v4",
-  "checkpoint_sha256": "388e2261475364ec56fc9c6fb416831336b27a8747897f28057c9427f9f5d216",
-  "selected_iteration": 3000,
-  "training_seed": 42,
-  "maximum_difficulty_fully_passed": false
-}

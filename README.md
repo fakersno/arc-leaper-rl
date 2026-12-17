@@ -4,7 +4,7 @@
 
 我在这个项目中探索如何将程序化角色建模、地形感知运动控制和强化学习结合，让四足机械角色在物理仿真中前进、冲刺、转向和停止。项目基于 **InstantMimic、MuJoCo Warp 与 PyTorch** 二次开发。
 
-维护者：[fakersno](https://github.com/fakersno) · [技术文档](LEAPER_TECHNICAL_REPORT.md) · [运行说明](LEAPER_TRIPOD_RL.md) · [最新验收数据](data/leaper/policies/tripod/)
+维护者：[fakersno](https://github.com/fakersno) · [技术文档](LEAPER_STEERING.md) · [运行说明](LEAPER_TRIPOD_RL.md) · [最新验收数据](data/leaper/policies/tripod/)
 
 ![程序化重建的 Leaper 模型](media/images/leaper-model.png)
 
@@ -29,8 +29,6 @@
 
 [断腿训练与逐项数据](LEAPER_TRIPOD_RL.md) · [转向训练](LEAPER_STEERING.md) · [走跑训练](LEAPER_CONTACT.md)
 
-旧演示保留在[素材档案](media/README.md)，9 m/s 为历史 V4 数据。
-
 ## 项目内容
 
 - **角色建模**：程序化重建四条 yaw / pitch / knee 腿链，共 12 个受控关节；视觉网格与简化碰撞分离，并验证站立和动力学一致性。
@@ -43,25 +41,9 @@
 
 ## 默认走跑模型
 
-双击 [play-walk-run.cmd](play-walk-run.cmd) 从平地开始。W 和 Shift+W 分别使用 1.5 和 3.5 m/s。混合地形跑速目标为 3.0 m/s。直行使用 Contact 第 80 轮权重，按 A/D 后渐进混入 Steering 第 240 轮权重。松开后平滑退出转向，再保持当前朝向。[转向实测](LEAPER_STEERING.md)和[上一版走跑对照](LEAPER_CONTACT.md)。以下地形统计仅适用于原 V4。
+双击 [play-walk-run.cmd](play-walk-run.cmd) 从平地开始。W 和 Shift+W 分别使用 1.5 和 3.5 m/s。混合地形跑速目标为 3.0 m/s。直行使用 Contact 第 80 轮权重，按 A/D 后渐进混入 Steering 第 240 轮权重。松开后平滑退出转向，再保持当前朝向。[转向实测](LEAPER_STEERING.md)和[上一版走跑对照](LEAPER_CONTACT.md)。
 
-## 原 V4 结果与边界
-
-| 指标 | 原 V4 模型实测 |
-| --- | --- |
-| 平地普通速度 | 约 **2.94 m/s**，目标 3 m/s |
-| 平地冲刺速度 | 约 **8.98～9.00 m/s**，目标 9 m/s |
-| 最高难度普通档 | 18 项中 17 项无跌倒；严格综合通过 12 项 |
-| 最高难度冲刺档 | 严格综合通过 3/18 项，共 10 次跌倒 |
-| 交互显示 | RTX 5070 Laptop、960×720，短时独立复测 **59.98 FPS** |
-| 帧间隔 p95 / p99 | 17.06 ms / 19.56 ms |
-| 导出策略一致性 | 与原生推理最大绝对输出误差约 1.19e-6 |
-
-无跌倒不等于严格通过：验收还检查速度、进度、侧向偏移和停止状态。**当前是研究原型，尚未实现任意地形稳定 9 m/s 冲刺。** 未完成真实机器人部署、视觉感知、自主路径规划、跳跃 / 战斗能力或游戏引擎集成。
-
-性能数据对应没有并发游戏负载的 12 秒短时测试；60 FPS 是交互显示指标，不是训练吞吐，录像以 30 FPS 保存。详见[完整技术报告](LEAPER_TECHNICAL_REPORT.md)与[性能记录](data/leaper/policies/extreme_v4/runtime_profile.json)。
-
-## 地形系统
+## 地形
 
 ![九类复杂地形的几何预览](media/images/terrain-catalog.png)
 
@@ -92,7 +74,7 @@ uv sync --locked --python 3.12
 | 1～9 | 切换地形并回到对应起点 |
 | R / Esc | 重置 / 退出 |
 
-正式检查点、冻结配置、模型依赖、导出策略和验收数据位于 [data/leaper/policies/extreme_v4](data/leaper/policies/extreme_v4)。回放不依赖作者机器的日志目录；重新训练仍需按文档准备阶段性初始化模型，不承诺一条命令从零复现训练历史。
+当前权重、冻结配置与验收数据位于 [策略目录](data/leaper/policies/)。
 
 ## 三足移动
 
@@ -104,10 +86,7 @@ uv sync --locked --python 3.12
 
 ## 文档与验证
 
-- [V4 历史技术架构与训练方法](LEAPER_TECHNICAL_REPORT.md)
-- [当前运行方式、评估和限制](LEAPER_EXTREME_RUN.md)
-- [早期地形训练记录](LEAPER_TERRAIN_RUN.md)
-- [早期快跑训练记录](LEAPER_AGILITY_RUN.md)
+- [演示素材](media/README.md)
 - [保留的上游 README](UPSTREAM_README.md)
 
 ```powershell

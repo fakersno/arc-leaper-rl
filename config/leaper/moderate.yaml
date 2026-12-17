@@ -1,8 +1,0 @@
-# @package _global_
-defaults:
-  - natural_v4
-  - _self_
-task: instantmimic.envs.leaper:Leaper-FeedbackModerate-v0
-experiment:
-  directory: leaper/moderate
-  name: moderate

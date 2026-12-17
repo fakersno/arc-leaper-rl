@@ -6,7 +6,7 @@ env:
   contact_cost: true
 trainer:
   initialization:
-    checkpoint: data/leaper/policies/moderate/checkpoints/default.pt
+    checkpoint: data/leaper/policies/contact/checkpoints/agent_iter_80.pt
 experiment:
   directory: leaper/contact
   name: contact

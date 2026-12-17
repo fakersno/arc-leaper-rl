@@ -1,16 +1,6 @@
 {
   "assets": [
     {
-      "path": "media/images/current-sprint-preview.gif",
-      "bytes": 1280399,
-      "sha256": "1cba9589a05e8480c50d168f861b28f6c9169ff7e4128eeb7e4ac46325e722a5"
-    },
-    {
-      "path": "media/images/current-v4-storyboard.jpg",
-      "bytes": 103099,
-      "sha256": "c7dfce28c22c659030bc832cd3293351db9691bef8d535fcc17538c6d6998630"
-    },
-    {
       "path": "media/images/leaper-back.png",
       "bytes": 318570,
       "sha256": "5476809e8b5a458f74ae46d2ad0c3a0d2e86b5c8e0298aee5058ecfa0e0fcb20"
@@ -21,97 +11,19 @@
       "sha256": "9e2751c5aee9a5c59edbd19b874fe1b7699979a209edd4a5ab8050caa6a936d3"
     },
     {
-      "path": "media/images/legacy-agility-storyboard.jpg",
-      "bytes": 105220,
-      "sha256": "09a6034a105bc6b5686153073314296d01a10d7d2574b8c66c5649436d376e3c"
-    },
-    {
-      "path": "media/images/legacy-terrain-storyboard.jpg",
-      "bytes": 107186,
-      "sha256": "81d199090d51d288496aca82f7c3983b68f2074fc22cc3284cf48ea3bc5b7009"
-    },
-    {
       "path": "media/images/terrain-catalog.png",
       "bytes": 1073233,
       "sha256": "0f75c0067afc4eb17ebf2890427d0ee622e21828a84c45da2096eaacbb6613fc"
     },
     {
-      "path": "media/videos/current-v4-demo.mp4",
-      "bytes": 8066405,
-      "sha256": "3ab438ba2ef0d736b3cd855ec1642c528f7ba1b9ca7a21246804effbb1b6b1df",
-      "fps": 30.0,
-      "decoded_frames": 750,
-      "seconds": 25.0,
-      "playback_speed": 1.0,
-      "version": "V4 selected checkpoint3000",
-      "selection": "representative passed excerpts; full failures retained in result.json",
-      "cases": [
-        {
-          "kind": "flat",
-          "label": "WALK",
-          "seed": 317,
-          "target_speed": 3.0,
-          "source_frame_start": 90,
-          "source_frame_end_exclusive": 240,
-          "full_case_passed": true
-        },
-        {
-          "kind": "flat",
-          "label": "SPRINT",
-          "seed": 317,
-          "target_speed": 9.0,
-          "source_frame_start": 90,
-          "source_frame_end_exclusive": 240,
-          "full_case_passed": true
-        },
-        {
-          "kind": "ramps",
-          "label": "RAMPS",
-          "seed": 317,
-          "target_speed": 3.0,
-          "source_frame_start": 120,
-          "source_frame_end_exclusive": 270,
-          "full_case_passed": true
-        },
-        {
-          "kind": "rubble",
-          "label": "RUBBLE",
-          "seed": 317,
-          "target_speed": 3.0,
-          "source_frame_start": 90,
-          "source_frame_end_exclusive": 240,
-          "full_case_passed": true
-        },
-        {
-          "kind": "mixed",
-          "label": "MIXED",
-          "seed": 317,
-          "target_speed": 3.0,
-          "source_frame_start": 120,
-          "source_frame_end_exclusive": 270,
-          "full_case_passed": true
-        }
-      ]
+      "path": "media/images/tripod-latest.jpg",
+      "bytes": 101028,
+      "sha256": "93fa4e964474545f13ab988732c319d7b0aed7e5bc3dfcd9fc28cbc312f3f7db"
     },
     {
-      "path": "media/videos/legacy-agility-4p5mps.mp4",
-      "bytes": 5150344,
-      "sha256": "72edba70d5656b6c695a056a5b2994e8b34c535030c257fd7e3857b9dfc57166",
-      "fps": 30.0,
-      "decoded_frames": 1590,
-      "seconds": 53.0,
-      "playback_speed": 1.0,
-      "version": "Legacy agile flat policy, up to 4.5m/s"
-    },
-    {
-      "path": "media/videos/legacy-terrain-1p2mps.mp4",
-      "bytes": 6437477,
-      "sha256": "d11ba306c292fab5d511c21ef746b86bca82087b53bce08bce79fca1c979be10",
-      "fps": 30.0,
-      "decoded_frames": 1920,
-      "seconds": 64.0,
-      "playback_speed": 1.0,
-      "version": "Legacy terrain policy, target1.2m/s and lower terrain limits"
+      "path": "media/videos/tripod-latest.mp4",
+      "bytes": 1751607,
+      "sha256": "f80906a5cf5837bb8d718548d3df29e9b2074b514432a777c10206c4cb15ea48"
     }
   ]
 }

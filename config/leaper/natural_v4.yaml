@@ -16,7 +16,7 @@ trainer:
     timeout_seconds: 300.0
   initialization:
     type: policy_init
-    checkpoint: data/leaper/policies/extreme_v4/checkpoints/agent_iter_3000.pt
+    checkpoint: data/leaper/policies/contact/checkpoints/agent_iter_80.pt
 experiment:
   directory: leaper/natural_v4
   name: natural_v4

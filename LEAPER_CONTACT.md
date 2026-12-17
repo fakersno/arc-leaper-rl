@@ -2,7 +2,7 @@
 
 ## 训练和选模
 
-从 Easy 第 120 次迭代继续做 PPO 策略初始化。训练种子 42，1024 个环境，每轮 24 步，120 轮共 2,949,120 步。保存第 40、80、120 轮。默认使用第 80 轮，旧版仍可通过 --checkpoint data/leaper/policies/moderate/checkpoints/default.pt 运行。
+从 Easy 第 120 次迭代继续做 PPO 策略初始化。训练种子 42，1024 个环境，每轮 24 步，120 轮共 2,949,120 步。保存第 40、80、120 轮。默认使用第 80 轮。
 
 原微调项用脚球中心的帧间位移估算滑动，无法分辨滚动与滑动。新微调项用刚体空间速度和相对根子树质心的力臂估计脚球最低点速度，按 16 cm 半径、距地 16.5 cm 以内近似接触。保留基础地形奖励中的中心速度项。坡地降低新增惩罚权重，避免把爬坡本身当作颠簸。评测独立使用 MuJoCo 实际接触点。近似法仍会受坡面法线和落脚时机影响。
 
@@ -28,10 +28,10 @@
 
 ## 复测
 
-在仓库根目录使用已安装项目依赖的 Python，保留相同的 live 地图。训练命令会生成新的实验目录。评测默认读取已随仓库保存的权重，对照时各自加载运行配置，沿用首个模型的速度序列。
+在仓库根目录使用已安装项目依赖的 Python，保留相同的 live 地图。当前训练命令从已发布的 Contact 第 80 轮继续微调。原始初始化权重已移除，旧版对照数据仅供参考。
 
 ~~~powershell
 python -m instantmimic.train --config-name leaper/contact
-python -m scripts.measure_leaper_motion --continuous --speeds 1.5 3.5 1.5 0 -1.5 0 --compare data/leaper/policies/moderate/checkpoints/default.pt --jsonl logs/contact_seq.jsonl
-python -m scripts.measure_leaper_motion --kind mixed --speeds 1.25 2.5 3 3.5 --jsonl logs/mixed_recheck.jsonl
+python -m scripts.measure_leaper_motion --continuous --speeds 1.5 3.5 1.5 0 -1.5 0 --checkpoint data/leaper/policies/contact/checkpoints/agent_iter_80.pt --jsonl logs/contact_seq.jsonl
+python -m scripts.measure_leaper_motion --checkpoint data/leaper/policies/contact/checkpoints/agent_iter_80.pt --kind mixed --speeds 1.25 2.5 3 3.5 --jsonl logs/mixed_recheck.jsonl
 ~~~

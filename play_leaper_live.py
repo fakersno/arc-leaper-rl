@@ -46,19 +46,7 @@ STEERING = Path("data/leaper/policies/steering/checkpoints/agent_iter_240.pt")
 def default_checkpoint():
     if STEERING.is_file() and STRAIGHT.is_file():
         return STEERING
-    pointer = Path("workspaces/leaper/extreme/checkpoint.txt")
-    preset = Path("data/leaper/policies/moderate/checkpoints/default.pt")
-    contact = STRAIGHT
-    if contact.is_file():
-        return contact
-    checkpoint = preset if preset.is_file() else None
-    if checkpoint is None and pointer.exists():
-        candidate = Path(pointer.read_text().strip())
-        if candidate.is_file():
-            checkpoint = candidate
-    return checkpoint or Path(
-        "data/leaper/policies/extreme_v4/checkpoints/agent_iter_3000.pt"
-    )
+    return STRAIGHT
 
 
 def run_speed(kind, nominal, contact):
@@ -72,7 +60,6 @@ def flat_clearance(forward, contact=False):
         return 0.8
     if forward == 1.5:
         return 0.7
-    # The extreme_v4 policy uses a 40 cm trot arc even at walking speed.
     return 0.8 if 0.0 < forward <= 3.0 else 1.0
 
 
@@ -186,11 +173,7 @@ def main():
     if a.yaw_gain is None:
         a.yaw_gain = artifact.execution_config.env.get("gait_yaw_gain", 6.0)
     contact = artifact.execution_config.env.get("contact_cost", False)
-    moderate = any(
-        name in artifact.semantic_config.task
-        for name in ("FeedbackModerate", "FeedbackEasy")
-    )
-    walk, run = (1.5, 3.5) if moderate else (3.0, 9.0)
+    walk, run = 1.5, 3.5
     window = f"Leaper | W/S {walk:g}m/s | Shift+W up to {run:g}m/s | 1-9 terrain | R reset | Esc exit"
     cv2.namedWindow(window, cv2.WINDOW_AUTOSIZE)
     pool = []
