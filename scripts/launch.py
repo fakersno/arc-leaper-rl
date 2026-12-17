@@ -16,6 +16,7 @@ def menu():
     0   退出
 
     WASD 移动    Shift 奔跑    1–9 切换地形
+    左键旋转    右键平移    滚轮缩放    Tab 切换视角    F 跟随    H 重置相机
     Z/X/C/V 断腿    R 重置    Esc 退出
 """)
     while True:

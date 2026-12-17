@@ -25,6 +25,7 @@ from instantmimic.envs.leaper.tripod import LEGS
 from instantmimic.envs.leaper.tripod_policy import RUN, WALK, LearnedTripod
 from instantmimic.play.config import load_artifact_playback_runtime
 from instantmimic.play.setup import build_playback_agent_runtime
+from instantmimic.rendering.leaper_camera import OrbitCamera
 from play_leaper import render_frame, renderer_setup
 
 
@@ -178,6 +179,8 @@ def main():
     walk, run = 1.5, 3.5
     window = f"Leaper | W/S {walk:g}m/s | Shift+W up to {run:g}m/s | 1-9 terrain | R reset | Esc exit"
     cv2.namedWindow(window, cv2.WINDOW_AUTOSIZE)
+    orbit = OrbitCamera()
+    cv2.setMouseCallback(window, orbit.mouse)
     pool = []
     switches = deque(maxlen=256)
     times = deque(maxlen=7200)
@@ -333,6 +336,7 @@ def main():
                         if damaged is not None:
                             damaged.show_leg(scene["bundle"][0], True)
                             damaged = None
+                        orbit.select(orbit.index)
                         camera_z = None
                         selected = target
                         scene = pool[selected]
@@ -445,6 +449,7 @@ def main():
                         qview,
                         f"{selected + 1}:{scene['kind']} | target {forward:.1f} m/s | actual {speed:.2f} m/s",
                         elapsed,
+                        orbit=orbit,
                         camera_yaw=None if a.original_motion else camera_yaw,
                         camera_z=None if a.original_motion else camera_z,
                         title="LEAPER / RL TRIPOD "
@@ -473,10 +478,15 @@ def main():
                         1,
                         cv2.LINE_AA,
                     )
+                    cv2.putText(
+                        img, orbit.label(), (15, 673), cv2.FONT_HERSHEY_SIMPLEX,
+                        0.46, (235, 238, 220), 1, cv2.LINE_AA,
+                    )
                     render_ms = (time.perf_counter() - rt) * 1000
                     pt = time.perf_counter()
                     cv2.imshow(window, cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
                     key = cv2.pollKey() & 255
+                    orbit.key(key)
                     if (
                         key == 27
                         or cv2.getWindowProperty(window, cv2.WND_PROP_VISIBLE) < 1

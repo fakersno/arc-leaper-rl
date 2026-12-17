@@ -57,6 +57,7 @@ def render_frame(
     title="LEAPER / LEARNED LOCOMOTION",
     camera_z=None,
     camera_yaw=None,
+    orbit=None,
 ):
     import cv2
     import mujoco
@@ -72,6 +73,8 @@ def render_frame(
     yaw = math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))
     camera.lookat[:] = [q[0], q[1], q[2] if camera_z is None else camera_z]
     camera.azimuth = math.degrees(yaw if camera_yaw is None else camera_yaw) + 155
+    if orbit is not None:
+        orbit.apply(camera, yaw if camera_yaw is None else camera_yaw)
     renderer.update_scene(data, camera=camera, scene_option=option)
     frame = renderer.render().copy()
     cv2.rectangle(frame, (0, 0), (960, 70), (15, 22, 25), -1)
