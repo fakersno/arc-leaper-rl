@@ -43,6 +43,10 @@ STRAIGHT = Path("data/leaper/policies/contact/checkpoints/agent_iter_80.pt")
 STEERING = Path("data/leaper/policies/steering/checkpoints/agent_iter_240.pt")
 
 
+BEAST = Path("data/leaper/policies/mechanical/checkpoints/agent_iter_40.pt")
+BEAST_TURN = Path("data/leaper/policies/mechanical_turn/checkpoints/agent_iter_40.pt")
+
+
 def default_checkpoint():
     if STEERING.is_file() and STRAIGHT.is_file():
         return STEERING
@@ -83,11 +87,9 @@ class MotionPolicy:
             ).agent
 
         self.corner = load(checkpoint)
-        self.straight = (
-            load(STRAIGHT)
-            if checkpoint.resolve() == STEERING.resolve()
-            else self.corner
-        )
+        partners = {STEERING.resolve(): STRAIGHT, BEAST_TURN.resolve(): BEAST}
+        partner = partners.get(checkpoint.resolve())
+        self.straight = load(partner) if partner else self.corner
         self.buffer = torch.empty_like(action)
 
     def policy_mean_into(self, obs, action, weight=0.0):
@@ -222,7 +224,7 @@ def main():
                 cfg.scale_swing = (
                     kind == "flat"
                     and not a.original_motion
-                    and "Feedback" in artifact.semantic_config.task
+                    and any(name in artifact.semantic_config.task for name in ("Feedback", "Mechanical"))
                 )
                 cfg.episode_length_s = 600.0
                 if "Feedback" in artifact.semantic_config.task:

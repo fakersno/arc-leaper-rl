@@ -112,7 +112,7 @@ def evaluate(a, checkpoint):
     if a.speeds is None:
         easy = any(
             k in artifact.semantic_config.task
-            for k in ("FeedbackEasy", "FeedbackModerate")
+            for k in ("FeedbackEasy", "FeedbackModerate", "Mechanical")
         )
         run = run_speed(
             a.kind, 3.5, artifact.execution_config.env.get("contact_cost", False)

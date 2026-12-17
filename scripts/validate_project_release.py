@@ -11,6 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main():
     weights = {
+        "data/leaper/policies/mechanical_turn/checkpoints/agent_iter_40.pt": "b61fa64e3a9ae90cd29b428e4472539538851a71230320d178304a2035efb70a",
+        "data/leaper/policies/mechanical/checkpoints/agent_iter_40.pt": "85e40b502d6b40bad8b938e616479e1bda7ae770523983808247a14306294e2f",
         "data/leaper/policies/contact/checkpoints/agent_iter_80.pt": "89e131a8e90aa265b07546c571741c3a71af95577dbdad143653b90abbb83082",
         "data/leaper/policies/steering/checkpoints/agent_iter_240.pt": "32023ec41519f7b9a43cf91b4bcff30abfde28ef3dd9673f906eba8f7c641d0d",
         "data/leaper/policies/tripod/ars.npy": "8b6dbe0d8a7541b61ba19e2b592392619ebb87aa63c186571514c3aceae884a1",
@@ -40,7 +42,7 @@ def main():
     for name in ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md", "SOURCE_PROVENANCE.md"]:
         assert (ROOT / name).is_file(), name
     print(
-        f"Validated three policy weights, {len(manifest['assets'])} media assets and document links"
+        f"Validated five policy weights, {len(manifest['assets'])} media assets and document links"
     )
 
 

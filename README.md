@@ -39,6 +39,14 @@
 
 底层 PPO、GPU rollout、CUDA Graph 和通用训练框架来自 InstantMimic；本项目不将这些上游能力描述为从零原创。个人项目扩展与来源记录见 [SOURCE_PROVENANCE.md](SOURCE_PROVENANCE.md)。
 
+## 机械兽实验模式
+
+双击 play.cmd 选 4，或运行 `play.cmd beast`。直行、转向分别使用独立 PPO 网络，按转向输入逐步混合关节动作。两者共用 120 Hz 二阶伺服目标跟踪器（25 ms 时间常数、速度和加速度限幅）及随速度改变支撑期与抬腿高度的对角步态。惯性来自执行器目标响应，机体质量保持不变。
+
+从本地机械步态 V3 第 800 轮继续微调，再从直行第 40 轮分支训练转向。两次训练各 1024 环境 × 24 步 × 40 轮。可用 `python -m instantmimic.train --config-name leaper/beast` 从发布权重继续训练，转向配置为 `leaper/beast_turn`。
+
+[平地实测记录](data/leaper/policies/mechanical/)中，两个起步相位的平均走跑速度为 1.57 和 3.54 m/s。相对 V3，行走接触点速度从 0.23 降至 0.17 m/s，机身高度标准差从 3.9 增至 5.0 cm，跑动接触点速度从 0.30 增至 0.35 m/s。单相位原地、走、跑、倒退连续转向均未翻倒。复杂地形未验收，默认仍为 Contact 与 Steering。
+
 ## 默认走跑模型
 
 双击 [play.cmd](play.cmd) 后按回车 从平地开始。W 和 Shift+W 分别使用 1.5 和 3.5 m/s。混合地形跑速目标为 3.0 m/s。直行使用 Contact 第 80 轮权重，按 A/D 后渐进混入 Steering 第 240 轮权重。松开后平滑退出转向，再保持当前朝向。[转向实测](LEAPER_STEERING.md)和[上一版走跑对照](LEAPER_CONTACT.md)。
@@ -63,7 +71,7 @@ uv sync --locked --python 3.12
 ./play.cmd terrain --seed 317 --difficulty 1.0
 ```
 
-双击 `play.cmd` 会自动按锁文件同步依赖。按 1 或回车自由走跑，2 进入混合地形，3 观看断腿演示，0 退出。也可用 `play.cmd wasd` 直接试玩。首次启动会预加载场景，测试机器约需 13 秒。
+双击 `play.cmd` 会自动按锁文件同步依赖。按 1 或回车自由走跑，2 进入混合地形，3 观看断腿演示，4 体验机械兽双策略，0 退出。也可用 `play.cmd wasd` 直接试玩。首次启动会预加载场景，测试机器约需 13 秒。
 
 | 按键 | 操作 |
 | --- | --- |

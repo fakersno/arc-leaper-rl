@@ -1,0 +1,17 @@
+{
+  "created_at": "2026-12-17T22:18:03.404363",
+  "resolved_seed": 42,
+  "config_path": "logs\\ppo\\leaper\\beast_turn\\2026-12-17_22-18-02_ppo_custom_beast_turn\\run_bundle\\config\\train_config_resolved.yaml",
+  "source_mjcf_path": "data\\leaper\\terrain\\extreme_atlas.xml",
+  "bundled_mjcf_path": "logs\\ppo\\leaper\\beast_turn\\2026-12-17_22-18-02_ppo_custom_beast_turn\\run_bundle\\mjcf_tree\\data\\leaper\\terrain\\extreme_atlas.xml",
+  "bundled_model_paths": {
+    "env.sim.mjcf_path": "run_bundle\\mjcf_tree\\data\\leaper\\terrain\\extreme_atlas.xml"
+  },
+  "bundled_xml_files": [
+    "logs\\ppo\\leaper\\beast_turn\\2026-12-17_22-18-02_ppo_custom_beast_turn\\run_bundle\\mjcf_tree\\data\\leaper\\terrain\\extreme_atlas.xml"
+  ],
+  "shared_meshdirs": [
+    "data\\leaper\\meshes"
+  ],
+  "task_overrides": []
+}

@@ -1,0 +1,8 @@
+# @package _global_
+defaults:
+  - beast
+  - _self_
+task: instantmimic.envs.leaper:Leaper-MechanicalTurn-v0
+experiment:
+  directory: leaper/beast_turn
+  name: beast_turn

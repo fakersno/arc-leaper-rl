@@ -1,0 +1,24 @@
+{
+  "created_at": "2026-12-17T22:16:45.839097",
+  "resolved_seed": 42,
+  "config_path": "logs\\ppo\\leaper\\beast\\2026-12-17_22-16-44_ppo_custom_mechanical_v3\\run_bundle\\config\\train_config_resolved.yaml",
+  "source_mjcf_path": "data\\leaper\\terrain\\extreme_atlas.xml",
+  "bundled_mjcf_path": "logs\\ppo\\leaper\\beast\\2026-12-17_22-16-44_ppo_custom_mechanical_v3\\run_bundle\\mjcf_tree\\data\\leaper\\terrain\\extreme_atlas.xml",
+  "bundled_model_paths": {
+    "env.sim.mjcf_path": "run_bundle\\mjcf_tree\\data\\leaper\\terrain\\extreme_atlas.xml"
+  },
+  "bundled_xml_files": [
+    "logs\\ppo\\leaper\\beast\\2026-12-17_22-16-44_ppo_custom_mechanical_v3\\run_bundle\\mjcf_tree\\data\\leaper\\terrain\\extreme_atlas.xml"
+  ],
+  "shared_meshdirs": [
+    "data\\leaper\\meshes"
+  ],
+  "task_overrides": [
+    "trainer.initialization.checkpoint=E:/GPTProject/arc-leaper-rl/logs/ppo/leaper/mechanical_v3/2026-12-17_21-49-04_ppo_custom_mechanical_v3/checkpoints/agent_iter_800.pt",
+    "trainer.max_iterations=40",
+    "experiment.checkpoint.periodic.interval=20",
+    "experiment.directory=leaper/beast",
+    "env.bounce_weight=0.08",
+    "env.jerk_weight=0.0004"
+  ]
+}
