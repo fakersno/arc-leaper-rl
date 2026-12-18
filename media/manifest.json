@@ -39,6 +39,31 @@
       "path": "media/leaper-p0.csv",
       "bytes": 641717,
       "sha256": "973efb3a74f419251704edf8e26a51b56d6af9cb56e186c9ff63e1cb8e8b2df9"
+    },
+    {
+      "path": "media/leaper-pursuit.mp4",
+      "bytes": 9958063,
+      "sha256": "8730a35f0c216e26eb99ff9a45a41d5095509131d8cad5e6c841da0fe22eeaf0"
+    },
+    {
+      "path": "media/pursuit-blocks.mp4",
+      "bytes": 14564845,
+      "sha256": "174a40ed8f0f40a62a3e7172f0514eba21a8553c2bdc18f9cdddcad49e284f1c"
+    },
+    {
+      "path": "media/pursuit-rubble.mp4",
+      "bytes": 16742631,
+      "sha256": "d85f629653b022f40464d06b7c3824ecfb6be132d5968f8090004292c452b616"
+    },
+    {
+      "path": "media/images/pursuit-blocks.jpg",
+      "bytes": 180473,
+      "sha256": "c9cbfdd5806383190d704eb2a4422c3cb6c15f98c8c993a14c94d832b4469545"
+    },
+    {
+      "path": "media/images/pursuit-rubble.jpg",
+      "bytes": 209547,
+      "sha256": "eed602f6b73613592e58030852933086c8d0d058d3e8ee2b477a6307015ca28e"
     }
   ]
 }

@@ -10,12 +10,14 @@ import instantmimic.envs.leaper  # noqa: F401
 
 
 @pytest.mark.cuda
-def test_arc_mechanical_env_contract():
+@pytest.mark.parametrize("profile", ["arc_beast", "pursuit"])
+def test_arc_mechanical_env_contract(profile):
     config_dir = str(Path("config").resolve())
     with initialize_config_dir(version_base=None, config_dir=config_dir):
-        cfg = compose(config_name="leaper/arc_beast")
+        cfg = compose(config_name=f"leaper/{profile}")
     with open_dict(cfg):
         cfg.env.scene.num_envs = 2
+        cfg.env.pounce_prob = 0.0
     env = gym.make(cfg.task, cfg=cfg.env, render_mode=None)
     try:
         obs, _ = env.reset()

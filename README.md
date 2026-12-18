@@ -6,7 +6,33 @@
 
 维护者：[fakersno](https://github.com/fakersno) · [快速运行](#快速运行) · [技术文档](LEAPER_STEERING.md) · [大跳实测数据](media/leaper-p0.csv)
 
-## 最新演示 · 四足蹬地大跳
+## 最新演示 · 追击模式
+
+模式 7 的两段实测均为原速回放。点击画面观看视频。
+
+| 地形 5 · 碎石地走跑跳 | 地形 6 · 方块地步行 |
+| --- | --- |
+| [![碎石地扑击](media/images/pursuit-rubble.jpg)](media/pursuit-rubble.mp4) | [![方块地步行](media/images/pursuit-blocks.jpg)](media/pursuit-blocks.mp4) |
+| `play.cmd pursuit --kind rubble` | `play.cmd pursuit --kind blocks` |
+
+[观看原速对比视频（左侧 ARC Beast，右侧 Pursuit）](media/leaper-pursuit.mp4)
+
+运行 `play.cmd pursuit`，或双击 [play.cmd](play.cmd) 选择 **7**。按 W 快走，Shift + W 冲刺，A / D 原地旋转或跑动急转，空格扑击。
+
+在同一平地场景下，从四个步态相位分别启动，测得以下平均值。
+
+| 动作 | ARC Beast | Pursuit |
+| --- | ---: | ---: |
+| 快走 | 1.43 m/s | 2.14 m/s |
+| 冲刺 | 3.43 m/s | 5.45 m/s |
+| 冲刺左转 | 15.8°/s | 26.2°/s |
+| 原地左转 | 32.4°/s | 57.6°/s |
+
+追击模式冲刺 32 个控制帧后起跳，四次离地至触地的前向位移为 31.4～32.4 m，机身相对离地点升高 7.5～8.5 m。
+
+地面运动从 ARC Beast 转向权重继续训练 240 轮。扑击由关节控制器结合足底载荷触发蹬地。训练命令为 `python -m instantmimic.train --config-name leaper/pursuit seed=42`。
+
+## 四足蹬地大跳
 
 [![Leaper 静止起跳、空中舒展与落地缓冲的原速回放](media/images/leaper-p0.gif)](media/leaper-p0.mp4)
 

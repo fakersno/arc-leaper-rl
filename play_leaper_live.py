@@ -113,7 +113,8 @@ class MotionPolicy:
 class Steering:
     """Fixed 30 Hz controller. Coast to the new heading before engaging heading hold."""
 
-    def __init__(self):
+    def __init__(self, pursuit=False):
+        self.pursuit = pursuit
         self.rate = 0.0
         self.heading = None
         self.coast = 0
@@ -121,6 +122,8 @@ class Steering:
 
     def step(self, forward, direction, yaw):
         limit = 0.64 if not forward else 0.4 if abs(forward) >= 3 else 0.46
+        if self.pursuit:
+            limit = 1.20 if not forward else 0.72 if abs(forward) >= 3 else 0.90
         if direction:
             self.coast = 12
             self.heading = None
@@ -136,8 +139,9 @@ class Steering:
             target = max(-0.32, min(0.32, 1.5 * error))
         # Keep the turning policy engaged through a quick left/right reversal.
         self.mix = min(1.0, self.mix + 0.1) if direction else max(0.0, self.mix - 0.075)
-        delta = 0.28 * (target - self.rate)
-        self.rate += max(-0.052, min(0.052, delta))
+        delta = (0.52 if self.pursuit else 0.28) * (target - self.rate)
+        step = 0.14 if self.pursuit else 0.052
+        self.rate += max(-step, min(step, delta))
         if abs(self.rate - target) < 0.006:
             self.rate = target
         return self.rate
@@ -192,7 +196,8 @@ def main():
     if a.yaw_gain is None:
         a.yaw_gain = artifact.execution_config.env.get("gait_yaw_gain", 6.0)
     contact = artifact.execution_config.env.get("contact_cost", False)
-    walk, run = 1.5, 3.5
+    pursuit = artifact.execution_config.env.get("pursuit", False)
+    walk, run = (2.2, 5.4) if pursuit else (1.5, 3.5)
     window = f"Leaper | W/S {walk:g}m/s | Shift+W up to {run:g}m/s | 1-9 terrain | R reset | Esc exit"
     cv2.namedWindow(window, cv2.WINDOW_AUTOSIZE)
     orbit = OrbitCamera()
@@ -296,8 +301,8 @@ def main():
         tripod_steps = tripod_falls = 0
         demo = a.tripod_demo
         old_keys = set()
-        steering = Steering()
-        leap = LeapSkill()
+        steering = Steering(pursuit)
+        leap = LeapSkill(pursuit=pursuit)
         camera_yaw = None
         start = time.perf_counter()
         physics_deadline = start
@@ -370,7 +375,7 @@ def main():
                         q = scene["raw"].qpos[0].cpu().numpy().copy()
                         scene["q"] = q
                         scene["prev"] = q.copy()
-                        steering = Steering()
+                        steering = Steering(pursuit)
                         leap.reset()
                         wp.to_torch(scene["raw"].mjw_data.qfrc_applied).zero_()
                         camera_yaw = None
@@ -413,7 +418,9 @@ def main():
                         )
                         forward = (
                             run_speed(scene["kind"], run, contact) if shift else walk
-                        ) * int("W" in keys) - walk * int("S" in keys)
+                        ) * int("W" in keys) - (1.8 if pursuit else walk) * int("S" in keys)
+                        if pursuit and forward > 4 and ("A" in keys) != ("D" in keys):
+                            forward = 4.35
                         if damaged is not None:
                             forward = float(
                                 np.clip(forward, -0.9, RUN if shift else WALK)
@@ -485,7 +492,7 @@ def main():
                                 scene["motors"].restore()
                                 camera_z = None
                                 scene["prev"] = scene["q"].copy()
-                                steering = Steering()
+                                steering = Steering(pursuit)
                                 leap.reset()
                                 qfrc.zero_()
                                 camera_yaw = None

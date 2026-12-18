@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main():
     weights = {
+        "data/leaper/policies/pursuit/checkpoints/agent_iter_240.pt": "511d202da02b38bab153b89a135436b4c8d098a9715eea4595e9209fb25ce741",
         "data/leaper/policies/arc_beast/checkpoints/agent_iter_150.pt": "330ffeba6a7f5538ddae441ed4a48f491d7b5e10847775af138d8fa9767f94ba",
         "data/leaper/policies/arc_beast_turn/checkpoints/agent_iter_120.pt": "217f4297468056b337b2f832bedec54be7d1c674f30f7aca3e3b448c92ca99ee",
         "data/leaper/policies/mechanical_turn/checkpoints/agent_iter_40.pt": "b61fa64e3a9ae90cd29b428e4472539538851a71230320d178304a2035efb70a",

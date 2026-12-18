@@ -1,0 +1,32 @@
+# @package _global_
+defaults:
+  - arc_beast_turn
+  - _self_
+env:
+  pursuit: true
+  pounce_prob: 0.08
+  gait_yaw_gain: 2.0
+  gait_duty_base: 0.70
+  gait_lift_base: 0.24
+  gait_lift_extra: 0.14
+  servo_lag: 0.018
+  servo_max_acc: 850.0
+  bounce_ang_weight: 0.075
+  action_acc_weight: 0.008
+  jerk_weight: 0.00015
+agent:
+  learning_rate:
+    initial: 0.00006
+    bounds: [0.000015, 0.00009]
+trainer:
+  max_iterations: 240
+  initialization:
+    type: policy_init
+    checkpoint: data/leaper/policies/arc_beast_turn/checkpoints/agent_iter_120.pt
+experiment:
+  directory: leaper/pursuit
+  name: pursuit
+  write_interval: 10
+  checkpoint:
+    periodic:
+      interval: 60

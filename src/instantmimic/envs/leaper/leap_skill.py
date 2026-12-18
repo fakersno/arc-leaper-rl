@@ -50,6 +50,8 @@ class LeapSkill:
     def command_gain(self):
         """Fade the requested gait back in during the last part of recovery."""
         if self.phase == LeapPhase.LANDING:
+            if self.pursuit:
+                return _ease((self.step_count - 5) / 7)
             return _ease((self.step_count - 9) / 7)
         return 0.0 if self.active else 1.0
 
@@ -73,10 +75,20 @@ class LeapSkill:
                 angular[1] * (1 if front else -1) - side * angular[0], -2, 2
             )
             sweep = (
-                (-0.25 * rise + 0.12 * fall) if front else (0.18 * rise - 0.26 * crest)
+                (-0.20 * rise + 0.15 * crest - 0.23 * fall)
+                if front else (0.18 * rise - 0.19 * crest)
             )
-            lift = -0.25 * rise + 0.17 * fall if front else -0.30 * crest - 0.16 * fall
-            bend = -0.21 * rise + 0.18 * crest if front else 0.38 * crest - 0.24 * fall
+            # Let the thigh lead. Fold the shank after it clears the body, then
+            # open the front knees into the dive while the rear pair still tuck.
+            lead = side * (1 if front else -1)
+            tuck = _ease((10.5 - vz + lead * 0.8) / 4.5)
+            strike = _ease(((2.8 if front else -2.0) - vz + lead * 0.9) / 4.2)
+            if front:
+                lift = -0.21 * rise - 0.075 * crest + 0.22 * strike
+                bend = -0.13 + 0.64 * tuck - 0.97 * strike
+            else:
+                lift = -0.29 * crest - 0.12 * fall
+                bend = -0.31 + 0.85 * tuck - 0.94 * strike
             bias[3 * leg : 3 * leg + 3] = (
                 (1 - reach) * (side * sweep - 0.09 * np.clip(angular[2], -2, 2))
                 - side * reach * (0.52 if front else 0.15),
@@ -87,7 +99,8 @@ class LeapSkill:
             )
         return self.AIR_BLEND
 
-    def __init__(self):
+    def __init__(self, *, pursuit=False):
+        self.pursuit = pursuit
         self.reset()
 
     @property
@@ -112,6 +125,7 @@ class LeapSkill:
         self.phase = LeapPhase.READY
         self.step_count = 0
         self.prev_vz = 0.0
+        self.wait_steps = 0
 
     def trigger(self) -> bool:
         if self.phase != LeapPhase.READY:
@@ -154,6 +168,18 @@ class LeapSkill:
         self.step_count += 1
         vz = float(qvel[2])
 
+        if self.phase == LeapPhase.LAUNCH and self.pursuit and self.step_count == 1:
+            # At sprint speed a fixed wind-up can expire mid-stride. Wait for
+            # the suspension to load before spending the two extension ticks.
+            loaded = foot_loads is None or np.count_nonzero(foot_loads > 80) >= 3
+            low = ground_z is None or qpos[2] - ground_z < 0.74
+            if self.wait_steps < 8 and not (loaded and low and vz > -1.9):
+                self.wait_steps += 1
+                self.step_count = 0
+                self.heading = yaw
+                self.motor_target = np.tile([0.0, -0.175, 0.04], 4)
+                return wrench, bias, blend
+
         if self.phase == LeapPhase.CROUCH:
             if self.step_count == 1:
                 self.initial = qpos[7:].copy()
@@ -194,7 +220,10 @@ class LeapSkill:
         elif self.phase == LeapPhase.AIRBORNE:
             # MuJoCo free-joint angular velocity and torque are body-local.
             # Rotate desired up by the inverse quaternion before taking Z x up.
-            des_up = np.array([-0.04 * fx_dir, -0.04 * fy_dir, 1.0], dtype=np.float32)
+            # Pitch into the strike, then level out before the feet take load.
+            dive = _ease(-vz / 4.0) * (1.0 - _ease((-vz - 5.0) / 4.0))
+            lean = -0.04 + (0.40 if self.pursuit else 0.28) * dive
+            des_up = np.array([lean * fx_dir, lean * fy_dir, 1.0], dtype=np.float32)
             des_up /= np.linalg.norm(des_up)
             axis = qpos[4:7]
             t = 2.0 * np.cross(axis, des_up)
@@ -374,6 +403,9 @@ class FlightServos:
         self.active = True
         target = skill.motor_target if indices is None else skill.motor_target[indices]
         kp, kd = (44800, 830) if skill.pushing else (9000, 200)
+        if skill.pushing and skill.pursuit:
+            # Seat the pads first, then deliver the main stroke against the ground.
+            kp = 11200 if skill.step_count == 1 else 56000
         self.gain.zero_()
         self.bias[..., 0].copy_(self.gain.new_tensor(target * kp))
         self.bias[..., 1].fill_(-kp)

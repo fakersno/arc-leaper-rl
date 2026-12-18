@@ -18,6 +18,21 @@ from instantmimic.play.config import load_artifact_playback_runtime
 from instantmimic.play.setup import build_playback_agent_runtime
 
 
+def test_pursuit_waits_for_loaded_feet_before_extension():
+    skill = LeapSkill(pursuit=True)
+    skill.trigger()
+    q = np.zeros(19)
+    q[2:4] = [0.7, 1.0]
+    v = np.zeros(18)
+    for _ in range(skill.CROUCH_STEPS + 2):
+        skill.step(q, v, 0, foot_loads=np.array([500, 500, 0, 0]))
+        assert not skill.pushing
+    for _ in range(2):
+        wrench, *_ = skill.step(q, v, 0, foot_loads=np.array([500, 500, 500, 0]))
+        assert skill.pushing
+        assert not wrench.any()
+
+
 def test_leap_skill_state_machine():
     skill = LeapSkill()
     assert skill.phase == LeapPhase.READY
@@ -64,6 +79,18 @@ def test_flight_responds_to_state_not_clock():
     _, reach, _ = skill.step(q, v)
     assert skill.compliance == 0
     assert np.all(reach[2::3] < -0.2)
+
+
+def test_front_knees_open_before_rear_knees():
+    skill = LeapSkill()
+    skill.phase = LeapPhase.AIRBORNE
+    q, v = np.zeros(19), np.zeros(18)
+    q[2:4] = [10, 1]
+    v[2] = -2.0
+    _, bias, _ = skill.step(q, v)
+    knees = bias[2::3]
+    assert max(knees[:2]) < 0 < min(knees[2:])
+    assert knees[0] < knees[1]
 
 
 def test_leg_push_and_independent_impact_absorption():
@@ -239,7 +266,7 @@ def test_leap_skill_physics_pounce():
         torch.testing.assert_close(motors.force_range, motors.rest_range)
         assert len(feet) > 30
         assert np.all(np.ptp(feet, axis=0)[:, 2] > 1.0)
-        assert np.all(np.ptp(airborne_joints, axis=0)[2::3] > 0.4)
+        assert np.all(np.ptp(airborne_joints, axis=0)[2::3] > np.deg2rad(60))
         assert skill.phase in (LeapPhase.COOLDOWN, LeapPhase.READY)
         assert dist_x > 18.0, f"Expected long forward pounce > 18m, got {dist_x:.2f}m"
         assert max_z > 5.0, f"Expected peak height > 5.0m, got {max_z:.2f}m"

@@ -3,10 +3,55 @@
 import torch
 import warp as wp
 
-from .mechanical import MechanicalLeaperEnv, servo_observation
+from .mechanical import MechanicalLeaperEnv
 from .moderate import commands as moderate_commands
 from .moderate import steer_commands
 from .terrain_kernels import heading, quat, sample
+
+
+@wp.kernel(enable_backward=False)
+def pursuit_commands(
+    cmd: wp.array2d(dtype=float), manual: wp.array2d(dtype=float),
+    smooth: wp.array2d(dtype=float), steps: wp.array(dtype=wp.int64),
+    counter: wp.array(dtype=int), state: wp.array2d(dtype=float), seed: int,
+):
+    """Mix short pursuit bursts, hard stops, pivots and running cuts."""
+    e = wp.tid()
+    if manual[e, 0] > 0.5:
+        for j in range(3):
+            cmd[e, j] = manual[e, j + 1]
+    elif steps[e] % wp.int64(36 + (e % 5) * 12) == wp.int64(0):
+        rng = wp.rand_init(seed + 911 * e, counter[0])
+        mode = wp.randf(rng)
+        speed = wp.where(mode < 0.52, wp.randf(rng, 4.2, 5.8), 2.2)
+        if mode > 0.75:
+            speed = wp.where(mode > 0.94, -1.8, 0.0)
+        limit = wp.where(speed > 3.0, 0.76, wp.where(speed == 0.0, 1.22, 0.94))
+        turn = limit * wp.randf(rng, 0.55, 1.0) * wp.where(wp.randf(rng) < 0.5, -1.0, 1.0)
+        cmd[e, 0] = speed
+        cmd[e, 1] = 0.0
+        cmd[e, 2] = wp.where(wp.randf(rng) < 0.43, 0.0, turn)
+    for j in range(3):
+        rate = wp.where(j == 2, 0.14, 0.32)
+        smooth[e, j] += wp.clamp(cmd[e, j] - smooth[e, j], -rate, rate)
+
+
+@wp.kernel(enable_backward=False)
+def pursuit_reward(
+    q: wp.array2d(dtype=float), v: wp.array2d(dtype=float),
+    cmd: wp.array2d(dtype=float), rewards: wp.array(dtype=float),
+):
+    e = wp.tid()
+    if rewards[e] <= -9.0:
+        return
+    f = heading(q, e)
+    forward = f[0] * v[e, 0] + f[1] * v[e, 1]
+    lateral = f[0] * v[e, 1] - f[1] * v[e, 0]
+    # Reward response to the raw request even while the gait reference ramps.
+    dv = forward - cmd[e, 0]
+    dw = v[e, 5] - cmd[e, 2]
+    rewards[e] += 2.8 * wp.exp(-0.65 * dv * dv) + 2.1 * wp.exp(-2.4 * dw * dw)
+    rewards[e] -= 0.23 * wp.min(lateral * lateral, 4.0)
 
 
 @wp.kernel(enable_backward=False)
@@ -250,6 +295,9 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
     def __init__(self, cfg, *args, **kwargs):
         super().__init__(cfg, *args, **kwargs)
         self.air_time_weight = float(cfg.get("air_time_weight", 1.2))
+        self.pursuit = bool(cfg.get("pursuit", False))
+        if self.pursuit:
+            self.terrain_command_kernel = pursuit_commands
         self.action_acc_weight = float(cfg.get("action_acc_weight", 0.012))
         self.bounce_lin_weight = float(cfg.get("bounce_lin_weight", 0.14))
         self.bounce_ang_weight = float(cfg.get("bounce_ang_weight", 0.12))
@@ -321,6 +369,10 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
             ],
         )
         self.previous_qvel.copy_(self.qvel)
+        if self.pursuit:
+            wp.launch(pursuit_reward, self.num_envs, inputs=[
+                self.mjw_data.qpos, self.mjw_data.qvel, self._cmd, wp.from_torch(reward)
+            ])
         if self.pounce_prob > 0.0:
             wp.launch(
                 arc_pounce_dones_and_reward,
