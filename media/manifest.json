@@ -1,69 +1,19 @@
 {
   "assets": [
     {
-      "path": "media/images/leaper-back.png",
-      "bytes": 318570,
-      "sha256": "5476809e8b5a458f74ae46d2ad0c3a0d2e86b5c8e0298aee5058ecfa0e0fcb20"
-    },
-    {
-      "path": "media/images/leaper-model.png",
-      "bytes": 239205,
-      "sha256": "9e2751c5aee9a5c59edbd19b874fe1b7699979a209edd4a5ab8050caa6a936d3"
-    },
-    {
-      "path": "media/images/terrain-catalog.png",
-      "bytes": 1073233,
-      "sha256": "0f75c0067afc4eb17ebf2890427d0ee622e21828a84c45da2096eaacbb6613fc"
-    },
-    {
-      "path": "media/images/tripod-latest.jpg",
-      "bytes": 101028,
-      "sha256": "93fa4e964474545f13ab988732c319d7b0aed7e5bc3dfcd9fc28cbc312f3f7db"
-    },
-    {
-      "path": "media/videos/tripod-latest.mp4",
-      "bytes": 1751607,
-      "sha256": "f80906a5cf5837bb8d718548d3df29e9b2074b514432a777c10206c4cb15ea48"
-    },
-    {
-      "path": "media/images/leaper-p0.gif",
-      "bytes": 2458387,
-      "sha256": "b5402d08b754bd44cd07c5efd140443d1d5442637567b7039cae0c1df0e225e4"
-    },
-    {
-      "path": "media/leaper-p0.mp4",
-      "bytes": 10955250,
-      "sha256": "b17c2675971077e66e802165a83e0091e1cc89c28d74c6fc69b1ab831743795c"
-    },
-    {
       "path": "media/leaper-p0.csv",
       "bytes": 641717,
       "sha256": "973efb3a74f419251704edf8e26a51b56d6af9cb56e186c9ff63e1cb8e8b2df9"
     },
     {
-      "path": "media/leaper-pursuit.mp4",
-      "bytes": 9958063,
-      "sha256": "8730a35f0c216e26eb99ff9a45a41d5095509131d8cad5e6c841da0fe22eeaf0"
+      "path": "media/images/pursuit-blocks.gif",
+      "bytes": 16623555,
+      "sha256": "6298c293cbef1c7c5515107d926615c5ea050112b74b929e749448658eac2985"
     },
     {
-      "path": "media/pursuit-blocks.mp4",
-      "bytes": 14564845,
-      "sha256": "174a40ed8f0f40a62a3e7172f0514eba21a8553c2bdc18f9cdddcad49e284f1c"
-    },
-    {
-      "path": "media/pursuit-rubble.mp4",
-      "bytes": 16742631,
-      "sha256": "d85f629653b022f40464d06b7c3824ecfb6be132d5968f8090004292c452b616"
-    },
-    {
-      "path": "media/images/pursuit-blocks.jpg",
-      "bytes": 180473,
-      "sha256": "c9cbfdd5806383190d704eb2a4422c3cb6c15f98c8c993a14c94d832b4469545"
-    },
-    {
-      "path": "media/images/pursuit-rubble.jpg",
-      "bytes": 209547,
-      "sha256": "eed602f6b73613592e58030852933086c8d0d058d3e8ee2b477a6307015ca28e"
+      "path": "media/images/pursuit-rubble.gif",
+      "bytes": 21118935,
+      "sha256": "e59fb314b9732fbced6cf3454781fafb6327882181b5ca105236f79af6178b31"
     }
   ]
 }

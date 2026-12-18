@@ -6,74 +6,11 @@
 
 维护者：[fakersno](https://github.com/fakersno) · [快速运行](#快速运行) · [技术文档](LEAPER_STEERING.md) · [大跳实测数据](media/leaper-p0.csv)
 
-## 最新演示 · 追击模式
+![模式 7 · 地形 5 碎石地走跑跳](media/images/pursuit-rubble.gif)
 
-模式 7 的两段实测均为原速回放。点击画面观看视频。
-
-| 地形 5 · 碎石地走跑跳 | 地形 6 · 方块地步行 |
-| --- | --- |
-| [![碎石地扑击](media/images/pursuit-rubble.jpg)](media/pursuit-rubble.mp4) | [![方块地步行](media/images/pursuit-blocks.jpg)](media/pursuit-blocks.mp4) |
-| `play.cmd pursuit --kind rubble` | `play.cmd pursuit --kind blocks` |
-
-[观看原速对比视频（左侧 ARC Beast，右侧 Pursuit）](media/leaper-pursuit.mp4)
-
-运行 `play.cmd pursuit`，或双击 [play.cmd](play.cmd) 选择 **7**。按 W 快走，Shift + W 冲刺，A / D 原地旋转或跑动急转，空格扑击。
-
-在同一平地场景下，从四个步态相位分别启动，测得以下平均值。
-
-| 动作 | ARC Beast | Pursuit |
-| --- | ---: | ---: |
-| 快走 | 1.43 m/s | 2.14 m/s |
-| 冲刺 | 3.43 m/s | 5.45 m/s |
-| 冲刺左转 | 15.8°/s | 26.2°/s |
-| 原地左转 | 32.4°/s | 57.6°/s |
-
-追击模式冲刺 32 个控制帧后起跳，四次离地至触地的前向位移为 31.4～32.4 m，机身相对离地点升高 7.5～8.5 m。
-
-地面运动从 ARC Beast 转向权重继续训练 240 轮。扑击由关节控制器结合足底载荷触发蹬地。训练命令为 `python -m instantmimic.train --config-name leaper/pursuit seed=42`。
-
-## 四足蹬地大跳
-
-[![Leaper 静止起跳、空中舒展与落地缓冲的原速回放](media/images/leaper-p0.gif)](media/leaper-p0.mp4)
-
-[观看完整视频，含慢放与三组起跳测试](media/leaper-p0.mp4) · [下载 MP4](https://raw.githubusercontent.com/fakersno/arc-leaper-rl/main/media/leaper-p0.mp4) · [120 Hz 采样数据](media/leaper-p0.csv)
-
-运行 `play.cmd arc_beast`，或双击 [play.cmd](play.cmd) 选择 **5**，按 **空格** 起跳。按 **Tab** 切换角度，按 **R** 重置。
-
-起跳时，四腿先屈曲蓄力，再短时将关节扭矩上限提高到常态的 7 倍，靠蹬地获得冲量。腾空后降低电机刚度，腿部随惯性、关节角度和机身转动舒展。落地时分别读取四足受力，配合机身阻尼恢复平衡。
-
-| 平地起跳指令 | 空中前移 | 相对离地点上升 | 触地 0.53 秒后水平速度 |
-| --- | ---: | ---: | ---: |
-| 静止 | 29.67 m | 9.34 m | 0.06 m/s |
-| 步行（1.5 m/s） | 26.01 m | 7.79 m | 0.44 m/s |
-| 跑动（3.5 m/s） | 21.63 m | 7.26 m | 0.92 m/s |
-
-数据来自 ARC Beast 平地仿真，每种指令各一次。前移距离从离地算到首次触地，不含落地滑行。步行和跑动指令在缓冲末段逐渐恢复。不同步态相位与地形会影响结果。
-
-## 三足混合地形演示
-
-完整机体使用 Contact 与 Steering 策略，行走目标 1.5 m/s，跑动 3.5 m/s，混合地形跑动 3.0 m/s。任意单腿损伤后，专用三足策略结合地形适配和限幅辅助力矩继续运动。
-
-[![最新三足混合地形演示](media/images/tripod-latest.jpg)](media/videos/tripod-latest.mp4)
-
-[观看三足演示](media/videos/tripod-latest.mp4) · [启动菜单](play.cmd)
-
-视频来自当前物理试玩程序，展示起步、右后腿损伤、三足前进与转向。
-
-| 测试 | 最新结果 |
-| --- | --- |
-| 三足行走 / 跑动实测 | 1.03 / 2.06 m/s |
-| 九类地形、三个种子、四种断腿位置 | 540 次测试，515 次达到速度和转向误差目标，零翻倒 |
-| 连续走跑和转向 | 108 组，零翻倒，2 组停车滑动偏大 |
-| 自动化回归 | 38 项通过 |
-
-凸脊和方块仍有降速与脚滑。部分固定地形在不同种子下重复，测试不能推断为任意地形稳定通过。
-
-[断腿训练与逐项数据](LEAPER_TRIPOD_RL.md) · [转向训练](LEAPER_STEERING.md) · [走跑训练](LEAPER_CONTACT.md)
+![模式 7 · 地形 6 方块地步行](media/images/pursuit-blocks.gif)
 
 ## 项目内容
-
-![程序化重建的 Leaper 模型](media/images/leaper-model.png)
 
 - **角色建模**：程序化重建四条 yaw / pitch / knee 腿链，共 12 个受控关节；视觉网格与简化碰撞分离，并验证站立和动力学一致性。
 - **混合运动控制**：足端参考与地形适配 IK 提供基础动作，PPO 学习关节目标残差，PD 执行器与接触求解产生机身运动。
@@ -97,8 +34,6 @@
 
 ## 地形
 
-![九类复杂地形的几何预览](media/images/terrain-catalog.png)
-
 九类地形包括平地、坡道、台阶、侧坡、碎石形起伏、障碍块、沟脊、凹坑和混合地形。地图为 256×128 m，碰撞与感知使用 0.25 m 网格，支持固定种子重建及难度配置。
 
 最高档生成参数包括 30° 纵坡、25° 局部侧坡、40 cm 台阶和 60 cm 障碍 / 凹坑。它们是生成范围，不代表已经通过对应运动能力验收。高度场为固定单层表面，不表示洞穴或重叠道路；块体不会独立滚动。远景使用 1 m 显示网格，物理和策略观测仍保持 0.25 m 分辨率。
@@ -115,7 +50,7 @@ uv sync --locked --python 3.12
 ./play.cmd arc_beast
 ```
 
-双击 `play.cmd` 会自动按锁文件同步依赖。按 1 或回车自由走跑，2 进入混合地形，3 观看断腿演示，4 体验旧版机械兽，5 进入 ARC 机械兽，6 选择其他模型，0 退出。也可用 `play.cmd terrain --seed 317 --difficulty 1.0` 直接进入混合地形。
+双击 `play.cmd` 会自动按锁文件同步依赖。按 1 或回车自由走跑，2 进入混合地形，3 观看断腿演示，4 体验旧版机械兽，5 进入 ARC 机械兽，6 选择其他模型，7 进入追击模式，0 退出。也可用 `play.cmd terrain --seed 317 --difficulty 1.0` 直接进入混合地形。
 
 | 按键 | 操作 |
 | --- | --- |
