@@ -4,17 +4,33 @@
 
 我在这个项目中探索如何将程序化角色建模、地形感知运动控制和强化学习结合，让四足机械角色在物理仿真中前进、冲刺、转向和停止。项目基于 **InstantMimic、MuJoCo Warp 与 PyTorch** 二次开发。
 
-维护者：[fakersno](https://github.com/fakersno) · [技术文档](LEAPER_STEERING.md) · [运行说明](LEAPER_TRIPOD_RL.md) · [最新验收数据](data/leaper/policies/tripod/)
+维护者：[fakersno](https://github.com/fakersno) · [快速运行](#快速运行) · [技术文档](LEAPER_STEERING.md) · [大跳实测数据](media/leaper-p0.csv)
 
-![程序化重建的 Leaper 模型](media/images/leaper-model.png)
+## 最新演示 · 四足蹬地大跳
 
-## 最新训练效果与演示
+[![Leaper 静止起跳、空中舒展与落地缓冲的原速回放](media/images/leaper-p0.gif)](media/leaper-p0.mp4)
+
+[观看完整视频，含慢放与三组起跳测试](media/leaper-p0.mp4) · [下载 MP4](https://raw.githubusercontent.com/fakersno/arc-leaper-rl/main/media/leaper-p0.mp4) · [120 Hz 采样数据](media/leaper-p0.csv)
+
+运行 `play.cmd arc_beast`，或双击 [play.cmd](play.cmd) 选择 **5**，按 **空格** 起跳。按 **Tab** 切换角度，按 **R** 重置。
+
+起跳时，四腿先屈曲蓄力，再短时将关节扭矩上限提高到常态的 7 倍，靠蹬地获得冲量。腾空后降低电机刚度，腿部随惯性、关节角度和机身转动舒展。落地时分别读取四足受力，配合机身阻尼恢复平衡。
+
+| 平地起跳指令 | 空中前移 | 相对离地点上升 | 触地 0.53 秒后水平速度 |
+| --- | ---: | ---: | ---: |
+| 静止 | 29.67 m | 9.34 m | 0.06 m/s |
+| 步行（1.5 m/s） | 26.01 m | 7.79 m | 0.44 m/s |
+| 跑动（3.5 m/s） | 21.63 m | 7.26 m | 0.92 m/s |
+
+数据来自 ARC Beast 平地仿真，每种指令各一次。前移距离从离地算到首次触地，不含落地滑行。步行和跑动指令在缓冲末段逐渐恢复。不同步态相位与地形会影响结果。
+
+## 三足混合地形演示
 
 完整机体使用 Contact 与 Steering 策略，行走目标 1.5 m/s，跑动 3.5 m/s，混合地形跑动 3.0 m/s。任意单腿损伤后，专用三足策略结合地形适配和限幅辅助力矩继续运动。
 
 [![最新三足混合地形演示](media/images/tripod-latest.jpg)](media/videos/tripod-latest.mp4)
 
-[观看最新演示](media/videos/tripod-latest.mp4) · [启动菜单](play.cmd)
+[观看三足演示](media/videos/tripod-latest.mp4) · [启动菜单](play.cmd)
 
 视频来自当前物理试玩程序，展示起步、右后腿损伤、三足前进与转向。
 
@@ -30,6 +46,8 @@
 [断腿训练与逐项数据](LEAPER_TRIPOD_RL.md) · [转向训练](LEAPER_STEERING.md) · [走跑训练](LEAPER_CONTACT.md)
 
 ## 项目内容
+
+![程序化重建的 Leaper 模型](media/images/leaper-model.png)
 
 - **角色建模**：程序化重建四条 yaw / pitch / knee 腿链，共 12 个受控关节；视觉网格与简化碰撞分离，并验证站立和动力学一致性。
 - **混合运动控制**：足端参考与地形适配 IK 提供基础动作，PPO 学习关节目标残差，PD 执行器与接触求解产生机身运动。
@@ -68,16 +86,17 @@ git clone https://github.com/fakersno/arc-leaper-rl.git
 cd arc-leaper-rl
 uv python install 3.12
 uv sync --locked --python 3.12
-./play.cmd terrain --seed 317 --difficulty 1.0
+./play.cmd arc_beast
 ```
 
-双击 `play.cmd` 会自动按锁文件同步依赖。按 1 或回车自由走跑，2 进入混合地形，3 观看断腿演示，4 体验机械兽双策略，0 退出。也可用 `play.cmd wasd` 直接试玩。首次启动会预加载场景，测试机器约需 13 秒。
+双击 `play.cmd` 会自动按锁文件同步依赖。按 1 或回车自由走跑，2 进入混合地形，3 观看断腿演示，4 体验旧版机械兽，5 进入 ARC 机械兽，6 选择其他模型，0 退出。也可用 `play.cmd terrain --seed 317 --difficulty 1.0` 直接进入混合地形。
 
 | 按键 | 操作 |
 | --- | --- |
 | W / S | 前进 / 倒退，目标 1.5 m/s |
 | Shift + W | 向前小跑，混合地形目标 3.0 m/s，其他地形 3.5 m/s |
 | A / D | 转向 |
+| 空格 | 向前大跳，冷却结束后可再次起跳 |
 | Z / X / C / V | 移除左前、右前、左后或右后腿，R 重置恢复 |
 | 1～9 | 切换地形并回到对应起点 |
 | 鼠标左键拖动 / 滚轮 | 环绕机体旋转 / 缩放 |

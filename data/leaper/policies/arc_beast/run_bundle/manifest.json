@@ -1,0 +1,20 @@
+{
+  "created_at": "2026-12-17T23:22:18.794504",
+  "resolved_seed": 42,
+  "config_path": "data/leaper/policies/arc_beast/run_bundle/config/train_config_resolved.yaml",
+  "source_mjcf_path": "data/leaper/terrain/extreme_atlas.xml",
+  "bundled_mjcf_path": "data/leaper/policies/arc_beast/run_bundle/mjcf_tree/data/leaper/terrain/extreme_atlas.xml",
+  "bundled_model_paths": {
+    "env.sim.mjcf_path": "run_bundle/mjcf_tree/data/leaper/terrain/extreme_atlas.xml"
+  },
+  "bundled_xml_files": [
+    "data/leaper/policies/arc_beast/run_bundle/mjcf_tree/data/leaper/terrain/extreme_atlas.xml"
+  ],
+  "shared_meshdirs": [
+    "data/leaper/meshes"
+  ],
+  "task_overrides": [
+    "trainer.max_iterations=160",
+    "trainer.initialization.checkpoint=logs/ppo/leaper/arc_beast/2026-12-17_22-45-37_ppo_custom_arc_beast/checkpoints/agent_iter_200.pt"
+  ]
+}

@@ -17,10 +17,17 @@ import cv2
 import gymnasium as gym
 import numpy as np
 import torch
+import warp as wp
 from omegaconf import open_dict
 
 from instantmimic.bootstrap import configure_process, prepare_environment_runtime
 from instantmimic.envs.leaper.extreme_terrain import KINDS
+from instantmimic.envs.leaper.leap_skill import (
+    FlightServos,
+    FootLoads,
+    LeapPhase,
+    LeapSkill,
+)
 from instantmimic.envs.leaper.tripod import LEGS
 from instantmimic.envs.leaper.tripod_policy import RUN, WALK, LearnedTripod
 from instantmimic.play.config import load_artifact_playback_runtime
@@ -78,7 +85,7 @@ def follow_yaw(previous, yaw, dt):
 class MotionPolicy:
     """Blend compatible residual actions before stepping the same physics world."""
 
-    def __init__(self, artifact, env, cfg, checkpoint, action):
+    def __init__(self, artifact, env, cfg, checkpoint, action, straight=None):
         def load(path):
             return build_playback_agent_runtime(
                 cfg=artifact.semantic_config,
@@ -89,7 +96,7 @@ class MotionPolicy:
 
         self.corner = load(checkpoint)
         partners = {STEERING.resolve(): STRAIGHT, BEAST_TURN.resolve(): BEAST}
-        partner = partners.get(checkpoint.resolve())
+        partner = straight or partners.get(checkpoint.resolve())
         self.straight = load(partner) if partner else self.corner
         self.buffer = torch.empty_like(action)
 
@@ -136,9 +143,15 @@ class Steering:
         return self.rate
 
 
-def follow_height(previous, height, dt):
-    """Damp stride bounce without filtering physics or delaying horizontal tracking."""
-    if previous is None or abs(height - previous) > 0.6:
+def follow_height(previous, height, dt, *, phase=LeapPhase.READY, last_height=None):
+    """Damp strides, but carry the camera with the interpolated jump trajectory."""
+    if previous is None:
+        return height
+    if phase in (LeapPhase.LAUNCH, LeapPhase.AIRBORNE) and last_height is not None:
+        # Only damp the residual offset. Filtering the entire ascent/descent
+        # repeatedly hits the teleport threshold at normal jump speeds.
+        previous += height - last_height
+    if abs(height - previous) > 0.6:
         return height
     return height + (previous - height) * math.exp(-dt / 0.10)
 
@@ -146,6 +159,9 @@ def follow_height(previous, height, dt):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--checkpoint", type=Path)
+    p.add_argument(
+        "--straight", type=Path, help="Straight policy paired with the turn checkpoint"
+    )
     p.add_argument("--seconds", type=float, default=0.0)
     p.add_argument("--self-test", action="store_true")
     p.add_argument(
@@ -230,6 +246,8 @@ def main():
                     and any(name in artifact.semantic_config.task for name in ("Feedback", "Mechanical"))
                 )
                 cfg.episode_length_s = 600.0
+                cfg.pounce_prob = 0.0
+                cfg.record_leap = True
                 if "Feedback" in artifact.semantic_config.task:
                     cfg.gait_yaw_gain = a.yaw_gain
                     cfg.gait_static_idle = True
@@ -240,7 +258,7 @@ def main():
             raw.set_command()
             obs, _ = env.reset()
             if agent is None:
-                agent = MotionPolicy(artifact, env, cfg, checkpoint, action)
+                agent = MotionPolicy(artifact, env, cfg, checkpoint, action, straight=a.straight)
             with torch.inference_mode():
                 for _ in range(4):
                     agent.policy_mean_into(obs["policy"], action)
@@ -256,6 +274,8 @@ def main():
                     path=cfg.sim.mjcf_path,
                     env=env,
                     raw=raw,
+                    motors=FlightServos.from_warp(raw),
+                    loads=FootLoads(raw),
                     obs=obs,
                     bundle=bundle,
                     prev=q.copy(),
@@ -277,6 +297,7 @@ def main():
         demo = a.tripod_demo
         old_keys = set()
         steering = Steering()
+        leap = LeapSkill()
         camera_yaw = None
         start = time.perf_counter()
         physics_deadline = start
@@ -284,6 +305,7 @@ def main():
         clock_resyncs = 0
         deadline = start
         last_view = start
+        last_height = None
         last = start
         frame = 0
         smooth_frame_seconds = 1 / 60
@@ -306,6 +328,8 @@ def main():
                             for k in "WASDRZXCV123456789"
                             if user32.GetAsyncKeyState(ord(k)) & 0x8000
                         }
+                        if user32.GetAsyncKeyState(0x20) & 0x8000:
+                            keys.add("SPACE")
                         shift = bool(user32.GetAsyncKeyState(16) & 0x8000)
                         if user32.GetAsyncKeyState(27) & 0x8000:
                             break
@@ -333,6 +357,7 @@ def main():
                         shift = int(elapsed) % 2 == 1
                     t = time.perf_counter()
                     if target != selected or "R" in keys - old_keys:
+                        scene["motors"].restore()
                         if damaged is not None:
                             damaged.show_leg(scene["bundle"][0], True)
                             damaged = None
@@ -346,6 +371,8 @@ def main():
                         scene["q"] = q
                         scene["prev"] = q.copy()
                         steering = Steering()
+                        leap.reset()
+                        wp.to_torch(scene["raw"].mjw_data.qfrc_applied).zero_()
                         camera_yaw = None
                         physics_deadline = time.perf_counter()
                         switches.append(
@@ -365,9 +392,13 @@ def main():
                                     scene["raw"].qvel[0].cpu().numpy(),
                                 )
                                 damaged.show_leg(scene["bundle"][0], False)
+                                tripod_motors = FlightServos.from_mujoco(damaged)
+                                tripod_loads = FootLoads(damaged)
                                 tipped = False
                                 physics_deadline = time.perf_counter()
                                 break
+                    if "SPACE" in keys - old_keys:
+                        leap.trigger()
                     old_keys = keys.copy()
                     physics_ms = 0.0
                     if time.perf_counter() - physics_deadline > 0.25:
@@ -392,9 +423,21 @@ def main():
                         )
                         pt = time.perf_counter()
                         if damaged is not None:
+                            wrench, bias, blend = leap.step(
+                                scene["q"], damaged.data.qvel,
+                                ground_z=damaged.ground(*scene["q"][:2]),
+                                support_force=damaged.data.qfrc_constraint[2],
+                                foot_loads=tripod_loads.read() if leap.active else None,
+                            )
+                            damaged.data.qfrc_applied[:6] = wrench
+                            tripod_motors.apply(
+                                leap, torch.from_numpy(bias[damaged.indices]), damaged.indices
+                            )
                             scene["prev"] = scene["q"]
                             scene["q"] = damaged.step(
-                                forward, float(np.clip(turn, -0.5, 0.5))
+                                forward * leap.command_gain,
+                                float(np.clip(turn, -0.5, 0.5)) * leap.command_gain,
+                                flight_bias=bias[damaged.indices] * blend if blend else None,
                             )
                             velocity = damaged.data.qvel[:3]
                             tripod_steps += 1
@@ -406,10 +449,31 @@ def main():
                                 raw.clearance_scale.fill_(
                                     flat_clearance(forward, contact)
                                 )
-                            raw.set_command(forward, turn)
+                            raw.allow_high_jump = (not a.self_test) or leap.allow_high_jump
+                            ground_z = (
+                                float(raw.terrain_state[0, 0].item())
+                                if hasattr(raw, "terrain_state")
+                                else 0.0
+                            )
+                            wrench, bias, blend = leap.step(
+                                scene["q"], raw.qvel[0].cpu().numpy(), ground_z=ground_z,
+                                foot_loads=scene["loads"].read() if leap.active else None,
+                                support_force=(
+                                    wp.to_torch(raw.mjw_data.qfrc_constraint)[0, 2].item()
+                                    if leap.phase == LeapPhase.AIRBORNE else 0.0
+                                ),
+                            )
+                            qfrc = wp.to_torch(raw.mjw_data.qfrc_applied)
+                            qfrc[0, :6] = torch.as_tensor(
+                                wrench, device=raw.device, dtype=qfrc.dtype
+                            )
+                            raw.set_command(forward * leap.command_gain, turn * leap.command_gain)
                             raw._get_observations()
                             agent.policy_mean_into(
                                 scene["obs"]["policy"], action, steering.mix
+                            )
+                            scene["motors"].apply_policy(
+                                leap, bias, blend, action, float(raw.cfg.action_scale)
                             )
                             scene["obs"], _, done, truncated, _ = scene["env"].step(
                                 action
@@ -418,45 +482,53 @@ def main():
                             scene["prev"] = scene["q"]
                             scene["q"] = raw.qpos[0].cpu().numpy().copy()
                             if done.item() or truncated.item():
+                                scene["motors"].restore()
                                 camera_z = None
                                 scene["prev"] = scene["q"].copy()
                                 steering = Steering()
+                                leap.reset()
+                                qfrc.zero_()
                                 camera_yaw = None
                             velocity = raw.qvel[0, :3].cpu().numpy()
                         speed = float(np.linalg.norm(velocity[:2]))
                         physics_ms += (time.perf_counter() - pt) * 1000
                         physics_deadline += 1 / 30
                         physics_steps += 1
+                    view_time = time.perf_counter()
                     qview = interpolate(
                         scene["prev"],
                         scene["q"],
                         float(
                             np.clip(
-                                1 - (physics_deadline - time.perf_counter()) * 30,
+                                1 - (physics_deadline - view_time) * 30,
                                 0.0,
                                 1.0,
                             )
                         ),
                     )
                     rt = time.perf_counter()
-                    camera_z = follow_height(camera_z, qview[2], now - last_view)
+                    camera_z = follow_height(
+                        camera_z, qview[2], view_time - last_view,
+                        phase=leap.phase, last_height=last_height,
+                    )
+                    last_height = qview[2]
                     w, x, y, z = qview[3:7]
                     view_yaw = math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))
-                    camera_yaw = follow_yaw(camera_yaw, view_yaw, now - last_view)
-                    last_view = now
+                    camera_yaw = follow_yaw(camera_yaw, view_yaw, view_time - last_view)
+                    last_view = view_time
                     img = render_frame(
                         scene["bundle"],
                         qview,
-                        f"{selected + 1}:{scene['kind']} | target {forward:.1f} m/s | actual {speed:.2f} m/s",
+                        f"{selected + 1}:{scene['kind']} | target {forward:.1f} m/s | actual {speed:.2f} m/s | {leap.hud_label()}",
                         elapsed,
                         orbit=orbit,
                         camera_yaw=None if a.original_motion else camera_yaw,
                         camera_z=None if a.original_motion else camera_z,
                         title="LEAPER / RL TRIPOD "
                         + damaged.missing.upper()
-                        + " LOST | W walk | Shift run | R reset"
+                        + " LOST | W walk | Shift run | Space leap | R reset"
                         if damaged
-                        else "LEAPER / Z X C V lose FL FR RL RR",
+                        else "LEAPER / Space leap | Z X C V lose FL FR RL RR",
                     )
                     cv2.putText(
                         img,

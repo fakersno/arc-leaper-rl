@@ -13,6 +13,39 @@ from . import terrain_kernels as k
 from .env import LeaperEnv
 
 
+@wp.kernel(enable_backward=False)
+def _record_leap_substep(
+    step: int,
+    count: wp.array(dtype=int),
+    pairs: wp.array(dtype=wp.vec2i),
+    forces: wp.array(dtype=wp.spatial_vector),
+    feet: wp.array(dtype=int),
+    q: wp.array2d(dtype=float),
+    v: wp.array2d(dtype=float),
+    samples: wp.array2d(dtype=float),
+):
+    i = wp.tid()
+    samples[step, i] = q[0, i]
+    if i < 18:
+        samples[step, 19 + i] = v[0, i]
+    if i < 4:
+        load = float(0.0)
+        for c in range(wp.min(count[0], pairs.shape[0])):
+            if pairs[c][0] == feet[i] or pairs[c][1] == feet[i]:
+                load += forces[c][0]
+        samples[step, 37 + i] = load
+
+
+@wp.kernel(enable_backward=False)
+def _mask_high_jump_dones(
+    allow: wp.array(dtype=wp.int32),
+    terminated: wp.array(dtype=wp.bool),
+):
+    e = wp.tid()
+    if allow[0] != 0:
+        terminated[e] = False
+
+
 class TerrainLeaperEnv(LeaperEnv):
     observation_dim = 144
     family_count = 8
@@ -53,6 +86,35 @@ class TerrainLeaperEnv(LeaperEnv):
         self.clearance_scale = (
             torch.ones(1, device=self.device) if cfg.get("scale_swing", False) else None
         )
+        self.allow_high_jump_buf = torch.zeros(1, dtype=torch.int32, device=self.device)
+        self._allow_high_jump = wp.from_torch(self.allow_high_jump_buf)
+        self.leap_samples = None
+        if cfg.get("record_leap", False) and self.num_envs == 1:
+            n = self.mjw_data.contact.geom.shape[0]
+            self._contact_indices = wp.from_torch(torch.arange(n, device=self.device, dtype=torch.int32))
+            self._contact_forces = wp.zeros(n, dtype=wp.spatial_vector, device=self.mjw_data.qpos.device)
+            self.leap_samples = torch.zeros((cfg.decimation, 41), device=self.device)
+            self._leap_samples = wp.from_torch(self.leap_samples)
+
+    def _post_physics_substep(self, substep_idx):
+        if self.leap_samples is None:
+            return
+        # Read forces before the next position update rebuilds the contact rows.
+        d = self.mjw_data
+        mjw.contact_force(self.mjw_model, d, self._contact_indices, False, self._contact_forces)
+        wp.launch(
+            _record_leap_substep, 19,
+            inputs=[substep_idx, d.nacon, d.contact.geom, self._contact_forces,
+                    self._foot_ids, d.qpos, d.qvel, self._leap_samples],
+        )
+
+    @property
+    def allow_high_jump(self) -> bool:
+        return bool(self.allow_high_jump_buf[0].item())
+
+    @allow_high_jump.setter
+    def allow_high_jump(self, value: bool) -> None:
+        self.allow_high_jump_buf.fill_(1 if value else 0)
 
     def _prepare_gait(self):
         pass
@@ -191,6 +253,11 @@ class TerrainLeaperEnv(LeaperEnv):
                 wp.from_torch(self.reset_terminated),
                 wp.from_torch(self.reset_time_outs),
             ],
+        )
+        wp.launch(
+            _mask_high_jump_dones,
+            self.num_envs,
+            inputs=[self._allow_high_jump, wp.from_torch(self.reset_terminated)],
         )
         return self.reset_terminated, self.reset_time_outs
 

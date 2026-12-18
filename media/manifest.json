@@ -24,6 +24,21 @@
       "path": "media/videos/tripod-latest.mp4",
       "bytes": 1751607,
       "sha256": "f80906a5cf5837bb8d718548d3df29e9b2074b514432a777c10206c4cb15ea48"
+    },
+    {
+      "path": "media/images/leaper-p0.gif",
+      "bytes": 2458387,
+      "sha256": "b5402d08b754bd44cd07c5efd140443d1d5442637567b7039cae0c1df0e225e4"
+    },
+    {
+      "path": "media/leaper-p0.mp4",
+      "bytes": 10955250,
+      "sha256": "b17c2675971077e66e802165a83e0091e1cc89c28d74c6fc69b1ab831743795c"
+    },
+    {
+      "path": "media/leaper-p0.csv",
+      "bytes": 641717,
+      "sha256": "973efb3a74f419251704edf8e26a51b56d6af9cb56e186c9ff63e1cb8e8b2df9"
     }
   ]
 }

@@ -5,6 +5,7 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
+from instantmimic.envs.leaper.leap_skill import LeapPhase
 from instantmimic.rendering.leaper_lod import REGISTRY, build, release, update
 from play_leaper_live import flat_clearance, follow_height, interpolate
 
@@ -57,6 +58,22 @@ def test_camera_damping_is_frame_rate_independent():
     np.testing.assert_allclose(
         follow_height(halfway, 5.1, 1 / 60), follow_height(5.0, 5.1, 1 / 30)
     )
+
+
+def test_jump_camera_tracks_ascent_and_descent_without_snapping():
+    for fps in (30, 60, 120):
+        height = 5.0
+        camera = height - 0.08
+        for frame in range(1, 2 * fps + 1):
+            t = frame / fps
+            previous = height
+            height = 5.0 + 5.0 * t * (2.0 - t)
+            camera = follow_height(
+                camera, height, 1 / fps,
+                phase=LeapPhase.LAUNCH if t <= 0.2 else LeapPhase.AIRBORNE,
+                last_height=previous,
+            )
+            np.testing.assert_allclose(height - camera, 0.08 * np.exp(-t / 0.1), atol=1e-12)
 
 
 def test_clearance_presets():

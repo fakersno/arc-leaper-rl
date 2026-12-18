@@ -78,7 +78,7 @@ class LearnedTripod(Tripod):
             + h[j + 1, i] * max(0, b - a)
         )
 
-    def step(self, forward, turn, assist=True):
+    def step(self, forward, turn, assist=True, *, flight_bias=None):
         m, d = self.model, self.data
         dt = m.opt.timestep
         x, y = d.qpos[:2]
@@ -231,6 +231,10 @@ class LearnedTripod(Tripod):
                 tangent = -sa * offset + travel * (-fx * sa + fy * ca + 2.06 * omega)
                 dz = self.last_z[i] + clearance * math.sin(math.pi * swing) ** 2
                 d.ctrl[3 * i : 3 * i + 3] = foot_angles(1.6 + dr, tangent, -1 + dz)
+            if flight_bias is not None:
+                d.ctrl[:] += flight_bias
+                limits = m.actuator_ctrlrange
+                np.clip(d.ctrl, limits[:, 0], limits[:, 1], out=d.ctrl)
             blend = min(1.0, d.time / 0.18)
             d.ctrl[:] = self.start + (d.ctrl - self.start) * (
                 blend * blend * (3 - 2 * blend)

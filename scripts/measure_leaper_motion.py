@@ -47,6 +47,7 @@ def contact_speed(model, d, feet):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--checkpoint", type=Path)
+    p.add_argument("--straight", type=Path, help="Straight policy paired with the turn checkpoint")
     p.add_argument(
         "--scales",
         nargs="+",
@@ -127,6 +128,7 @@ def evaluate(a, checkpoint):
         cfg.sim.mjcf_path = str((a.course_dir / f"live_{kind}.xml").resolve())
         cfg.terrain_family = i
         cfg.scale_swing = kind == "flat" or any(a.scales)
+        cfg.pounce_prob = 0.0
         cfg.episode_length_s = 600.0
         if "Feedback" in artifact.semantic_config.task:
             cfg.gait_yaw_gain = (
@@ -144,7 +146,7 @@ def evaluate(a, checkpoint):
         print("CHECKPOINT", candidate, flush=True)
         raw.set_command()
         obs, _ = env.reset()
-        agent = MotionPolicy(artifact, env, cfg, checkpoint, action)
+        agent = MotionPolicy(artifact, env, cfg, checkpoint, action, a.straight)
         with torch.inference_mode():
             for _ in range(4):
                 agent.policy_mean_into(obs["policy"], action)

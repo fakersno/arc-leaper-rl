@@ -1,0 +1,19 @@
+# @package _global_
+defaults:
+  - arc_beast
+  - _self_
+task: instantmimic.envs.leaper:Leaper-ArcMechanicalTurn-v0
+env:
+  gait_yaw_gain: 2.5
+  pounce_prob: 0.15
+trainer:
+  max_iterations: 160
+  stopping:
+    timeout_seconds: 900.0
+experiment:
+  directory: leaper/arc_beast_turn
+  name: arc_beast_turn
+  write_interval: 20
+  checkpoint:
+    periodic:
+      interval: 40

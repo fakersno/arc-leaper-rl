@@ -1,0 +1,45 @@
+# @package _global_
+defaults:
+  - natural_v4
+  - _self_
+task: instantmimic.envs.leaper:Leaper-ArcMechanical-v0
+env:
+  mechanical_support_cost: true
+  servo_observe: true
+  servo_lag: 0.022
+  servo_mass_ratio: 1.0
+  servo_max_vel: 60.0
+  servo_max_acc: 650.0
+  gait_duty_base: 0.72
+  gait_lift_base: 0.20
+  gait_lift_extra: 0.12
+  gait_transition_start: 0.4
+  gait_transition_span: 1.6
+  air_time_weight: 1.2
+  impact_weight: 0.02
+  jerk_weight: 0.00025
+  action_acc_weight: 0.012
+  bounce_lin_weight: 0.14
+  bounce_ang_weight: 0.12
+  z_acc_weight: 0.008
+  power_weight: 0.0015
+  idle_weight: 0.4
+  pounce_prob: 0.25
+agent:
+  learning_rate:
+    initial: 0.00005
+    bounds: [0.00001, 0.00008]
+trainer:
+  max_iterations: 200
+  stopping:
+    timeout_seconds: 900.0
+  initialization:
+    type: policy_init
+    checkpoint: data/leaper/policies/contact/checkpoints/agent_iter_80.pt
+experiment:
+  directory: leaper/arc_beast
+  name: arc_beast
+  write_interval: 20
+  checkpoint:
+    periodic:
+      interval: 50

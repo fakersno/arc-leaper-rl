@@ -79,3 +79,15 @@ gym.register(
     entry_point="instantmimic.envs.leaper.mechanical:MechanicalTurnEnv",
     disable_env_checker=True,
 )
+
+gym.register(
+    id="Leaper-ArcMechanical-v0",
+    entry_point="instantmimic.envs.leaper.arc_mechanical:ArcMechanicalLeaperEnv",
+    disable_env_checker=True,
+)
+
+gym.register(
+    id="Leaper-ArcMechanicalTurn-v0",
+    entry_point="instantmimic.envs.leaper.arc_mechanical:ArcMechanicalTurnEnv",
+    disable_env_checker=True,
+)

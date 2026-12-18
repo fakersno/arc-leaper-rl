@@ -46,7 +46,7 @@ def motion_cost(
 class NaturalLeaperEnv(ExtremeSlopeFeedbackLeaperEnv):
     def _get_rewards(self):
         reward = super()._get_rewards()
-        if self.cfg.get("contact_cost", False):
+        if self.cfg.get("contact_cost", False) or self.cfg.get("mechanical_support_cost", False):
             data = self.mjw_data
             wp.launch(
                 support_cost,
