@@ -120,6 +120,32 @@ def apply_kernel(
 
 
 @wp.kernel(enable_backward=False)
+def apply_annealed_kernel(
+    actions: wp.array2d(dtype=float),
+    target: wp.array2d(dtype=float),
+    neutral: wp.array(dtype=float),
+    ctrl: wp.array2d(dtype=float),
+    counter: wp.array(dtype=int),
+    start_step: int,
+    span_steps: int,
+    scale_from: float,
+    scale_to: float,
+):
+    """Anneal the actuator command from IK-reference residual to direct joint targets.
+
+    progress 0 keeps ``target + scale_from * action`` (the residual contract);
+    progress 1 commands ``neutral + scale_to * action`` so the policy alone
+    drives every joint and the reference formula only remains a training signal.
+    """
+    e, a = wp.tid()
+    span = wp.max(float(span_steps), 1.0)
+    x = wp.clamp(float(counter[0] - start_step) / span, 0.0, 1.0)
+    ramp = x * x * (3.0 - 2.0 * x)
+    scale = scale_from + (scale_to - scale_from) * ramp
+    ctrl[e, a] = (1.0 - ramp) * target[e, a] + ramp * neutral[a] + scale * actions[e, a]
+
+
+@wp.kernel(enable_backward=False)
 def obs_kernel(
     q: wp.array2d(dtype=float),
     v: wp.array2d(dtype=float),

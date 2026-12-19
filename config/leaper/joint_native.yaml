@@ -1,0 +1,29 @@
+# @package _global_
+# Anneal the actuator command from IK-reference residual to direct joint targets:
+# the policy must produce progress-1 joint targets itself while the reference
+# formula stays only as a training signal (teacher reward + extension reward).
+defaults:
+  - feral_endurance
+  - _self_
+seed: 42
+env:
+  direct_control: true
+  direct_anneal_start: 0
+  direct_anneal_steps: 144000  # control steps; 24 per iteration with 1024 envs -> 6000 iterations
+  direct_scale_from: 0.35
+  direct_scale_to: 0.80
+  direct_teacher_weight: 0.5
+trainer:
+  max_iterations: 8000
+  stopping:
+    timeout_seconds: 1800.0
+  initialization:
+    type: policy_init
+    checkpoint: data/leaper/policies/feral_endurance/checkpoints/agent_iter_74104.pt
+experiment:
+  directory: leaper/joint_native
+  name: joint_native
+  write_interval: 100
+  checkpoint:
+    periodic:
+      interval: 500

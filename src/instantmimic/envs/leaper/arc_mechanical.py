@@ -1,5 +1,7 @@
 """ARC-inspired mechanical locomotion: closed-loop servo, asymmetric gait, and stability/air-time RL rewards."""
 
+import math
+
 import torch
 import warp as wp
 
@@ -7,6 +9,48 @@ from .mechanical import MechanicalLeaperEnv
 from .moderate import commands as moderate_commands
 from .moderate import steer_commands
 from .terrain_kernels import heading, quat, sample
+
+
+def neutral_pose(stride: float) -> list[float]:
+    """Rest joint targets of ``arc_style_gait`` evaluated at zero motion.
+
+    Mirrors the zero-amplitude branch of the gait kernel: feet sit at
+    ``radial = 1.62 + 0.08 * stride`` and ``z = -1.0 - 0.09 * stride`` with
+    zero yaw, solved by the same analytic two-link inverse kinematics.
+    """
+    radial = 1.62 + 0.08 * stride
+    z = -1.0 - 0.09 * stride
+    length = math.hypot(radial, z)
+    l1 = math.hypot(0.9, 1.05)
+    l2 = math.hypot(0.7, 2.05)
+    knee = -math.acos(max(-0.999, min(0.999, (length * length - l1 * l1 - l2 * l2) / (2.0 * l1 * l2))))
+    hip = math.atan2(z, radial) - math.atan2(l2 * math.sin(knee), l1 + l2 * math.cos(knee))
+    rest = math.atan2(1.05, 0.9)
+    pitch = rest - hip
+    bend = math.atan2(-2.05, 0.7) - rest - knee
+    return [0.0, pitch, bend] * 4
+
+
+@wp.kernel(enable_backward=False)
+def direct_teacher_reward(
+    q: wp.array2d(dtype=float),
+    target: wp.array2d(dtype=float),
+    cmd: wp.array2d(dtype=float),
+    weight: float,
+    rewards: wp.array(dtype=float),
+):
+    """Imitation-style prior during direct control: reward joints near the IK reference."""
+    e = wp.tid()
+    if rewards[e] <= -9.0:
+        return
+    motion = wp.abs(cmd[e, 0]) + wp.abs(cmd[e, 1]) + wp.abs(cmd[e, 2])
+    if motion < 0.05:
+        return
+    total = float(0.0)
+    for k in range(12):
+        err = q[e, 7 + k] - target[e, k]
+        total += wp.exp(-2.5 * err * err)
+    rewards[e] += weight * wp.min(motion, 1.0) * total / 12.0
 
 
 @wp.kernel(enable_backward=False)
@@ -55,6 +99,23 @@ def pursuit_reward(
 
 
 @wp.kernel(enable_backward=False)
+def extension_reward(
+    q: wp.array2d(dtype=float),
+    target: wp.array2d(dtype=float),
+    cmd: wp.array2d(dtype=float),
+    reward: wp.array(dtype=float),
+):
+    e = wp.tid()
+    if reward[e] <= -9.0:
+        return
+    weight = wp.min(wp.abs(cmd[e, 0]) / 2.0, 1.0)
+    for leg in range(4):
+        k = leg * 3 + 2
+        error = q[e, 7 + k] - target[e, k]
+        reward[e] += 0.45 * weight * wp.exp(-6.0 * error * error)
+
+
+@wp.kernel(enable_backward=False)
 def arc_style_gait(
     smooth: wp.array2d(dtype=float),
     phase: wp.array(dtype=float),
@@ -66,6 +127,7 @@ def arc_style_gait(
     lift_extra: float,
     transition_start: float,
     transition_span: float,
+    stride: float,
 ):
     """Asymmetric mechanical gait with crisp lift-off, planted stance, and idle lock."""
     e = wp.tid()
@@ -104,9 +166,12 @@ def arc_style_gait(
         fy = 2.06 * wp.sin(angle)
         dx = (smooth[e, 0] - smooth[e, 2] * fy) * duty / frequency * travel
         dy = (smooth[e, 1] + smooth[e, 2] * fx) * duty / frequency * travel
-        r = 1.62 + dx * wp.cos(angle) + dy * wp.sin(angle)
+        # Increase reach at foot exchange, tuck through mid-swing.
+        drive = stride * wp.min(speed / 1.6, 1.0)
+        reach_gain = drive * (0.10 + 0.90 * travel * travel - 0.58 * lift)
+        r = 1.62 + 0.08 * stride + reach_gain + dx * wp.cos(angle) + dy * wp.sin(angle)
         t = -dx * wp.sin(angle) + dy * wp.cos(angle)
-        z = -1.0 + lift
+        z = -1.0 - 0.09 * stride + lift
         reach = wp.sqrt(r * r + t * t)
         length = wp.sqrt(reach * reach + z * z)
         l1 = wp.sqrt(0.9 * 0.9 + 1.05 * 1.05)
@@ -285,6 +350,69 @@ def arc_reset_kernel(
             air_time[e, leg] = 0.0
 
 
+@wp.kernel(enable_backward=False)
+def randomize_action_gain_kernel(
+    mask: wp.array(dtype=wp.bool),
+    gain: wp.array2d(dtype=float),
+    gain_range: float,
+    counter: wp.array(dtype=int),
+    seed: int,
+):
+    """Per-env actuator strength randomization, refreshed on episode reset."""
+    e, j = wp.tid()
+    if mask[e]:
+        rng = wp.rand_init(seed + e * 131 + j * 17, counter[0])
+        gain[e, j] = 1.0 + wp.randf(rng, -gain_range, gain_range)
+
+
+@wp.kernel(enable_backward=False)
+def apply_push_disturbance_kernel(
+    qvel: wp.array2d(dtype=float),
+    steps: wp.array(dtype=wp.int64),
+    counter: wp.array(dtype=int),
+    push_prob: float,
+    push_interval: int,
+    push_vel_xy: float,
+    push_vel_yaw: float,
+    seed: int,
+):
+    """Inject bounded random horizontal/yaw velocity kicks during training."""
+    e = wp.tid()
+    if push_prob <= 0.0 or push_interval <= 0:
+        return
+    if steps[e] > wp.int64(20) and steps[e] % wp.int64(push_interval) == wp.int64(0):
+        rng = wp.rand_init(seed + e * 409, counter[0])
+        if wp.randf(rng) < push_prob:
+            qvel[e, 0] += wp.randf(rng, -push_vel_xy, push_vel_xy)
+            qvel[e, 1] += wp.randf(rng, -push_vel_xy, push_vel_xy)
+            qvel[e, 5] += wp.randf(rng, -push_vel_yaw, push_vel_yaw)
+
+
+@wp.kernel(enable_backward=False)
+def apply_obs_noise_kernel(
+    obs: wp.array2d(dtype=float),
+    noise_std: float,
+    counter: wp.array(dtype=int),
+    seed: int,
+):
+    """Add light Gaussian sensor noise to proprioceptive policy observations (0:63)."""
+    e, j = wp.tid()
+    rng = wp.rand_init(seed + e * 97 + j * 31, counter[0])
+    obs[e, j] += noise_std * wp.randn(rng)
+
+
+@wp.kernel(enable_backward=False)
+def scale_ctrl_gain_kernel(
+    ctrl: wp.array2d(dtype=float),
+    qpos: wp.array2d(dtype=float),
+    gain: wp.array2d(dtype=float),
+):
+    """Scale actuator position error by per-env strength factor (DR proxy)."""
+    e, j = wp.tid()
+    q = qpos[e, 7 + j]
+    ctrl[e, j] = q + (ctrl[e, j] - q) * gain[e, j]
+
+
 class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
     """ARC-inspired mechanical locomotion with closed-loop servo and air-time rewards."""
 
@@ -292,9 +420,35 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
     gait_kernel = arc_style_gait
     gait_parameters = (0.72, 0.20, 0.12, 0.4, 1.6)
 
+    def _upload_mjw_model(self):
+        # Outdoor maps share XML with the legacy policy; widen only this instance.
+        if self.cfg.get("predator_stride", 0.0):
+            for leg in ("fl", "fr", "rl", "rr"):
+                joint = self.model.joint(leg + "_knee")
+                joint.range[0] = -1.6
+                for i, link in enumerate(self.model.actuator_trnid):
+                    if link[0] == joint.id:
+                        self.model.actuator_ctrlrange[i, 0] = -1.6
+        super()._upload_mjw_model()
+
     def __init__(self, cfg, *args, **kwargs):
+        if cfg.get("cloud", False):
+            self.observation_dim = 400
         super().__init__(cfg, *args, **kwargs)
         self.air_time_weight = float(cfg.get("air_time_weight", 1.2))
+        self.stride = float(cfg.get("predator_stride", 0.0))
+        self.gait_parameters += (self.stride,)
+        self.direct_control = bool(cfg.get("direct_control", False))
+        self.direct_anneal_start = int(cfg.get("direct_anneal_start", 0))
+        self.direct_anneal_steps = max(1, int(cfg.get("direct_anneal_steps", 1)))
+        self.direct_scale_from = float(cfg.get("direct_scale_from", self.cfg.action_scale))
+        self.direct_scale_to = float(cfg.get("direct_scale_to", 0.80))
+        self.direct_teacher_weight = float(cfg.get("direct_teacher_weight", 0.0))
+        self.direct_neutral = None
+        if self.direct_control:
+            self.direct_neutral = wp.from_torch(
+                torch.tensor(neutral_pose(self.stride), dtype=torch.float32, device=self.device)
+            )
         self.pursuit = bool(cfg.get("pursuit", False))
         if self.pursuit:
             self.terrain_command_kernel = pursuit_commands
@@ -305,15 +459,119 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
         self.power_weight = float(cfg.get("power_weight", 0.0015))
         self.idle_weight = float(cfg.get("idle_weight", 0.4))
         self.pounce_prob = float(cfg.get("pounce_prob", 0.0))
+        self.push_prob = float(cfg.get("push_prob", 0.0))
+        self.push_interval = int(cfg.get("push_interval", 120))
+        self.push_vel_xy = float(cfg.get("push_vel_xy", 0.85))
+        self.push_vel_yaw = float(cfg.get("push_vel_yaw", 0.40))
+        self.action_gain_range = float(cfg.get("action_gain_range", 0.0))
+        self.obs_noise_std = float(cfg.get("obs_noise_std", 0.0))
+        self.action_gain = torch.ones((self.num_envs, 12), device=self.device)
+        self._action_gain = wp.from_torch(self.action_gain)
         self.prev_previous_actions = torch.zeros_like(self.actions)
         self.feet_air_time = torch.zeros((self.num_envs, 4), device=self.device)
-        self.pounce_timer = torch.zeros(self.num_envs, dtype=torch.int32, device=self.device)
+        self.pounce_timer = torch.zeros(
+            self.num_envs, dtype=torch.int32, device=self.device
+        )
         self._prev_prev_actions = wp.from_torch(self.prev_previous_actions)
         self._feet_air_time = wp.from_torch(self.feet_air_time)
         self._pounce_timer = wp.from_torch(self.pounce_timer)
 
+        self.cloud_cache = None
+        if cfg.get("cloud", False):
+            import mujoco
+
+            bounds = []
+            for i in range(self.model.ngeom):
+                geom = self.model.geom(i)
+                if (
+                    geom.bodyid[0]
+                    or geom.type[0] != mujoco.mjtGeom.mjGEOM_BOX
+                    or not geom.contype[0]
+                ):
+                    continue
+                if any(geom.quat[1:]):
+                    raise ValueError("Indoor lidar requires axis-aligned static boxes")
+                bounds.append([*(geom.pos - geom.size), *(geom.pos + geom.size)])
+            self.cloud_boxes = torch.tensor(
+                bounds, device=self.device, dtype=torch.float32
+            ).reshape(-1, 6)
+            if cfg.get("indoor_training", False):
+                self.atlas_mode = 0
+                ids = torch.arange(self.num_envs, device=self.device)
+                self.spawn[:, 0] = 1
+                self.spawn[:, 1] = -9 + (ids % 38)
+                self.spawn[:, 2] = (ids % 7 - 3) * 0.22
+                self.spawn[:, 3] = (ids % 11 - 5) * 0.05
+                if cfg.get("navigation_training", False):
+                    # Keep the reset footprint clear of the central pallet.
+                    self.spawn[:, 1] = -9 + (ids % 30)
+                    self.spawn[:, 3] = (ids % 13 - 6) * 0.08
+            self.cloud_cache = torch.zeros((self.num_envs, 512, 4), device=self.device)
+
+    def _get_observations(self):
+        result = super()._get_observations()
+        if self.cloud_cache is not None:
+            from .cloud import project, scan
+
+            args = [self.mjw_data.qpos, wp.from_torch(self.episode_length_buf)]
+            cache = wp.from_torch(self.cloud_cache)
+            wp.launch(
+                scan,
+                (self.num_envs, 32),
+                inputs=args
+                + [
+                    self._heights,
+                    self.half_x,
+                    self.half_y,
+                    self.spacing,
+                    wp.from_torch(self.cloud_boxes),
+                    cache,
+                ],
+            )
+            wp.launch(
+                project,
+                (self.num_envs, 64),
+                inputs=[self.mjw_data.qpos, cache, wp.from_torch(result["policy"])],
+            )
+        if self.obs_noise_std > 0.0:
+            wp.launch(
+                apply_obs_noise_kernel,
+                (self.num_envs, 63),
+                inputs=[
+                    wp.from_torch(result["policy"]),
+                    self.obs_noise_std,
+                    wp.from_torch(self.common_step_counter),
+                    int(self.cfg.seed) + 7919,
+                ],
+            )
+        return result
+
+    def _apply_action(self):
+        super()._apply_action()
+        if self.action_gain_range > 0.0:
+            wp.launch(
+                scale_ctrl_gain_kernel,
+                (self.num_envs, 12),
+                inputs=[self.mjw_data.ctrl, self.mjw_data.qpos, self._action_gain],
+            )
+
     def _pre_physics_step(self, actions):
         self.prev_previous_actions.copy_(self.previous_actions)
+        if self.push_prob > 0.0:
+            wp.launch(
+                apply_push_disturbance_kernel,
+                self.num_envs,
+                inputs=[
+                    self.mjw_data.qvel,
+                    wp.from_torch(self.episode_length_buf),
+                    wp.from_torch(self.common_step_counter),
+                    self.push_prob,
+                    self.push_interval,
+                    self.push_vel_xy,
+                    self.push_vel_yaw,
+                    int(self.cfg.seed) + 3571,
+                ],
+            )
         if self.pounce_prob > 0.0:
             wp.launch(
                 arc_pounce_step,
@@ -368,11 +626,41 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
                 wp.from_torch(reward),
             ],
         )
+        if self.stride:
+            wp.launch(
+                extension_reward,
+                self.num_envs,
+                inputs=[
+                    self.mjw_data.qpos,
+                    self._target,
+                    self._smooth,
+                    wp.from_torch(reward),
+                ],
+            )
         self.previous_qvel.copy_(self.qvel)
+        if self.direct_teacher_weight > 0.0:
+            wp.launch(
+                direct_teacher_reward,
+                self.num_envs,
+                inputs=[
+                    self.mjw_data.qpos,
+                    self._target,
+                    self._cmd,
+                    float(self.direct_teacher_weight),
+                    wp.from_torch(reward),
+                ],
+            )
         if self.pursuit:
-            wp.launch(pursuit_reward, self.num_envs, inputs=[
-                self.mjw_data.qpos, self.mjw_data.qvel, self._cmd, wp.from_torch(reward)
-            ])
+            wp.launch(
+                pursuit_reward,
+                self.num_envs,
+                inputs=[
+                    self.mjw_data.qpos,
+                    self.mjw_data.qvel,
+                    self._cmd,
+                    wp.from_torch(reward),
+                ],
+            )
         if self.pounce_prob > 0.0:
             wp.launch(
                 arc_pounce_dones_and_reward,
@@ -405,9 +693,23 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
 
     def _reset_idx(self, reset_mask):
         super()._reset_idx(reset_mask)
+        if self.cloud_cache is not None:
+            self.cloud_cache.masked_fill_(reset_mask[:, None, None], 0)
         if self.pounce_prob > 0.0:
             self.pounce_timer.masked_fill_(reset_mask, 0)
             wp.to_torch(self.mjw_data.qfrc_applied)[reset_mask] = 0.0
+        if self.action_gain_range > 0.0:
+            wp.launch(
+                randomize_action_gain_kernel,
+                (self.num_envs, 12),
+                inputs=[
+                    wp.from_torch(reset_mask),
+                    self._action_gain,
+                    self.action_gain_range,
+                    wp.from_torch(self.common_step_counter),
+                    int(self.cfg.seed) + 1237,
+                ],
+            )
         wp.launch(
             arc_reset_kernel,
             self.num_envs,

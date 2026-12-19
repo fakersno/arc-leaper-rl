@@ -1,0 +1,113 @@
+# 去参考退火：纯策略直驱关节控制
+
+把 `arc_style_gait` 的 IK 参考从控制回路移到训练信号里，验证策略直接输出 12 个关节目标角能达到什么运动能力。实验配置 `leaper/joint_native`、`leaper/joint_native_fix`，发布权重 `data/leaper/policies/joint_native/checkpoints/agent_iter_3000.pt`。
+
+## 做法
+
+原控制契约是 `ctrl = IK目标 + 0.35 × 动作`，策略只学残差。本次新增 `apply_annealed_kernel`（`src/instantmimic/envs/leaper/kernels.py`）：
+
+```
+x    = clamp((counter - start) / span, 0, 1)
+ramp = x²(3 − 2x)
+ctrl = (1 − ramp) · IK目标 + ramp · 中立站姿 + [0.35 + (0.80 − 0.35)·ramp] · 动作
+```
+
+- ramp=0 时与原残差契约完全等价（动态逐位一致，测试覆盖）；ramp=1 时 `ctrl = 中立站姿 + 0.80 × 动作`，策略自己生成整条步态。
+- 中立站姿取 `arc_style_gait` 零运动分支的解析 IK 结果（`neutral_pose`：半径 `1.62+0.08·stride`、`z=-1.0-0.09·stride`、yaw=0）。
+- IK 公式每步仍会算出 `target`，但只进入观测与奖励：新增 `direct_teacher_reward` 对 12 关节跟踪参考角给出模仿奖励（0.5/轮，第二阶段 0.35），原有 `extension_reward` 保留。相当于把参考从"控制骨架"降级为"训练老师"。
+- 观测布局不变（400 维，含 `sin/cos(phase)` 与伺服实际位置）；actor 观测第 51:63 维在机械兽配置下仍是 `servo_pos`。所以这不是零先验训练，而是先验从控制路径迁移到训练侧。
+
+两阶段训练（RTX 5070 Laptop 8 GB，1024 环境 × 24 步）：
+
+| 阶段 | 配置 | 初始化 | 预算 | 结果 |
+| --- | --- | --- | --- | --- |
+| 退火 | `leaper/joint_native` | `feral_endurance` 第 74104 轮 | 1800 s / 上限 8000 轮，退火 144000 控制步（= 6000 轮） | 第 7073 轮，7 小时预算内实际 31.6 min |
+| 巩固 | `leaper/joint_native_fix` | 退火第 7073 轮，固定 ramp=1，teacher 0.35 | 900 s / 3000 轮 | 第 3000 轮（发布权重） |
+
+退火期间监控：奖励从约 3630 降到 3270（−10%，含 teacher 项），策略输出标准差 0.19→0.13，回合时长 296→295/330 步，没有崩溃或持续跌倒；固定直驱后 3000 轮奖励 3382→3521。
+
+## 结果
+
+### 地形图集验证（`scripts/score_feral.py`，30 s / 6 s 统计窗）
+
+评测存在 run-to-run 波动（同一权重重复运行评分约 ±0.01），因此对两个主策略各跑了 3 颗种子 × 3 次重复，表中为均值±标准差；括号内为通过率。`feral_field` 与退火阶段的单次数字仅供参考。
+
+| 策略 | seed 114619 | seed 911 | seed 1499 | 三颗种子合并 |
+| --- | --- | --- | --- | --- |
+| `feral_field` 第 150 轮（原默认，单次） | 0.783 (0.778) | 0.778 (0.774) | 0.760 (0.753) | — |
+| `feral_endurance` 第 74104 轮（IK+残差，3 次） | 0.907±0.009 (0.927±0.009) | 0.935±0.011 (0.955±0.013) | 0.933±0.005 (0.954±0.005) | score 0.925 / 通过 0.945 |
+| `joint_native` 退火第 7073 轮（ramp=1，单次） | 0.914 (0.927) | 0.895 (0.903) | 0.933 (0.944) | — |
+| **`joint_native` 巩固第 3000 轮（发布，3 次）** | **0.926±0.002 (0.951±0.004)** | **0.928±0.005 (0.954±0.004)** | **0.923±0.013 (0.949±0.012)** | **score 0.926 / 通过 0.951** |
+
+结论是**统计上持平**：纯直驱与 IK 残差基线评分相同（0.926 对 0.925），平均通过率略高 0.006（0.951 对 0.945），差异在运行噪声量级之内。它证明控制回路里去掉 IK 参考公式不会损失运动能力，但不能宣称显著优于残差基线。
+
+### 平地连续测试（`measure_leaper_motion --continuous --speeds 1.5 3.5 1.5 0 -1.5 0 --phases 0 0.5`）
+
+12 段（含两次走、两次停）全部 0 跌倒、0 截断：
+
+| 指令 | 指标 | `joint_native` 巩固 3000 | `feral_endurance`（IK+残差） |
+| --- | --- | ---: | ---: |
+| 1.5 m/s | 平均前向速度 | 1.488 m/s | 1.516 m/s |
+| 1.5 m/s | 接触滑动 | **0.144 m/s** | 0.281 m/s |
+| 1.5 m/s | 平均角速率 | **0.263 rad/s** | 0.506 rad/s |
+| 3.5 m/s | 平均前向速度 | 3.433 m/s | 3.492 m/s |
+| 3.5 m/s | 接触滑动 | 0.562 m/s | **0.316 m/s** |
+| 3.5 m/s | 平均角速率 | **0.316 rad/s** | 0.449 rad/s |
+| -1.5 m/s | 平均前向速度 | -1.375 m/s | -1.417 m/s |
+| -1.5 m/s | 接触滑动 | **0.172 m/s** | 0.256 m/s |
+| 停止 | 末段平均平面速度 | **0.050 m/s** | 0.072 m/s |
+
+单次对比中走路、倒退、停车的滑动和机身角速率更低，但小跑滑动更高（0.562 对 0.316），是下一轮奖励调整的首要目标；评测存在运行间噪声，此表用于方向参考。
+
+### 转向测试（`--turn-test --phases 0 0.5`）
+
+32 段全部 0 跌倒（跑动与倒退各 16 段，含左右原地转）。跑动转向 ±0.40 / -0.34 rad/s（目标约 ±0.4）、前向 3.43–3.48 m/s、峰值偏航速度 0.42–0.49 rad/s；倒退转向 ±0.42 / -0.37 rad/s、前向 -1.41 / -1.44 m/s。
+
+## 边界与未验证项
+
+- **仍是单训练种子 42**；三张验证图集共享固定地形几何，只能说明该分布内的表现。
+- **评测噪声**：同一权重同一图集重复运行分数波动约 ±0.005–0.012，单次对比不足以判断优劣，结论基于 3 次重复均值。
+- **不是零先验**：`sin/cos(phase)` 仍在观测里，参考角仍在训练奖励里当老师。彻底去掉相位输入需要另做一轮验证。
+- **观感未评级**：步态是策略自己生成的关节轨迹，目前只有数值指标与 0 跌倒；没有逐帧视频评审。
+- **执行器/外力未变**：仍是二阶伺服（`servo_max_acc=1100`、`torque_limit` 等）与 PD；大跳的 7 倍机身推力、三足 ±3800 N·m 力矩和训练期扑跳 11500/9600 脉冲都没有在这组实验里改动。
+- **发布包固定 ramp=1**：巩固阶段配置 `direct_anneal_start: -1`、`direct_anneal_steps: 1`，因此加载该检查点永远处于直驱模式；退火阶段的历史检查点则依赖检查点内保存的 `common_step_counter` 决定当前进度。
+
+## 复现
+
+在项目根目录、已激活的 Python 3.12 CUDA 环境运行（首次 `torch.compile` 建议沿用仓库缓存目录）：
+
+```powershell
+python -m instantmimic.train --config-name leaper/joint_native
+python -m instantmimic.train --config-name leaper/joint_native_fix
+python scripts/score_feral.py --seed 114619 data/leaper/policies/joint_native/checkpoints/agent_iter_3000.pt
+python -m scripts.measure_leaper_motion --checkpoint data/leaper/policies/joint_native/checkpoints/agent_iter_3000.pt --continuous --speeds 1.5 3.5 1.5 0 -1.5 0 --phases 0 0.5
+python -m scripts.measure_leaper_motion --checkpoint data/leaper/policies/joint_native/checkpoints/agent_iter_3000.pt --turn-test --phases 0 0.5
+```
+
+相关文件：`src/instantmimic/envs/leaper/kernels.py`（`apply_annealed_kernel`）、`mechanical.py`（直驱分支）、`arc_mechanical.py`（`neutral_pose`、`direct_teacher_reward`）、`config/leaper/joint_native.yaml`、`config/leaper/joint_native_fix.yaml`、`tests/test_leaper_direct_control.py`。
+
+## 阶段三：域随机化、外力推搡与小跑降滑（`joint_native_dr`）
+
+针对阶段二中"小跑滑动偏高（0.562 m/s）"以及"缺少域随机化与外力扰动"两项短板，从 `joint_native` 第 3000 轮出发新增阶段三配置 `config/leaper/joint_native_dr.yaml`（2000 轮，约 10 分钟，发布权重 `data/leaper/policies/joint_native_dr/checkpoints/agent_iter_2000.pt`）：
+
+- **执行器与观测域随机化**：`action_gain_range: 0.12`（每环境每关节 reset 随机 ±12% 位置误差增益）、`obs_noise_std: 0.012`（本体感觉 `0:63` 维高斯噪声）。
+- **随机推搡扰动**：每 120 控制步以 `push_prob: 0.08` 注入 `±0.75 m/s` 平面速度与 `±0.35 rad/s` 偏航角速度冲量，不写入 `qfrc_applied`。
+- **减弱参考依赖并加重滑动惩罚**：`direct_teacher_weight` 由 `0.35` 降至 `0.20`，`support_slip_weight` 由 `0.24` 提至 `0.55`、`support_slip_cap` 由 `2.0` 提至 `3.0`。
+
+### 实测对比（`agent_iter_2000.pt` vs `joint_native` 第 3000 轮）
+
+| 指标 | `joint_native`（第 3000 轮） | `joint_native_dr`（第 2000 轮） |
+| --- | ---: | ---: |
+| 地形图集均分（seed 114619 / 911 / 1499） | **0.926** (通过 0.951) | 0.879 (通过 0.896) |
+| 平地步行 1.5 m/s 滑动 | 0.144 m/s | **0.132 m/s** |
+| 平地小跑 3.5 m/s 前向速度 | 3.433 m/s | **3.497 m/s** |
+| 平地小跑 3.5 m/s 滑动 | 0.562 m/s | **0.464 m/s（−17.5%）** |
+| 平地连续测试 / 转向测试跌倒 | 0 / 0 | 0 / 0 |
+| 小跑转向峰值偏航角速度 | 0.42–0.49 rad/s | **0.71–0.86 rad/s** |
+
+权衡说明：`joint_native_dr` 在平地小跑降滑、速度跟踪与转向响应上明显更好，但激进的滑动惩罚与随机推搡使复杂地形图集通过率从 0.951 降至 0.896。`play.cmd` 选项 **9** 默认启动 `joint_native_dr`，选项 **6** 可随时在 `joint_native`、`joint_native_dr` 及所有已训练/内置模型间切换。
+
+```powershell
+python -m instantmimic.train --config-name leaper/joint_native_dr
+play.cmd joint_native
+```

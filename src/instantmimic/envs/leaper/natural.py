@@ -65,6 +65,8 @@ class NaturalLeaperEnv(ExtremeSlopeFeedbackLeaperEnv):
                     self.spacing,
                     self._actions,
                     self._previous,
+                    float(self.cfg.get("support_slip_weight", 0.24)),
+                    float(self.cfg.get("support_slip_cap", 2.0)),
                     wp.from_torch(reward),
                 ],
             )
@@ -106,6 +108,8 @@ def support_cost(
     spacing: float,
     actions: wp.array2d(dtype=float),
     previous: wp.array2d(dtype=float),
+    slip_weight: float,
+    slip_cap: float,
     rewards: wp.array(dtype=float),
 ):
     e = wp.tid()
@@ -128,5 +132,5 @@ def support_cost(
                 arm = p - wp.vec3(0.0, 0.0, 0.16) - com[e, 1]
                 vel = wp.spatial_bottom(twist) + wp.cross(wp.spatial_top(twist), arm)
                 speed2 = vel[0] * vel[0] + vel[1] * vel[1]
-                cost += 0.24 * level * wp.min(speed2, 2.0)
+                cost += slip_weight * level * wp.min(speed2, slip_cap)
         rewards[e] -= wp.min(cost, 2.0)

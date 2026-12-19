@@ -1,0 +1,23 @@
+# @package _global_
+# Stage-2 consolidation: keep direct joint control fixed at progress 1 and
+# fine-tune the annealed policy with a lighter reference teacher.
+defaults:
+  - joint_native
+  - _self_
+env:
+  direct_anneal_start: -1
+  direct_anneal_steps: 1
+  direct_teacher_weight: 0.35
+trainer:
+  max_iterations: 3000
+  stopping:
+    timeout_seconds: 900.0
+  initialization:
+    type: policy_init
+    checkpoint: logs/ppo/leaper/joint_native/2026-12-19_18-42-07_ppo_custom_joint_native/checkpoints/agent_iter_7073.pt
+experiment:
+  directory: leaper/joint_native_fix
+  name: joint_native_fix
+  checkpoint:
+    periodic:
+      interval: 500

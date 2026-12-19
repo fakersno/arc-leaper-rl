@@ -12,7 +12,7 @@ policies warm-start from the existing checkpoints.  Three independent layers:
 import torch
 import warp as wp
 
-from .kernels import apply_kernel
+from .kernels import apply_annealed_kernel, apply_kernel
 from .moderate import steer_commands
 from .natural import NaturalLeaperEnv
 
@@ -202,16 +202,33 @@ class MechanicalLeaperEnv(NaturalLeaperEnv):
         self.previous_qvel = torch.zeros_like(self.qvel)
 
     def _apply_action(self):
-        wp.launch(
-            apply_kernel,
-            (self.num_envs, 12),
-            inputs=[
-                self._actions,
-                self._target,
-                self._servo_desired,
-                float(self.cfg.action_scale),
-            ],
-        )
+        if getattr(self, "direct_control", False):
+            wp.launch(
+                apply_annealed_kernel,
+                (self.num_envs, 12),
+                inputs=[
+                    self._actions,
+                    self._target,
+                    self.direct_neutral,
+                    self._servo_desired,
+                    wp.from_torch(self.common_step_counter),
+                    self.direct_anneal_start,
+                    self.direct_anneal_steps,
+                    self.direct_scale_from,
+                    self.direct_scale_to,
+                ],
+            )
+        else:
+            wp.launch(
+                apply_kernel,
+                (self.num_envs, 12),
+                inputs=[
+                    self._actions,
+                    self._target,
+                    self._servo_desired,
+                    float(self.cfg.action_scale),
+                ],
+            )
         wp.launch(
             servo_step,
             (self.num_envs, 12),
