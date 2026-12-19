@@ -413,6 +413,43 @@ def scale_ctrl_gain_kernel(
     ctrl[e, j] = q + (ctrl[e, j] - q) * gain[e, j]
 
 
+@wp.kernel(enable_backward=False)
+def randomize_friction_kernel(
+    mask: wp.array(dtype=wp.bool),
+    base_friction: wp.array(dtype=wp.vec3),
+    geom_friction: wp.array2d(dtype=wp.vec3),
+    friction_range: float,
+    counter: wp.array(dtype=int),
+    seed: int,
+):
+    """Randomize per-world sliding friction on episode reset."""
+    e, g = wp.tid()
+    if mask[e]:
+        rng = wp.rand_init(seed + e * 179 + g * 13, counter[0])
+        scale = 1.0 + wp.randf(rng, -friction_range, friction_range)
+        base = base_friction[g]
+        geom_friction[e, g] = wp.vec3(
+            wp.max(0.05, base[0] * scale), base[1], base[2]
+        )
+
+
+@wp.kernel(enable_backward=False)
+def randomize_mass_kernel(
+    mask: wp.array(dtype=wp.bool),
+    base_mass: wp.array(dtype=float),
+    body_mass: wp.array2d(dtype=float),
+    mass_range: float,
+    counter: wp.array(dtype=int),
+    seed: int,
+):
+    """Randomize per-world non-world body masses on episode reset."""
+    e, b = wp.tid()
+    if mask[e] and b > 0:
+        rng = wp.rand_init(seed + e * 223 + b * 29, counter[0])
+        scale = 1.0 + wp.randf(rng, -mass_range, mass_range)
+        body_mass[e, b] = wp.max(0.1, base_mass[b] * scale)
+
+
 class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
     """ARC-inspired mechanical locomotion with closed-loop servo and air-time rewards."""
 
@@ -465,8 +502,22 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
         self.push_vel_yaw = float(cfg.get("push_vel_yaw", 0.40))
         self.action_gain_range = float(cfg.get("action_gain_range", 0.0))
         self.obs_noise_std = float(cfg.get("obs_noise_std", 0.0))
+        self.friction_range = float(cfg.get("friction_range", 0.0))
+        self.mass_range = float(cfg.get("mass_range", 0.0))
         self.action_gain = torch.ones((self.num_envs, 12), device=self.device)
         self._action_gain = wp.from_torch(self.action_gain)
+        self._base_friction = None
+        self._base_mass = None
+        if self.friction_range > 0.0:
+            base_f = wp.to_torch(self.mjw_model.geom_friction)[0].clone()
+            self._base_friction = wp.from_torch(base_f, dtype=wp.vec3)
+            expanded_f = base_f.unsqueeze(0).expand(self.num_envs, -1, 3).contiguous()
+            self.mjw_model.geom_friction = wp.from_torch(expanded_f, dtype=wp.vec3)
+        if self.mass_range > 0.0:
+            base_m = wp.to_torch(self.mjw_model.body_mass)[0].clone()
+            self._base_mass = wp.from_torch(base_m)
+            expanded_m = base_m.unsqueeze(0).expand(self.num_envs, -1).contiguous()
+            self.mjw_model.body_mass = wp.from_torch(expanded_m)
         self.prev_previous_actions = torch.zeros_like(self.actions)
         self.feet_air_time = torch.zeros((self.num_envs, 4), device=self.device)
         self.pounce_timer = torch.zeros(
@@ -477,10 +528,15 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
         self._pounce_timer = wp.from_torch(self.pounce_timer)
 
         self.cloud_cache = None
+        self.cloud_obbs = None
+        self.cloud_spheres = None
         if cfg.get("cloud", False):
             import mujoco
 
+            from .cloud import extract_scene_obbs
+
             bounds = []
+            has_rotated_box = False
             for i in range(self.model.ngeom):
                 geom = self.model.geom(i)
                 if (
@@ -490,8 +546,16 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
                 ):
                     continue
                 if any(geom.quat[1:]):
-                    raise ValueError("Indoor lidar requires axis-aligned static boxes")
-                bounds.append([*(geom.pos - geom.size), *(geom.pos + geom.size)])
+                    has_rotated_box = True
+                else:
+                    bounds.append([*(geom.pos - geom.size), *(geom.pos + geom.size)])
+            if has_rotated_box or cfg.get("cloud_3d", False):
+                self.cloud_obbs = torch.as_tensor(
+                    extract_scene_obbs(self.model), device=self.device, dtype=torch.float32
+                )
+                self.cloud_spheres = torch.zeros(
+                    (0, 4), device=self.device, dtype=torch.float32
+                )
             self.cloud_boxes = torch.tensor(
                 bounds, device=self.device, dtype=torch.float32
             ).reshape(-1, 6)
@@ -511,23 +575,39 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
     def _get_observations(self):
         result = super()._get_observations()
         if self.cloud_cache is not None:
-            from .cloud import project, scan
+            from .cloud import project, scan, scan_3d
 
             args = [self.mjw_data.qpos, wp.from_torch(self.episode_length_buf)]
             cache = wp.from_torch(self.cloud_cache)
-            wp.launch(
-                scan,
-                (self.num_envs, 32),
-                inputs=args
-                + [
-                    self._heights,
-                    self.half_x,
-                    self.half_y,
-                    self.spacing,
-                    wp.from_torch(self.cloud_boxes),
-                    cache,
-                ],
-            )
+            if self.cloud_obbs is not None:
+                wp.launch(
+                    scan_3d,
+                    (self.num_envs, 32),
+                    inputs=args
+                    + [
+                        self._heights,
+                        self.half_x,
+                        self.half_y,
+                        self.spacing,
+                        wp.from_torch(self.cloud_obbs),
+                        wp.from_torch(self.cloud_spheres),
+                        cache,
+                    ],
+                )
+            else:
+                wp.launch(
+                    scan,
+                    (self.num_envs, 32),
+                    inputs=args
+                    + [
+                        self._heights,
+                        self.half_x,
+                        self.half_y,
+                        self.spacing,
+                        wp.from_torch(self.cloud_boxes),
+                        cache,
+                    ],
+                )
             wp.launch(
                 project,
                 (self.num_envs, 64),
@@ -708,6 +788,32 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
                     self.action_gain_range,
                     wp.from_torch(self.common_step_counter),
                     int(self.cfg.seed) + 1237,
+                ],
+            )
+        if self.friction_range > 0.0:
+            wp.launch(
+                randomize_friction_kernel,
+                (self.num_envs, self.model.ngeom),
+                inputs=[
+                    wp.from_torch(reset_mask),
+                    self._base_friction,
+                    self.mjw_model.geom_friction,
+                    self.friction_range,
+                    wp.from_torch(self.common_step_counter),
+                    int(self.cfg.seed) + 2111,
+                ],
+            )
+        if self.mass_range > 0.0:
+            wp.launch(
+                randomize_mass_kernel,
+                (self.num_envs, self.model.nbody),
+                inputs=[
+                    wp.from_torch(reset_mask),
+                    self._base_mass,
+                    self.mjw_model.body_mass,
+                    self.mass_range,
+                    wp.from_torch(self.common_step_counter),
+                    int(self.cfg.seed) + 4229,
                 ],
             )
         wp.launch(
