@@ -11,6 +11,15 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main():
     weights = {
+        "data/leaper/policies/rough/checkpoints/agent_iter_480.pt": "9e87c54d4905ec51efe205cd9b8089e935d66535948f3693862f390471b3f927",
+        "data/leaper/policies/joint_native_dr/checkpoints/agent_iter_2000.pt": "286bccd280d482932207cea4461bc5188d666f766976ccff84ddb3bfba31c002",
+        "data/leaper/policies/joint_native/checkpoints/agent_iter_3000.pt": "f3d01623cd365eaeea84d2ed3dff15f830317e5e6a74d2bdacb53b99f9ba3fdc",
+        "data/leaper/policies/feral_endurance/checkpoints/agent_iter_74104.pt": "0422ef08450d2bf45708a8bf66c7a6205d8afaeec2ed2c7b5bc443129087d64d",
+        "data/leaper/policies/feral_field/checkpoints/agent_iter_150.pt": "ab4ad1bb10ce8304fc066c0e04164afe076e28d3109425e690872de15b17a99f",
+        "data/leaper/policies/feral/checkpoints/agent_iter_180.pt": "4fb13e77d0032ddefe5fd00c90f7243cab423b4b61642396c5eb9bb968f82b36",
+        "data/leaper/policies/navigator/checkpoints/agent_iter_60.pt": "ef4f9630bf346ac383af75780d23b353bc6a58a6dfce6aa8d8c3091757a03ecd",
+        "data/leaper/policies/indoor/checkpoints/agent_iter_60.pt": "883fbe810787218308af386c444d032bbab0241d269f6eabe5770d4ff92fc2ad",
+        "data/leaper/policies/cloud/checkpoints/agent_iter_40.pt": "0727eed404941cd7b12bb67b27864553bec9c63e0b57d284234946e9c223303a",
         "data/leaper/policies/pursuit/checkpoints/agent_iter_240.pt": "511d202da02b38bab153b89a135436b4c8d098a9715eea4595e9209fb25ce741",
         "data/leaper/policies/arc_beast/checkpoints/agent_iter_150.pt": "330ffeba6a7f5538ddae441ed4a48f491d7b5e10847775af138d8fa9767f94ba",
         "data/leaper/policies/arc_beast_turn/checkpoints/agent_iter_120.pt": "217f4297468056b337b2f832bedec54be7d1c674f30f7aca3e3b448c92ca99ee",
@@ -32,6 +41,7 @@ def main():
         "media/README.md",
         "LEAPER_TRIPOD_RL.md",
         "LEAPER_CONTACT.md",
+        "LEAPER_JOINT_NATIVE.md",
         "LEAPER_STEERING.md",
     ]:
         path = ROOT / name

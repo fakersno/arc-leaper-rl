@@ -6,6 +6,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+FERAL = Path("data/leaper/policies/feral_endurance/checkpoints/agent_iter_74104.pt")
+JOINT_NATIVE = Path("data/leaper/policies/joint_native/checkpoints/agent_iter_3000.pt")
+JOINT_NATIVE_DR = Path("data/leaper/policies/joint_native_dr/checkpoints/agent_iter_2000.pt")
+CLOUD = Path("data/leaper/policies/cloud/checkpoints/agent_iter_40.pt")
 PURSUIT = Path("data/leaper/policies/pursuit/checkpoints/agent_iter_240.pt")
 ARC_BEAST_STRAIGHT = Path(
     "data/leaper/policies/arc_beast/checkpoints/agent_iter_150.pt"
@@ -121,7 +125,9 @@ def menu():
     4   机械兽 · 旧版双策略（平地）
     5   ARC 机械兽 · 新版双策略（推荐，平地）
     6   选择其他运动模型（自动扫描已训练/内置模型）
-    7   追击模式 · 快速冲刺、切向与扑击（平地）
+    7   追击模式 · 点云感知（P 显示采样点）
+    8   猛兽步态 · 点云感知与自主导航
+    9   纯直驱 · 最新抗扰降滑模型（推荐体验，域随机化）
     0   退出
 
     WASD 移动    Shift 奔跑    Space 向前大跳    1–9 切换地形
@@ -130,22 +136,48 @@ def menu():
 """)
     while True:
         choice = input("请选择，直接回车开始试玩 > ").strip() or "1"
-        if choice in ("0", "1", "2", "3", "4", "5", "6", "7"):
-            return ("exit", "walk", "terrain", "tripod", "beast", "arc_beast", "models", "pursuit")[int(choice)]
+        if choice in ("0", "1", "2", "3", "4", "5", "6", "7", "8", "9"):
+            return (
+                "exit",
+                "walk",
+                "terrain",
+                "tripod",
+                "beast",
+                "arc_beast",
+                "models",
+                "pursuit",
+                "feral",
+                "joint_native",
+            )[int(choice)]
 
 
 def main():
     parser = argparse.ArgumentParser(prog="play.cmd", allow_abbrev=False)
-    modes = ("walk", "wasd", "terrain", "tripod", "beast", "arc_beast", "models", "pursuit")
+    modes = (
+        "walk",
+        "wasd",
+        "terrain",
+        "tripod",
+        "beast",
+        "arc_beast",
+        "models",
+        "pursuit",
+        "feral",
+        "joint_native",
+    )
     args = sys.argv[1:] or [menu()]
     if args[0] == "exit":
         return 0
     mode = args.pop(0) if args[0] in modes else "walk"
     parser.description = "play.cmd [" + " | ".join(modes) + "] [options]"
+    parser.add_argument("--cloud", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--seed", type=int)
     parser.add_argument("--difficulty", type=float)
     parser.add_argument(
-        "--kind", default="flat" if mode in ("walk", "wasd", "beast", "arc_beast", "pursuit") else "mixed"
+        "--kind",
+        default="flat"
+        if mode in ("walk", "wasd", "beast", "arc_beast", "pursuit", "feral", "joint_native")
+        else "mixed",
     )
     parser.add_argument(
         "--tripod-demo",
@@ -174,8 +206,14 @@ def main():
             return status
 
     cmd = [sys.executable, "play_leaper_live.py", "--kind", selected_kind]
-    if mode == "pursuit":
-        cmd += ["--checkpoint", str(PURSUIT)]
+    if mode == "feral":
+        cmd += ["--checkpoint", str(FERAL)]
+    elif mode == "joint_native":
+        policy = JOINT_NATIVE_DR if JOINT_NATIVE_DR.is_file() else JOINT_NATIVE
+        cmd += ["--checkpoint", str(policy)]
+    elif mode == "pursuit":
+        policy = CLOUD if options.cloud else PURSUIT
+        cmd += ["--checkpoint", str(policy)]
     elif mode == "beast":
         cmd += [
             "--checkpoint",
