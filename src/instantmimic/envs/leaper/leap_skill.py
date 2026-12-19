@@ -38,6 +38,7 @@ class LeapSkill:
     COOLDOWN_STEPS = 20  # 0.67 s recharge
 
     AIR_BLEND = 0.28
+    PUSH_FORCE_SCALE = 7.0
 
     @property
     def compliance(self) -> float:
@@ -89,6 +90,12 @@ class LeapSkill:
             else:
                 lift = -0.29 * crest - 0.12 * fall
                 bend = -0.31 + 0.85 * tuck - 0.94 * strike
+            if self.predator:
+                # Trail the hind legs on takeoff, then reach forward on descent.
+                extension = (0.32 if front else 0.70) * rise
+                extension += (0.84 if front else 0.52) * strike
+                bend -= extension
+                lift += 0.28 * extension
             bias[3 * leg : 3 * leg + 3] = (
                 (1 - reach) * (side * sweep - 0.09 * np.clip(angular[2], -2, 2))
                 - side * reach * (0.52 if front else 0.15),
@@ -99,7 +106,9 @@ class LeapSkill:
             )
         return self.AIR_BLEND
 
-    def __init__(self, *, pursuit=False):
+    def __init__(self, *, pursuit=False, predator=False, rough=False):
+        self.rough = rough
+        self.predator = predator
         self.pursuit = pursuit
         self.reset()
 
@@ -126,6 +135,7 @@ class LeapSkill:
         self.step_count = 0
         self.prev_vz = 0.0
         self.wait_steps = 0
+        self.supported = 0
 
     def trigger(self) -> bool:
         if self.phase != LeapPhase.READY:
@@ -168,10 +178,57 @@ class LeapSkill:
         self.step_count += 1
         vz = float(qvel[2])
 
+        if self.rough and self.phase in (LeapPhase.CROUCH, LeapPhase.LAUNCH):
+            # Body-frame attitude damping while the feet find different heights.
+            tilt = np.array([2 * (qy * qz + qw * qx), 2 * (qw * qy - qx * qz)])
+            wrench[3:5] = np.clip(-3500 * tilt - 850 * qvel[3:5], -3000, 3000)
+            wrench[5] = np.clip(-550 * qvel[5], -1600, 1600)
+            if self.phase == LeapPhase.CROUCH:
+                wrench[:2] = np.clip(-450 * qvel[:2], -1800, 1800)
+                loaded = (
+                    foot_loads is not None and np.count_nonzero(foot_loads > 75) >= 2
+                )
+                self.supported = self.supported + 1 if loaded else 0
+                self.motor_target = qpos[7:].copy()
+                self.motor_target[1::3] -= 0.055
+                if foot_loads is not None:
+                    self.motor_target[1::3] += np.where(foot_loads < 75, 0.14, 0.0)
+                if self.step_count >= 4 and self.supported and qw * qw + qz * qz > 0.87:
+                    self.heading = yaw
+                    self.phase = LeapPhase.LAUNCH
+                    self.step_count = 0
+                elif self.step_count >= 16:
+                    self.reset()
+                return wrench, bias, blend
+            # Short, contact-armed assist closes the velocity deficit after leg thrust.
+            # Never apply the flat-ground full torque stroke against a single high foot.
+            self.pushing = True
+            if self.step_count == 1:
+                self.initial = qpos[7:].copy()
+            self.motor_target = self.initial.copy()
+            self.motor_target[1::3] += 0.38
+            self.motor_target[2::3] -= 0.21
+            desired = np.array(
+                [10.6 * math.cos(self.heading), 10.6 * math.sin(self.heading), 12.6]
+            )
+            wrench[:3] = np.clip(
+                (desired - qvel[:3]) * 160 * 30 / (5 - self.step_count),
+                [-12000, -12000, -5000],
+                [16000, 16000, 20500],
+            )
+            wrench[2] += 1570
+            if self.step_count >= 4:
+                self.phase = LeapPhase.AIRBORNE
+                self.step_count = 0
+                self.prev_vz = vz
+            return wrench, bias, blend
+
         if self.phase == LeapPhase.LAUNCH and self.pursuit and self.step_count == 1:
             # At sprint speed a fixed wind-up can expire mid-stride. Wait for
             # the suspension to load before spending the two extension ticks.
-            loaded = foot_loads is None or np.count_nonzero(foot_loads > 80) >= 3
+            loaded = foot_loads is None or np.count_nonzero(foot_loads > 80) >= (
+                4 if self.predator else 3
+            )
             low = ground_z is None or qpos[2] - ground_z < 0.74
             if self.wait_steps < 8 and not (loaded and low and vz > -1.9):
                 self.wait_steps += 1
@@ -299,6 +356,50 @@ class LeapSkill:
         return wrench, bias, blend
 
 
+class JointOnlyLeap(LeapSkill):
+    """Experimental flat-ground jump. Only joint actuators provide control."""
+
+    # Keep this a short hop rather than reproducing the assisted jump range.
+    PUSH_FORCE_SCALE = 0.85
+
+    @property
+    def command_gain(self):
+        # Don't resume locomotion while the body is still settling after impact.
+        if self.phase == LeapPhase.COOLDOWN:
+            return _ease((self.step_count - 5) / 12)
+        return 0.0 if self.active else 1.0
+
+    def step(self, qpos, qvel, ground_z=None, *, support_force=0.0, foot_loads=None):
+        wrench, bias, blend = super().step(
+            qpos, qvel, ground_z, support_force=support_force, foot_loads=foot_loads
+        )
+        wrench.fill(0.0)
+        return wrench, bias, blend
+
+
+class AppliedForceAudit:
+    """Fail closed if a gameplay-applied force reaches the articulated body."""
+
+    def __init__(self, env):
+        import warp as wp
+
+        self.generalized = wp.to_torch(env.mjw_data.qfrc_applied)
+        self.cartesian = wp.to_torch(env.mjw_data.xfrc_applied)
+        self.samples = 0
+
+    def check(self):
+        import torch
+
+        # Inspect all applied DOFs and bodies, not just the free joint / chassis:
+        # an external force on a limb could otherwise launch or stabilize the root.
+        if (
+            torch.count_nonzero(self.generalized).item()
+            or torch.count_nonzero(self.cartesian).item()
+        ):
+            raise RuntimeError("Joint-only leap received an externally applied force")
+        self.samples += 1
+
+
 class FootLoads:
     """Sum solved normal contact forces by foot in FL, FR, RL, RR order."""
 
@@ -340,6 +441,7 @@ class FlightServos:
         self.force_range = force_range
         self.rest_range = force_range.clone() if force_range is not None else None
         self.angles = angles
+        self.negative_limits = gain.new_tensor(-limits[:, 0].copy())
         self.limits = gain.new_tensor(limits[:, 1].copy())
         self.gain = gain[..., 0]
         self.bias = bias[..., :3]
@@ -406,12 +508,14 @@ class FlightServos:
         if skill.pushing and skill.pursuit:
             # Seat the pads first, then deliver the main stroke against the ground.
             kp = 11200 if skill.step_count == 1 else 56000
+            if skill.rough:
+                kp, kd = 10500, 260
         self.gain.zero_()
         self.bias[..., 0].copy_(self.gain.new_tensor(target * kp))
         self.bias[..., 1].fill_(-kp)
         self.bias[..., 2].fill_(-kd)
         if skill.pushing:
-            self.force_range.copy_(self.rest_range * 7)
+            self.force_range.copy_(self.rest_range * skill.PUSH_FORCE_SCALE)
 
     def update(self, compliance, stroke):
         if compliance <= 0:
@@ -426,7 +530,8 @@ class FlightServos:
         self.gain.copy_(self.rest_gain * stiffness)
         self.bias[..., 1].copy_(self.rest_bias[..., 1] * stiffness)
         self.bias[..., 2].copy_(self.rest_bias[..., 2] * (1.0 - 0.70 * compliance))
-        # Progressive restoring torque over the last 25% of each symmetric joint.
-        margin = (self.angles.abs() / self.limits - 0.75).clamp_min(0.0)
+        # Extension and flexion have different end stops.
+        limits = self.negative_limits.where(self.angles < 0, self.limits)
+        margin = (self.angles.abs() / limits - 0.75).clamp_min(0.0)
         torque = self.drive * stroke - 3800.0 * margin.square() * self.angles.sign()
         self.bias[..., 0].copy_(self.rest_bias[..., 0] + torque * compliance)

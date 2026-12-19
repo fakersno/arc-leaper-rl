@@ -163,9 +163,7 @@ def test_flight_motor_release_and_reset():
 
 @pytest.mark.cuda
 def test_leap_skill_physics_pounce():
-    ckpt = Path(
-        "data/leaper/policies/arc_beast/checkpoints/agent_iter_150.pt"
-    )
+    ckpt = Path("data/leaper/policies/arc_beast/checkpoints/agent_iter_150.pt")
     if not ckpt.is_file():
         pytest.skip("arc_beast checkpoint not present")
     artifact = load_artifact_playback_runtime(ckpt, num_envs=1, use_cuda_graph=True)
@@ -221,7 +219,12 @@ def test_leap_skill_physics_pounce():
             ground_z = float(raw.terrain_state[0, 0].item())
             support = wp.to_torch(raw.mjw_data.qfrc_constraint)[0, 2].item()
             loads = sensors.read()
-            if skill.phase == LeapPhase.AIRBORNE and support <= 80 and loads.sum() <= 80 and liftoff is None:
+            if (
+                skill.phase == LeapPhase.AIRBORNE
+                and support <= 80
+                and loads.sum() <= 80
+                and liftoff is None
+            ):
                 liftoff = q_np[:3].copy()
             wrench, bias, blend = skill.step(
                 q_np, v_np, ground_z=ground_z, support_force=support, foot_loads=loads
@@ -272,3 +275,22 @@ def test_leap_skill_physics_pounce():
         assert max_z > 5.0, f"Expected peak height > 5.0m, got {max_z:.2f}m"
     finally:
         env.close()
+
+
+def test_rough_leap_needs_support_and_times_out_without_launch():
+    skill = LeapSkill(pursuit=True, predator=True, rough=True)
+    skill.trigger()
+    q = np.zeros(19)
+    q[2:4] = [5.2, 1.0]
+    for _ in range(16):
+        wrench, *_ = skill.step(q, np.zeros(18), 4, foot_loads=np.array([500, 0, 0, 0]))
+        assert not skill.pushing and wrench[2] == 0
+    assert skill.phase == LeapPhase.READY
+    assert skill.trigger()
+    for _ in range(4):
+        skill.step(q, np.zeros(18), 4, foot_loads=np.array([500, 0, 0, 500]))
+    assert skill.phase == LeapPhase.LAUNCH
+    for _ in range(4):
+        wrench, *_ = skill.step(q, np.zeros(18), 4)
+        assert skill.pushing and 0 < wrench[2] <= 22100
+    assert skill.phase == LeapPhase.AIRBORNE
