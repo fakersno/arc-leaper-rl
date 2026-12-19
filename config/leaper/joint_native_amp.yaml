@@ -1,0 +1,25 @@
+# @package _global_
+# Pure emergent locomotion: replace explicit IK teacher reward with an online
+# AMP style discriminator and mask out phase clock observations (49:51).
+defaults:
+  - joint_native_dr_v2
+  - _self_
+seed: 42
+env:
+  direct_teacher_weight: 0.0
+  amp_weight: 0.8
+  no_phase_obs: true
+trainer:
+  max_iterations: 1500
+  stopping:
+    timeout_seconds: 420.0
+  initialization:
+    type: policy_init
+    checkpoint: data/leaper/policies/joint_native/checkpoints/agent_iter_3000.pt
+experiment:
+  directory: leaper/joint_native_amp
+  name: joint_native_amp
+  write_interval: 100
+  checkpoint:
+    periodic:
+      interval: 500

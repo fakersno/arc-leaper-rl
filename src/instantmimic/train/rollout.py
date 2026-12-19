@@ -636,6 +636,9 @@ class RolloutRuntime:
         )
         with context:
             self._rollout_body()
+        amp_update = getattr(self.env_raw, "update_amp_discriminator", None)
+        if callable(amp_update):
+            amp_update()
         if cache_agent is not None:
             cache_agent.mark_muscle_dynamics_lbs_rollout_force_cache_available()
         self._mark_musclenn_rollout_collected()

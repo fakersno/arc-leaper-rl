@@ -1,0 +1,44 @@
+# @package _global_
+# Unassisted 9-joint GPU PPO training for three-leg locomotion (zero external root wrench).
+defaults:
+  - walk
+  - _self_
+
+task: instantmimic.envs.leaper:Leaper-TripodRL-v0
+seed: 42
+env:
+  sim:
+    mjcf_path: data/leaper/tripod_fl.xml
+  scene:
+    num_envs: 1024
+  action_space: 9
+  observation_space: 40
+  action_scale: 0.70
+  episode_length_s: 12.0
+  servo_lag: 0.022
+  servo_mass_ratio: 1.0
+  servo_max_vel: 60.0
+  servo_max_acc: 650.0
+models:
+  actor:
+    layers: [256, 256, 128]
+    distribution:
+      parameterization: log
+      initial_log_std: -0.8
+  critic:
+    layers: [256, 256, 128]
+agent:
+  learning_rate:
+    initial: 0.0003
+    bounds: [0.00003, 0.0005]
+trainer:
+  max_iterations: 1500
+  stopping:
+    timeout_seconds: 300.0
+experiment:
+  directory: leaper/tripod_rl
+  name: tripod_rl
+  write_interval: 50
+  checkpoint:
+    periodic:
+      interval: 500

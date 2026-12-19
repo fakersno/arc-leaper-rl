@@ -44,6 +44,29 @@
 
 [全部逐项与连续测试记录](data/leaper/policies/tripod/)
 
+## GPU 无辅助力矩 RL（TripodRLEnv）
+
+上面的 ARS 方案仍需机身辅助力矩（每轴 ±3800 N·m）；新增的 9 关节纯物理环境 `TripodRLEnv`（`src/instantmimic/envs/leaper/tripod_rl.py`）在每个控制步强制 `qfrc_applied = 0`，只用 9 个关节驱动器完成三足行走。模型由 `data/leaper/tripod_fl.xml`（`build_tripod_mjcf` 从完整四足模型移除左前腿生成），配置为 `config/leaper/tripod_rl.yaml`。
+
+- 观测 40 维：机身姿态/角速度/线速度、9 关节角与角速度、上一动作、命令 `(vx, vy, yaw)`；动作 9 维直接驱动关节目标，带 22 ms 伺服滞后与 650 rad/s² 加速度上限；回合 12 s。
+- 训练：1024 并行环境、PPO 1500 轮（24 步/轮，共 36.86M 帧，约 2 分钟），最佳平均回合回报 1639.1（第 1320 轮）。发布权重 `data/leaper/policies/tripod_rl/checkpoints/agent_iter_1500.pt`。
+- 评测（平地、4 并行环境、180 步/场景，`scripts/eval_tripod_rl.py`）：
+
+| 动作 | 指令 (m/s, rad/s) | 跌倒 | max abs(qfrc_applied) | 实测前向 m/s | 实测偏航 rad/s |
+|---|---:|---:|---:|---:|---:|
+| 站立 | 0.0, 0.0 | 0 | 0.0000 | +0.033 | −0.008 |
+| 行走 | 1.0, 0.0 | 0 | 0.0000 | +0.936 | −0.017 |
+| 左转 | 0.9, 0.4 | 0 | 0.0000 | +0.258 | +0.298 |
+| 倒退 | −0.65, 0.0 | 0 | 0.0000 | −0.530 | +0.023 |
+
+四个场景全部无跌倒且外力矩恒为零，平地直行与倒退跟踪良好；左转时前进速度掉到 0.258 m/s，明显低于指令 0.9，是当前主要短板。RL 版本只在平地/默认地形模型上训练评测，尚未跑 ARS 的九类复杂地形图集，也未接入 `play.cmd` 的断腿演示。原有 ARS + 地形控制 + 凸脊校准权重保留为三足试玩与复杂地形评测的默认方案。
+
+~~~powershell
+python -m instantmimic.train --config-name leaper/tripod_rl
+python -m scripts.eval_tripod_rl
+python -m pytest tests/test_leaper_tripod_rl.py -q
+~~~
+
 ## 复现
 
 在项目根目录运行，四足快照需要可用的 CUDA 环境。训练与三足评测使用 CPU。以下命令保留随仓库提交的权重，新的训练文件存放在 logs。默认评测读取已发布的权重和凸脊校准。

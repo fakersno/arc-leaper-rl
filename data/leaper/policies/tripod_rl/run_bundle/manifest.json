@@ -1,0 +1,17 @@
+{
+  "created_at": "2026-12-19T22:38:15.548521",
+  "resolved_seed": 42,
+  "config_path": "data/leaper/policies/tripod_rl/run_bundle\\config\\train_config_resolved.yaml",
+  "source_mjcf_path": "data\\leaper\\tripod_fl.xml",
+  "bundled_mjcf_path": "run_bundle\\mjcf_tree\\data\\leaper\\tripod_fl.xml",
+  "bundled_model_paths": {
+    "env.sim.mjcf_path": "run_bundle\\mjcf_tree\\data\\leaper\\tripod_fl.xml"
+  },
+  "bundled_xml_files": [
+    "run_bundle\\mjcf_tree\\data\\leaper\\tripod_fl.xml"
+  ],
+  "shared_meshdirs": [
+    "data\\leaper\\meshes"
+  ],
+  "task_overrides": []
+}

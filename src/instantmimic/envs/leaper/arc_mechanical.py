@@ -509,20 +509,34 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
         self.amp_module = None
         self._amp_prev_feat = None
         self._amp_curr_feat = None
-        self._amp_step_count = 0
-        if self.amp_weight > 0.0:
+        self._amp_last_trans = None
+        self._amp_valid = None
+        # AMP is a training-only shaping signal: skip it in eval / playback inference mode.
+        if self.amp_weight > 0.0 and torch.is_grad_enabled():
             from .amp import AMPStyleModule, generate_arc_reference_transitions
 
-            ref = generate_arc_reference_transitions(
-                num_samples=4096,
-                dt=float(self.step_dt),
-                stride=self.stride,
-                device=str(self.device),
-                seed=int(self.cfg.seed),
-            )
-            self.amp_module = AMPStyleModule(ref, device=str(self.device))
+            with torch.inference_mode(False), torch.enable_grad():
+                ref = generate_arc_reference_transitions(
+                    num_samples=4096,
+                    dt=float(self.step_dt),
+                    stride=self.stride,
+                    device=str(self.device),
+                    seed=int(self.cfg.seed),
+                )
+                self.amp_module = AMPStyleModule(ref, device=str(self.device))
+                # Pre-calibrate the discriminator boundary on host before the rollout
+                # graph is captured; online updates run in update_amp_discriminator().
+                neg = ref + 0.35 * torch.randn_like(ref)
+                for _ in range(60):
+                    self.amp_module.update(neg, batch_size=256)
             self._amp_prev_feat = torch.zeros((self.num_envs, 27), device=self.device)
             self._amp_curr_feat = torch.zeros((self.num_envs, 27), device=self.device)
+            self._amp_last_trans = torch.zeros(
+                (self.num_envs, 54), device=self.device
+            )
+            self._amp_valid = torch.zeros(
+                self.num_envs, dtype=torch.bool, device=self.device
+            )
             self._amp_just_reset = torch.ones(
                 self.num_envs, dtype=torch.bool, device=self.device
             )
@@ -676,8 +690,6 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
                     int(self.cfg.seed) + 3571,
                 ],
             )
-        if self.amp_module is not None:
-            self._amp_just_reset |= reset_mask
         if self.pounce_prob > 0.0:
             wp.launch(
                 arc_pounce_step,
@@ -767,8 +779,6 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
                     wp.from_torch(reward),
                 ],
             )
-        if self.amp_module is not None:
-            self._amp_just_reset |= reset_mask
         if self.pounce_prob > 0.0:
             wp.launch(
                 arc_pounce_dones_and_reward,
@@ -785,27 +795,39 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
             from .amp import extract_amp_features
 
             self._amp_curr_feat.copy_(extract_amp_features(self.qpos, self.qvel))
-            if self._amp_step_count > 0:
-                valid = ~self._amp_just_reset
-                amp_r = self.amp_module.compute_reward(
-                    self._amp_prev_feat, self._amp_curr_feat
-                )
-                amp_r.masked_fill_(self._amp_just_reset, 0.0)
-                reward.add_(self.amp_weight * amp_r)
-                if self._amp_step_count % 24 == 0 and valid.any():
-                    transitions = torch.cat(
-                        [self._amp_prev_feat[valid], self._amp_curr_feat[valid]], dim=-1
-                    )
-                    self.amp_module.update(transitions)
+            # Mask transitions that start right after a reset or end at one.
+            amp_mask = self._amp_just_reset | self.reset_buf
+            amp_r = self.amp_module.compute_reward(
+                self._amp_prev_feat, self._amp_curr_feat
+            )
+            amp_r.masked_fill_(amp_mask, 0.0)
+            reward.add_(self.amp_weight * amp_r)
+            # Keep the latest transition per env for host-side discriminator updates.
+            self._amp_last_trans[:, :27].copy_(self._amp_prev_feat)
+            self._amp_last_trans[:, 27:].copy_(self._amp_curr_feat)
+            self._amp_valid.copy_(~amp_mask)
             self._amp_prev_feat.copy_(self._amp_curr_feat)
             self._amp_just_reset.zero_()
-            self._amp_step_count += 1
         return reward
+
+    def update_amp_discriminator(
+        self, batch_size: int = 256, updates: int = 2
+    ) -> dict[str, float] | None:
+        """Online AMP update outside CUDA graph capture (called once per rollout)."""
+        if self.amp_module is None:
+            return None
+        metrics = None
+        for _ in range(updates):
+            transitions = self._amp_last_trans[self._amp_valid].detach()
+            if transitions.shape[0] == 0:
+                break
+            metrics = self.amp_module.update(transitions, batch_size=batch_size)
+        return metrics
 
     def _get_dones(self):
         terminated, truncated = super()._get_dones()
         if self.amp_module is not None:
-            self._amp_just_reset |= reset_mask
+            self._amp_just_reset |= terminated | truncated
         if self.pounce_prob > 0.0:
             wp.launch(
                 arc_pounce_dones_and_reward,

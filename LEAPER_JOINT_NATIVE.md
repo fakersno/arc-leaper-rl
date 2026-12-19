@@ -111,3 +111,17 @@ python -m scripts.measure_leaper_motion --checkpoint data/leaper/policies/joint_
 python -m instantmimic.train --config-name leaper/joint_native_dr
 play.cmd joint_native
 ```
+
+## 轻量 AMP 判据与去相位观测
+
+`config/leaper/joint_native_amp.yaml` 在 DR v2 基础上把 `direct_teacher_weight` 置 0、`amp_weight` 设为 0.8，并用 `no_phase_obs: true` 把观测 `49:51` 的相位时钟置零，让策略只靠运动风格与任务回报学习步态。判别器（`src/instantmimic/envs/leaper/amp.py`）为 54 维转移输入（两帧 27 维特征：12 关节角、缩放关节速度、机身垂向/滚转/俯仰速度）的三层 MLP，参考样本取自 `arc_style_gait` 的原地/走/小跑/倒退/转向混合步态。
+
+- CUDA 图约束：`_get_rewards` 内只做前向打分与掩码（判别器更新含 `.item()` 与优化器，不能进图）。环境初始化时在 host 上预校准 60 步；每个 rollout 结束后由 `rollout.collect()` 调用 `env.update_amp_discriminator()` 在 host 上用最近一步有效转移更新 2 次（batch 256）。
+- 转移掩码排除刚重置或本步终止的环境（`_amp_just_reset | reset_buf`），避免跨回合拼接的伪转移进入回报与判别器。
+- 评测/回放处于 `torch.inference_mode()` 时不构建判别器（AMP 仅作训练塑形），不影响加载同一份 run_bundle 配置。
+- 训练结果（1500 轮，6 分 59 秒，36.86M 帧，最佳平均回报 3248.5 @ 1440）：在验证图集 seed 114619 上 `scripts/score_feral.py` 测得均分 0.920、通过率 0.9375，与 DR v2（0.920 / 0.941）基本持平；权重保留在 `logs/ppo/leaper/joint_native_amp/2026-12-19_22-56-52_ppo_custom_joint_native_amp/checkpoints/agent_iter_1500.pt`，未替换默认发布权重。`tests/test_leaper_amp.py` 覆盖判别器区分度、特征维度、环境集成与 host 更新（3 项全过）。
+
+```powershell
+python -m instantmimic.train --config-name leaper/joint_native_amp
+python -m scripts.score_feral logs/ppo/leaper/joint_native_amp/2026-12-19_22-56-52_ppo_custom_joint_native_amp/checkpoints/agent_iter_1500.pt
+```

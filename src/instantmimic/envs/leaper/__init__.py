@@ -91,3 +91,9 @@ gym.register(
     entry_point="instantmimic.envs.leaper.arc_mechanical:ArcMechanicalTurnEnv",
     disable_env_checker=True,
 )
+
+gym.register(
+    id="Leaper-TripodRL-v0",
+    entry_point="instantmimic.envs.leaper.tripod_rl:TripodRLEnv",
+    disable_env_checker=True,
+)
