@@ -1,0 +1,40 @@
+# @package _global_
+# Balanced physical domain randomization (friction + body mass + actuator gain + pushes)
+# with moderate slip penalty to preserve >=0.92+ rough terrain score while reducing trot slip.
+defaults:
+  - joint_native
+  - _self_
+seed: 42
+env:
+  direct_control: true
+  direct_anneal_start: -1
+  direct_anneal_steps: 1
+  direct_teacher_weight: 0.22
+  support_slip_weight: 0.36
+  support_slip_cap: 2.5
+  friction_range: 0.35
+  mass_range: 0.15
+  push_prob: 0.04
+  push_interval: 120
+  push_vel_xy: 0.65
+  push_vel_yaw: 0.30
+  action_gain_range: 0.12
+  obs_noise_std: 0.010
+agent:
+  learning_rate:
+    initial: 0.00003
+    bounds: [0.000008, 0.00005]
+trainer:
+  max_iterations: 2000
+  stopping:
+    timeout_seconds: 540.0
+  initialization:
+    type: policy_init
+    checkpoint: data/leaper/policies/joint_native/checkpoints/agent_iter_3000.pt
+experiment:
+  directory: leaper/joint_native_dr_v2
+  name: joint_native_dr_v2
+  write_interval: 100
+  checkpoint:
+    periodic:
+      interval: 500

@@ -504,6 +504,28 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
         self.obs_noise_std = float(cfg.get("obs_noise_std", 0.0))
         self.friction_range = float(cfg.get("friction_range", 0.0))
         self.mass_range = float(cfg.get("mass_range", 0.0))
+        self.no_phase_obs = bool(cfg.get("no_phase_obs", False))
+        self.amp_weight = float(cfg.get("amp_weight", 0.0))
+        self.amp_module = None
+        self._amp_prev_feat = None
+        self._amp_curr_feat = None
+        self._amp_step_count = 0
+        if self.amp_weight > 0.0:
+            from .amp import AMPStyleModule, generate_arc_reference_transitions
+
+            ref = generate_arc_reference_transitions(
+                num_samples=4096,
+                dt=float(self.step_dt),
+                stride=self.stride,
+                device=str(self.device),
+                seed=int(self.cfg.seed),
+            )
+            self.amp_module = AMPStyleModule(ref, device=str(self.device))
+            self._amp_prev_feat = torch.zeros((self.num_envs, 27), device=self.device)
+            self._amp_curr_feat = torch.zeros((self.num_envs, 27), device=self.device)
+            self._amp_just_reset = torch.ones(
+                self.num_envs, dtype=torch.bool, device=self.device
+            )
         self.action_gain = torch.ones((self.num_envs, 12), device=self.device)
         self._action_gain = wp.from_torch(self.action_gain)
         self._base_friction = None
@@ -624,6 +646,8 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
                     int(self.cfg.seed) + 7919,
                 ],
             )
+        if self.no_phase_obs:
+            result["policy"][:, 49:51] = 0.0
         return result
 
     def _apply_action(self):
@@ -652,6 +676,8 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
                     int(self.cfg.seed) + 3571,
                 ],
             )
+        if self.amp_module is not None:
+            self._amp_just_reset |= reset_mask
         if self.pounce_prob > 0.0:
             wp.launch(
                 arc_pounce_step,
@@ -741,6 +767,8 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
                     wp.from_torch(reward),
                 ],
             )
+        if self.amp_module is not None:
+            self._amp_just_reset |= reset_mask
         if self.pounce_prob > 0.0:
             wp.launch(
                 arc_pounce_dones_and_reward,
@@ -753,10 +781,31 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
                     wp.from_torch(reward),
                 ],
             )
+        if self.amp_module is not None:
+            from .amp import extract_amp_features
+
+            self._amp_curr_feat.copy_(extract_amp_features(self.qpos, self.qvel))
+            if self._amp_step_count > 0:
+                valid = ~self._amp_just_reset
+                amp_r = self.amp_module.compute_reward(
+                    self._amp_prev_feat, self._amp_curr_feat
+                )
+                amp_r.masked_fill_(self._amp_just_reset, 0.0)
+                reward.add_(self.amp_weight * amp_r)
+                if self._amp_step_count % 24 == 0 and valid.any():
+                    transitions = torch.cat(
+                        [self._amp_prev_feat[valid], self._amp_curr_feat[valid]], dim=-1
+                    )
+                    self.amp_module.update(transitions)
+            self._amp_prev_feat.copy_(self._amp_curr_feat)
+            self._amp_just_reset.zero_()
+            self._amp_step_count += 1
         return reward
 
     def _get_dones(self):
         terminated, truncated = super()._get_dones()
+        if self.amp_module is not None:
+            self._amp_just_reset |= reset_mask
         if self.pounce_prob > 0.0:
             wp.launch(
                 arc_pounce_dones_and_reward,
@@ -775,6 +824,8 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
         super()._reset_idx(reset_mask)
         if self.cloud_cache is not None:
             self.cloud_cache.masked_fill_(reset_mask[:, None, None], 0)
+        if self.amp_module is not None:
+            self._amp_just_reset |= reset_mask
         if self.pounce_prob > 0.0:
             self.pounce_timer.masked_fill_(reset_mask, 0)
             wp.to_torch(self.mjw_data.qfrc_applied)[reset_mask] = 0.0

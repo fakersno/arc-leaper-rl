@@ -7,6 +7,8 @@ from instantmimic.envs.leaper.arc_mechanical import (
     apply_obs_noise_kernel,
     apply_push_disturbance_kernel,
     randomize_action_gain_kernel,
+    randomize_friction_kernel,
+    randomize_mass_kernel,
     scale_ctrl_gain_kernel,
 )
 from instantmimic.envs.leaper.natural import support_cost
@@ -115,3 +117,53 @@ def test_support_cost_slip_weight_scales_penalty():
     wp.launch(support_cost, n, inputs=common + [0.24, 2.0, wp.from_torch(r_low)])
     wp.launch(support_cost, n, inputs=common + [0.55, 3.0, wp.from_torch(r_high)])
     assert float(r_high[0]) < float(r_low[0])
+
+
+def test_friction_and_mass_randomization():
+    n, ngeom, nbody = 16, 8, 6
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    wp.init()
+    mask = torch.zeros(n, dtype=torch.bool, device=device)
+    mask[:10] = True
+    counter = torch.tensor([15], dtype=torch.int32, device=device)
+
+    base_f = torch.tensor([[1.0, 0.01, 0.001]] * ngeom, dtype=torch.float32, device=device)
+    geom_f = base_f.unsqueeze(0).expand(n, -1, 3).clone()
+    wp.launch(
+        randomize_friction_kernel,
+        (n, ngeom),
+        inputs=[
+            wp.from_torch(mask),
+            wp.from_torch(base_f, dtype=wp.vec3),
+            wp.from_torch(geom_f, dtype=wp.vec3),
+            0.35,
+            wp.from_torch(counter),
+            77,
+        ],
+    )
+    assert torch.allclose(geom_f[10:, :, 0], torch.ones((6, ngeom), device=device))
+    assert float(geom_f[:10, :, 0].min()) >= 0.65 - 1e-5
+    assert float(geom_f[:10, :, 0].max()) <= 1.35 + 1e-5
+    assert float(geom_f[:10, :, 0].std()) > 0.05
+
+    base_m = torch.full((nbody,), 10.0, dtype=torch.float32, device=device)
+    body_m = base_m.unsqueeze(0).expand(n, -1).clone()
+    wp.launch(
+        randomize_mass_kernel,
+        (n, nbody),
+        inputs=[
+            wp.from_torch(mask),
+            wp.from_torch(base_m),
+            wp.from_torch(body_m),
+            0.20,
+            wp.from_torch(counter),
+            88,
+        ],
+    )
+    # World body (index 0) remains untouched; unmasked envs remain untouched.
+    assert torch.allclose(body_m[:, 0], torch.full((n,), 10.0, device=device))
+    assert torch.allclose(body_m[10:, 1:], torch.full((6, nbody - 1), 10.0, device=device))
+    assert float(body_m[:10, 1:].min()) >= 8.0 - 1e-4
+    assert float(body_m[:10, 1:].max()) <= 12.0 + 1e-4
+    assert float(body_m[:10, 1:].std()) > 0.2
+

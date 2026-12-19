@@ -83,15 +83,17 @@ env:
   direct_anneal_steps: 1
   direct_scale_from: 0.35
   direct_scale_to: 0.8
-  direct_teacher_weight: 0.2
-  support_slip_weight: 0.55
-  support_slip_cap: 3.0
-  push_prob: 0.08
+  direct_teacher_weight: 0.22
+  support_slip_weight: 0.36
+  support_slip_cap: 2.5
+  friction_range: 0.35
+  mass_range: 0.15
+  push_prob: 0.04
   push_interval: 120
-  push_vel_xy: 0.75
-  push_vel_yaw: 0.35
+  push_vel_xy: 0.65
+  push_vel_yaw: 0.3
   action_gain_range: 0.12
-  obs_noise_std: 0.012
+  obs_noise_std: 0.01
 models:
   shared: false
   actor:
@@ -159,10 +161,10 @@ trainer:
   stopping:
     type: time_budget
     warmup_iterations: 0
-    timeout_seconds: 600.0
+    timeout_seconds: 540.0
 experiment:
-  directory: leaper/joint_native_dr
-  name: joint_native_dr
+  directory: leaper/joint_native_dr_v2
+  name: joint_native_dr_v2
   logger:
     type: tensorboard
   write_interval: 100
