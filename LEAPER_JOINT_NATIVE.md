@@ -105,11 +105,36 @@ python -m scripts.measure_leaper_motion --checkpoint data/leaper/policies/joint_
 | 平地连续测试 / 转向测试跌倒 | 0 / 0 | 0 / 0 | 0 / — |
 | 小跑转向峰值偏航角速度 | 0.42–0.49 rad/s | **0.71–0.86 rad/s** | — |
 
-说明：v2 在保留 ±35% 地面摩擦随机化、±15% 连杆质量随机化、±12% 执行器增益随机化、随机推搡和观测噪声的同时，将滑动惩罚调至平衡档（`0.36`），成功将复杂地形通过率拉回 `0.941`（均分 `0.920`），并将小跑滑动腰斩至 `0.285 m/s`（低于 IK 残差基线的 `0.316 m/s`）。`play.cmd` 选项 **9** 默认启动该最新权重。
+说明：v2 在保留 ±35% 地面摩擦随机化、±15% 连杆质量随机化、±12% 执行器增益随机化、随机推搡和观测噪声的同时，将滑动惩罚调至平衡档（`0.36`），成功将复杂地形通过率拉回 `0.941`（均分 `0.920`），并将小跑滑动腰斩至 `0.285 m/s`（低于 IK 残差基线的 `0.316 m/s`）。权重保留在 `data/leaper/policies/joint_native_dr/checkpoints/agent_iter_2000.pt`。
 
 ```powershell
 python -m instantmimic.train --config-name leaper/joint_native_dr
 play.cmd joint_native
+```
+
+### 倒车指令覆盖与 v3/v4 融合（当前默认 v3）
+
+平地对齐诊断（`scripts/eval_leaper_suite.py`）暴露两个问题：① 训练指令采样的倒车范围为 `[-0.9, -0.3] m/s` 且仅约 10% 时段，评测的 −1.2 m/s 属于分布外，导致 v2 倒车接触滑动 0.485 m/s；② 仅用最后一帧转移训练 AMP 等调参需统一口径复测。
+
+- 将 `terrain_kernels.command_kernel` 的倒车采样改为 `[-1.35, -0.35] m/s`、占比约 15%；`joint_native_dr_v3` 从 v2 发布权重微调 1500 轮：地形三 seed 均分略升（0.912 → 0.915），平地倒车滑动 0.485→0.160，但小跑滑动 0.374 明显回退。
+- `joint_native_dr_v4` 从 v3 最佳权重微调 800 轮并加大滑动惩罚（0.62）：小跑滑动降到 0.119，但倒车滑动回到 0.448、单 seed 地形 0.922。
+- 参照模型汤（`scripts/average_policy_checkpoints.py`）对 v3/v4 权重按 `alpha=0.7`（偏 v3）融合并同步平均观测缩放器统计量，得到发布权重 `data/leaper/policies/joint_native_dr_v3/checkpoints/best_agent.pt`（`play.cmd` 选项 9 默认；旧 v2 与单模型 v3/v4 保留在 `joint_native_dr/` 与 `logs/`）。
+
+三 seed 验证图集（`scripts/score_feral.py --seed 114619/911/1499`）：
+
+| 指标 | DR v2 | DR v3 融合（发布） |
+|---|---:|---:|
+| 图集均分（3 seed 平均） | 0.912 | **0.919** |
+| 图集通过率（3 seed 平均） | 0.933 | **0.938** |
+| 单 seed（114619） | 0.920 / 0.941 | **0.929 / 0.948** |
+| 单 seed（911） | **0.914 / 0.934** | 0.905 / 0.924 |
+| 单 seed（1499） | 0.902 / 0.924 | **0.923 / 0.941** |
+
+平地 6 段诊断（同一权重，0 跌倒）：walk 1.511 m/s / 滑动 0.212；walk_turn 1.486 / 偏航 0.371（目标 0.42）/ 滑动 0.239；trot 3.467 / 滑动 0.225；trot_turn 偏航 −0.209（目标 −0.30）/ 滑动 0.195；reverse −1.094（目标 −1.20）/ 滑动 0.146。相比 v2：倒车滑动 −70%、小跑滑动 −9%、小跑转向滑动 −32%，代价是 911 种子略低与转向偏航略偏小；这是当前在统一口径下最均衡的发布权重。
+
+```powershell
+python -m scripts.eval_leaper_suite data/leaper/policies/joint_native_dr_v3/checkpoints/best_agent.pt
+python -m scripts.average_policy_checkpoints A.pt B.pt --alpha 0.7 --out data/leaper/policies/joint_native_dr_v3/checkpoints/best_agent.pt
 ```
 
 ## 轻量 AMP 判据与去相位观测

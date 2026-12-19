@@ -127,8 +127,8 @@ def command_kernel(
         command[e, 2] = 0.0
         if mode > 0.15:
             command[e, 0] = wp.randf(rng, 0.35, top)
-            if mode > 0.90:
-                command[e, 0] = -wp.randf(rng, 0.3, 0.9)
+            if mode > 0.85:
+                command[e, 0] = -wp.randf(rng, 0.35, 1.35)
             if wp.randf(rng) > 0.45:
                 command[e, 2] = wp.randf(rng, -0.6, 0.6)
         elif mode > 0.08:

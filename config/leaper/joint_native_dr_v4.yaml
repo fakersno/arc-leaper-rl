@@ -1,0 +1,26 @@
+# @package _global_
+# DR v3 fine-tune with stronger slip penalty to recover trot slip while
+# keeping wider reverse command coverage.
+defaults:
+  - joint_native_dr_v3
+  - _self_
+seed: 42
+env:
+  direct_control: true
+  direct_teacher_weight: 0.20
+  support_slip_weight: 0.62
+  support_slip_cap: 3.0
+trainer:
+  max_iterations: 800
+  stopping:
+    timeout_seconds: 420.0
+  initialization:
+    type: policy_init
+    checkpoint: logs/ppo/leaper/joint_native_dr_v3/2026-12-20_00-35-14_ppo_custom_joint_native_dr_v3/checkpoints/best_agent.pt
+experiment:
+  directory: leaper/joint_native_dr_v4
+  name: joint_native_dr_v4
+  write_interval: 100
+  checkpoint:
+    periodic:
+      interval: 400

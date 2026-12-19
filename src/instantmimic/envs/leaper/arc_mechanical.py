@@ -599,7 +599,9 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
                     extract_scene_obbs(self.model), device=self.device, dtype=torch.float32
                 )
                 self.cloud_spheres = torch.zeros(
-                    (0, 4), device=self.device, dtype=torch.float32
+                    (int(cfg.get("cloud_sphere_capacity", 16)), 4),
+                    device=self.device,
+                    dtype=torch.float32,
                 )
             self.cloud_boxes = torch.tensor(
                 bounds, device=self.device, dtype=torch.float32
@@ -616,6 +618,27 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
                     self.spawn[:, 1] = -9 + (ids % 30)
                     self.spawn[:, 3] = (ids % 13 - 6) * 0.08
             self.cloud_cache = torch.zeros((self.num_envs, 512, 4), device=self.device)
+
+    def set_cloud_spheres(self, spheres=None) -> None:
+        """Update dynamic sphere obstacles (M, 4: cx, cy, cz, radius) in place.
+
+        Rows past M (or all rows when ``spheres is None``) are zeroed; the
+        raycast kernel ignores radius <= 0, so the tensor shape stays fixed
+        for CUDA graph playback.
+        """
+        if self.cloud_spheres is None:
+            raise RuntimeError("Dynamic spheres require cloud_3d / rotated-box lidar")
+        self.cloud_spheres.zero_()
+        if spheres is None:
+            return
+        rows = torch.as_tensor(spheres, device=self.device, dtype=torch.float32)
+        rows = rows.reshape(-1, 4)
+        if rows.shape[0] > self.cloud_spheres.shape[0]:
+            raise ValueError(
+                f"Too many spheres ({rows.shape[0]}); capacity is {self.cloud_spheres.shape[0]}"
+            )
+        if rows.shape[0]:
+            self.cloud_spheres[: rows.shape[0]].copy_(rows)
 
     def _get_observations(self):
         result = super()._get_observations()

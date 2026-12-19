@@ -163,13 +163,14 @@ def nearest_sphere(
             origin[2] - spheres[i, 2],
         )
         r = spheres[i, 3]
-        b = wp.dot(oc, direction)
-        c = wp.dot(oc, oc) - r * r
-        disc = b * b - c
-        if disc >= 0.0:
-            t = -b - wp.sqrt(disc)
-            if t >= 0.0 and t < limit:
-                limit = t
+        if r > 0.0:
+            b = wp.dot(oc, direction)
+            c = wp.dot(oc, oc) - r * r
+            disc = b * b - c
+            if disc >= 0.0:
+                t = -b - wp.sqrt(disc)
+                if t >= 0.0 and t < limit:
+                    limit = t
     return limit
 
 

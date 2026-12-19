@@ -1,0 +1,31 @@
+# @package _global_
+# DR v2 fine-tune with wider reverse command coverage (up to -1.35 m/s, 15% share)
+# targeting the flat reverse tracking/slip gap.
+defaults:
+  - joint_native_dr_v2
+  - _self_
+seed: 42
+env:
+  direct_control: true
+  direct_teacher_weight: 0.20
+  support_slip_weight: 0.42
+  support_slip_cap: 2.8
+  friction_range: 0.35
+  mass_range: 0.15
+  push_prob: 0.04
+  action_gain_range: 0.12
+  obs_noise_std: 0.010
+trainer:
+  max_iterations: 1500
+  stopping:
+    timeout_seconds: 540.0
+  initialization:
+    type: policy_init
+    checkpoint: data/leaper/policies/joint_native_dr/checkpoints/agent_iter_2000.pt
+experiment:
+  directory: leaper/joint_native_dr_v3
+  name: joint_native_dr_v3
+  write_interval: 100
+  checkpoint:
+    periodic:
+      interval: 500

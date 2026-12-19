@@ -8,7 +8,7 @@ from pathlib import Path
 
 FERAL = Path("data/leaper/policies/feral_endurance/checkpoints/agent_iter_74104.pt")
 JOINT_NATIVE = Path("data/leaper/policies/joint_native/checkpoints/agent_iter_3000.pt")
-JOINT_NATIVE_DR = Path("data/leaper/policies/joint_native_dr/checkpoints/agent_iter_2000.pt")
+JOINT_NATIVE_DR = Path("data/leaper/policies/joint_native_dr_v3/checkpoints/best_agent.pt")
 CLOUD = Path("data/leaper/policies/cloud/checkpoints/agent_iter_40.pt")
 PURSUIT = Path("data/leaper/policies/pursuit/checkpoints/agent_iter_240.pt")
 ARC_BEAST_STRAIGHT = Path(

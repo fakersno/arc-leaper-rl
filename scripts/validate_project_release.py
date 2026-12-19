@@ -13,6 +13,7 @@ def main():
     weights = {
         "data/leaper/policies/rough/checkpoints/agent_iter_480.pt": "9e87c54d4905ec51efe205cd9b8089e935d66535948f3693862f390471b3f927",
         "data/leaper/policies/joint_native_dr/checkpoints/agent_iter_2000.pt": "b59a891d64a9dd6c1e681948eae841dc14c0665da884cd77d60601bf5285134f",
+        "data/leaper/policies/joint_native_dr_v3/checkpoints/best_agent.pt": "3257817a59e96122751c187b027831fba36f8360e486cb098bb683c22e9e2ed8",
         "data/leaper/policies/joint_native/checkpoints/agent_iter_3000.pt": "f3d01623cd365eaeea84d2ed3dff15f830317e5e6a74d2bdacb53b99f9ba3fdc",
         "data/leaper/policies/feral_endurance/checkpoints/agent_iter_74104.pt": "0422ef08450d2bf45708a8bf66c7a6205d8afaeec2ed2c7b5bc443129087d64d",
         "data/leaper/policies/feral_field/checkpoints/agent_iter_150.pt": "ab4ad1bb10ce8304fc066c0e04164afe076e28d3109425e690872de15b17a99f",
