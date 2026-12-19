@@ -52,7 +52,7 @@
 
 ### 纯策略直驱（joint_native）
 
-[去参考退火实验](LEAPER_JOINT_NATIVE.md)把 IK 步态参考从控制回路移到训练奖励里：退火期 `ctrl = (1−ramp)·IK参考 + ramp·中立站姿 + 缩放·动作`，6000 轮后 ramp=1，策略直接输出 12 个关节目标角。最终权重 `data/leaper/policies/joint_native/checkpoints/agent_iter_3000.pt` 在验证图集（3 种子 × 3 次重复）上平均通过率 0.951、评分 0.926，与 IK 残差基线（通过率 0.945、评分 0.925）统计持平（单次评测波动约 ±0.01）；平地连续走跑停 12 段与转向 32 段 0 跌倒，行走接触滑动 0.144 m/s（单次测量，残差基线 0.281）。`play.cmd models` 或菜单 6 可选中该模型试玩；尚未替换默认入口。
+[纯模型驱动 vs IK 残差一页对照](LEAPER_DRIVE_MODES.md) · [去参考退火实验](LEAPER_JOINT_NATIVE.md)把 IK 步态参考从控制回路移到训练奖励里：退火期 `ctrl = (1−ramp)·IK参考 + ramp·中立站姿 + 缩放·动作`，6000 轮后 ramp=1，策略直接输出 12 个关节目标角。最终权重 `data/leaper/policies/joint_native/checkpoints/agent_iter_3000.pt` 在验证图集（3 种子 × 3 次重复）上平均通过率 0.951、评分 0.926，与 IK 残差基线（通过率 0.945、评分 0.925）统计持平（单次评测波动约 ±0.01）；平地连续走跑停 12 段与转向 32 段 0 跌倒，行走接触滑动 0.144 m/s（单次测量，残差基线 0.281）。`play.cmd models` 或菜单 6 可选中该模型试玩；尚未替换默认入口。
 
 ## 模式 7 · 点云感知
 
