@@ -1,0 +1,22 @@
+# @package _global_
+# AMP style fine-tune from the DR v2 policy with lighter style weight.
+defaults:
+  - joint_native_amp
+  - _self_
+seed: 42
+env:
+  amp_weight: 0.35
+trainer:
+  max_iterations: 1000
+  stopping:
+    timeout_seconds: 420.0
+  initialization:
+    type: policy_init
+    checkpoint: data/leaper/policies/joint_native_dr/checkpoints/agent_iter_2000.pt
+experiment:
+  directory: leaper/joint_native_amp_v2
+  name: joint_native_amp_v2
+  write_interval: 100
+  checkpoint:
+    periodic:
+      interval: 500

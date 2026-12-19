@@ -1,0 +1,29 @@
+# @package _global_
+# Unassisted tripod RL with joint forward*yaw tracking bonus (avoids pivot-only turn).
+defaults:
+  - tripod_rl
+  - _self_
+seed: 42
+env:
+  cmd_interval: 75
+  turn_cmd_max: 0.5
+  turn_prob: 0.5
+  fwd_track_weight: 3.0
+  yaw_track_weight: 2.0
+  joint_track_weight: 1.8
+  fwd_lin_penalty: 0.0
+  yaw_lin_penalty: 0.0
+trainer:
+  max_iterations: 5000
+  stopping:
+    timeout_seconds: 900.0
+  initialization:
+    type: policy_init
+    checkpoint: data/leaper/policies/tripod_rl/checkpoints/agent_iter_1500.pt
+experiment:
+  directory: leaper/tripod_rl_v3
+  name: tripod_rl_v3
+  write_interval: 100
+  checkpoint:
+    periodic:
+      interval: 1000

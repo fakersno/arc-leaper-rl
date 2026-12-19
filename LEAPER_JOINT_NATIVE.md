@@ -114,14 +114,28 @@ play.cmd joint_native
 
 ## 轻量 AMP 判据与去相位观测
 
-`config/leaper/joint_native_amp.yaml` 在 DR v2 基础上把 `direct_teacher_weight` 置 0、`amp_weight` 设为 0.8，并用 `no_phase_obs: true` 把观测 `49:51` 的相位时钟置零，让策略只靠运动风格与任务回报学习步态。判别器（`src/instantmimic/envs/leaper/amp.py`）为 54 维转移输入（两帧 27 维特征：12 关节角、缩放关节速度、机身垂向/滚转/俯仰速度）的三层 MLP，参考样本取自 `arc_style_gait` 的原地/走/小跑/倒退/转向混合步态。
+`config/leaper/joint_native_amp.yaml` 在 DR v2 基础上把 `direct_teacher_weight` 置 0、`amp_weight` 设为 0.8，并用 `no_phase_obs: true` 把观测 `49:51` 的相位时钟置零，让策略只靠运动风格与任务回报学习步态。判别器（`src/instantmimic/envs/leaper/amp.py`）为 54 维转移输入（两帧 27 维特征：12 关节角、缩放关节速度、缩放机身角速度 `qvel[3:6]`）的三层 MLP，参考样本取自 `arc_style_gait` 的原地/走/小跑/倒退/转向混合步态。
 
-- CUDA 图约束：`_get_rewards` 内只做前向打分与掩码（判别器更新含 `.item()` 与优化器，不能进图）。环境初始化时在 host 上预校准 60 步；每个 rollout 结束后由 `rollout.collect()` 调用 `env.update_amp_discriminator()` 在 host 上用最近一步有效转移更新 2 次（batch 256）。
+- CUDA 图约束：`_get_rewards` 内只做前向打分与掩码（判别器更新含 `.item()` 与优化器，不能进图）。环境初始化时在 host 上预校准 60 步；`_get_rewards` 同时把每个控制步的转移与有效掩码写入长度 24 的环形缓存（`index_copy_` + 设备端游标，可被图捕获）。每个 rollout 结束后由 `rollout.collect()` 调用 `env.update_amp_discriminator()`，在 host 上从整段 rollout 的有效转移中采样更新 8 次（batch 512）。
 - 转移掩码排除刚重置或本步终止的环境（`_amp_just_reset | reset_buf`），避免跨回合拼接的伪转移进入回报与判别器。
 - 评测/回放处于 `torch.inference_mode()` 时不构建判别器（AMP 仅作训练塑形），不影响加载同一份 run_bundle 配置。
-- 训练结果（1500 轮，6 分 59 秒，36.86M 帧，最佳平均回报 3248.5 @ 1440）：在验证图集 seed 114619 上 `scripts/score_feral.py` 测得均分 0.920、通过率 0.9375，与 DR v2（0.920 / 0.941）基本持平；权重保留在 `logs/ppo/leaper/joint_native_amp/2026-12-19_22-56-52_ppo_custom_joint_native_amp/checkpoints/agent_iter_1500.pt`，未替换默认发布权重。`tests/test_leaper_amp.py` 覆盖判别器区分度、特征维度、环境集成与 host 更新（3 项全过）。
+- 实验结论（均为 seed 114619 验证图集，`scripts/score_feral.py`）：
+  - 旧版（每 rollout 2 次更新、只看每环境最后一帧、`amp_weight 0.8`）：均分 0.920、通过率 0.9375，与 DR v2（0.920 / 0.941）持平。
+  - 新版（全 rollout 环形缓存 + 8 次更新 + 角速度切片修正，仍 `amp_weight 0.8`，1500 轮预算跑到 1441 轮）：均分 0.900、通过率 0.9236，平地小跑滑动 0.264 m/s，变差。
+  - `joint_native_amp_v2`（从 DR v2 发布权重出发、`amp_weight 0.35` 微调 1000 轮）：均分 0.885、通过率 0.9028，同样没有收益。两份新权重都保留在 `logs/ppo/leaper/joint_native_amp*/`，未发布，默认仍为 DR v2。
+  - 结论：在参考动作仍是合成的 `arc_style_gait` 轨迹、特征仅 27 维关节/角速度的情况下，加码 AMP 判别器训练不会改善地形表现，反而与任务回报冲突。后续需要真实参考动作、更丰富的状态特征（足端接触/轨迹、机身高度、能耗）以及条件化参考后再启用；当前 AMP 管线保留为实验开关。`tests/test_leaper_amp.py` 覆盖判别器区分度、特征维度、环境集成与 host 更新（3 项全过）。
+
+平地诊断套件 `scripts/eval_leaper_suite.py` 用同一口径（6 s 序列分段、机体前向速度、足端接触点速度滑动）对齐不同策略，可重复对比改动前后：
+
+| 指标 | joint_native | DR v2 | AMP 旧版 | AMP 新版 0.8 |
+|---|---:|---:|---:|---:|
+| 平地行走 1.5 m/s 滑动 | 0.306 | **0.170** | 0.187 | 0.232 |
+| 平地小跑 3.5 m/s 滑动 | 0.266 | 0.248 | **0.196** | 0.264 |
+| 小跑转向滑动 | 0.075 | 0.286 | 0.564 | 0.625 |
+| 倒退滑动 | 0.256 | 0.485 | 0.408 | 0.439 |
+| 全部场景跌倒 | 0/6 | 0/6 | 0/6 | 0/6 |
 
 ```powershell
 python -m instantmimic.train --config-name leaper/joint_native_amp
-python -m scripts.score_feral logs/ppo/leaper/joint_native_amp/2026-12-19_22-56-52_ppo_custom_joint_native_amp/checkpoints/agent_iter_1500.pt
+python -m scripts.eval_leaper_suite data/leaper/policies/joint_native/checkpoints/agent_iter_3000.pt data/leaper/policies/joint_native_dr/checkpoints/agent_iter_2000.pt
 ```

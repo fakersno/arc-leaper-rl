@@ -453,6 +453,8 @@ def randomize_mass_kernel(
 class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
     """ARC-inspired mechanical locomotion with closed-loop servo and air-time rewards."""
 
+    _AMP_HISTORY = 24
+
     terrain_command_kernel = moderate_commands
     gait_kernel = arc_style_gait
     gait_parameters = (0.72, 0.20, 0.12, 0.4, 1.6)
@@ -509,8 +511,9 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
         self.amp_module = None
         self._amp_prev_feat = None
         self._amp_curr_feat = None
-        self._amp_last_trans = None
-        self._amp_valid = None
+        self._amp_hist = None
+        self._amp_hist_valid = None
+        self._amp_cursor = None
         # AMP is a training-only shaping signal: skip it in eval / playback inference mode.
         if self.amp_weight > 0.0 and torch.is_grad_enabled():
             from .amp import AMPStyleModule, generate_arc_reference_transitions
@@ -531,11 +534,17 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
                     self.amp_module.update(neg, batch_size=256)
             self._amp_prev_feat = torch.zeros((self.num_envs, 27), device=self.device)
             self._amp_curr_feat = torch.zeros((self.num_envs, 27), device=self.device)
-            self._amp_last_trans = torch.zeros(
-                (self.num_envs, 54), device=self.device
+            # Ring of the last 24 rollout transitions per env (CUDA-graph safe).
+            self._amp_hist = torch.zeros(
+                (self._AMP_HISTORY, self.num_envs, 54), device=self.device
             )
-            self._amp_valid = torch.zeros(
-                self.num_envs, dtype=torch.bool, device=self.device
+            self._amp_hist_valid = torch.zeros(
+                (self._AMP_HISTORY, self.num_envs),
+                dtype=torch.bool,
+                device=self.device,
+            )
+            self._amp_cursor = torch.zeros(
+                (), dtype=torch.long, device=self.device
             )
             self._amp_just_reset = torch.ones(
                 self.num_envs, dtype=torch.bool, device=self.device
@@ -802,25 +811,27 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
             )
             amp_r.masked_fill_(amp_mask, 0.0)
             reward.add_(self.amp_weight * amp_r)
-            # Keep the latest transition per env for host-side discriminator updates.
-            self._amp_last_trans[:, :27].copy_(self._amp_prev_feat)
-            self._amp_last_trans[:, 27:].copy_(self._amp_curr_feat)
-            self._amp_valid.copy_(~amp_mask)
+            # Ring the transition for host-side discriminator updates.
+            trans = torch.cat([self._amp_prev_feat, self._amp_curr_feat], dim=-1)
+            slot = self._amp_cursor.view(1)
+            self._amp_hist.index_copy_(0, slot, trans.unsqueeze(0))
+            self._amp_hist_valid.index_copy_(0, slot, (~amp_mask).unsqueeze(0))
+            self._amp_cursor.add_(1).remainder_(self._AMP_HISTORY)
             self._amp_prev_feat.copy_(self._amp_curr_feat)
             self._amp_just_reset.zero_()
         return reward
 
     def update_amp_discriminator(
-        self, batch_size: int = 256, updates: int = 2
+        self, batch_size: int = 512, updates: int = 8
     ) -> dict[str, float] | None:
         """Online AMP update outside CUDA graph capture (called once per rollout)."""
         if self.amp_module is None:
             return None
+        transitions = self._amp_hist[self._amp_hist_valid].detach()
+        if transitions.shape[0] == 0:
+            return None
         metrics = None
         for _ in range(updates):
-            transitions = self._amp_last_trans[self._amp_valid].detach()
-            if transitions.shape[0] == 0:
-                break
             metrics = self.amp_module.update(transitions, batch_size=batch_size)
         return metrics
 

@@ -28,7 +28,7 @@ def main():
         "data/leaper/policies/contact/checkpoints/agent_iter_80.pt": "89e131a8e90aa265b07546c571741c3a71af95577dbdad143653b90abbb83082",
         "data/leaper/policies/steering/checkpoints/agent_iter_240.pt": "32023ec41519f7b9a43cf91b4bcff30abfde28ef3dd9673f906eba8f7c641d0d",
         "data/leaper/policies/tripod/ars.npy": "8b6dbe0d8a7541b61ba19e2b592392619ebb87aa63c186571514c3aceae884a1",
-        "data/leaper/policies/tripod_rl/checkpoints/agent_iter_1500.pt": "4189be15449ba63d86d82515e90862060b17b912d1a5d6af942f4223877881c6",
+        "data/leaper/policies/tripod_rl/checkpoints/agent_iter_5000.pt": "878110c437c45e5f0e9b04806a18e9a1943b8044c3808144987d4040f8dd3e32",
     }
     for name, digest in weights.items():
         assert hashlib.sha256((ROOT / name).read_bytes()).hexdigest() == digest, name

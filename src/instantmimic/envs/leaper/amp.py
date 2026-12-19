@@ -8,12 +8,12 @@ import warp as wp
 
 
 def extract_amp_features(qpos: torch.Tensor, qvel: torch.Tensor) -> torch.Tensor:
-    """Extract 27-D locomotion style features: 12 joint pos, 12 scaled joint vel, z-vel, roll/pitch vel."""
+    """Extract 27-D style features: 12 joint pos, 12 scaled joint vel, 3 scaled body angular vel."""
     return torch.cat(
         [
             qpos[:, 7:19],
             0.1 * qvel[:, 6:18],
-            0.2 * qvel[:, 2:5],
+            0.2 * qvel[:, 3:6],
         ],
         dim=-1,
     )

@@ -41,13 +41,18 @@ def tripod_commands_kernel(
     steps: wp.array(dtype=wp.int64),
     counter: wp.array(dtype=int),
     seed: int,
+    cmd_interval: int,
+    turn_cmd_max: float,
+    turn_prob: float,
 ):
     e = wp.tid()
-    if steps[e] % wp.int64(75) == wp.int64(0):
+    if steps[e] % wp.int64(cmd_interval) == wp.int64(0):
         rng = wp.rand_init(seed + 503 * e, counter[0])
         mode = wp.randf(rng)
         fwd = wp.where(mode < 0.2, 0.0, wp.where(mode < 0.85, wp.randf(rng, 0.6, 1.3), -0.7))
-        turn = wp.where(wp.randf(rng) < 0.45, 0.0, wp.randf(rng, -0.5, 0.5))
+        turn = wp.where(
+            wp.randf(rng) < turn_prob, 0.0, wp.randf(rng, -turn_cmd_max, turn_cmd_max)
+        )
         cmd[e, 0] = fwd
         cmd[e, 1] = 0.0
         cmd[e, 2] = turn
@@ -109,6 +114,11 @@ def tripod_reward_done_kernel(
     cmd: wp.array2d(dtype=float),
     rewards: wp.array(dtype=float),
     terminated: wp.array(dtype=wp.bool),
+    fwd_track_weight: float,
+    yaw_track_weight: float,
+    joint_track_weight: float,
+    fwd_lin_penalty: float,
+    yaw_lin_penalty: float,
 ):
     e = wp.tid()
     up = wp.quat_rotate(quat(qpos, e), wp.vec3(0.0, 0.0, 1.0))
@@ -122,11 +132,16 @@ def tripod_reward_done_kernel(
     lat = f[0] * qvel[e, 1] - f[1] * qvel[e, 0]
     dv = fwd - cmd[e, 0]
     dw = qvel[e, 5] - cmd[e, 2]
+    fwd_track = wp.exp(-1.5 * dv * dv)
+    yaw_track = wp.exp(-2.5 * dw * dw)
     r = (
         0.5
-        + 2.2 * wp.exp(-1.5 * dv * dv)
-        + 1.4 * wp.exp(-2.5 * dw * dw)
+        + fwd_track_weight * fwd_track
+        + yaw_track_weight * yaw_track
+        + joint_track_weight * fwd_track * yaw_track
         + 0.8 * up[2]
+        - fwd_lin_penalty * wp.min(wp.abs(dv), 2.0)
+        - yaw_lin_penalty * wp.min(wp.abs(dw), 2.0)
         - 0.25 * wp.min(lat * lat, 4.0)
         - 0.12 * wp.min(qvel[e, 3] * qvel[e, 3] + qvel[e, 4] * qvel[e, 4], 4.0)
         - 0.08 * wp.min(qvel[e, 2] * qvel[e, 2], 4.0)
@@ -218,22 +233,35 @@ class TripodRLEnv(DirectRLEnv):
         self.servo_mass_ratio = float(cfg.get("servo_mass_ratio", 1.0))
         self.servo_max_vel = float(cfg.get("servo_max_vel", 60.0))
         self.servo_max_acc = float(cfg.get("servo_max_acc", 650.0))
+        self.random_commands = bool(cfg.get("random_commands", True))
+        self.cmd_interval = int(cfg.get("cmd_interval", 75))
+        self.turn_cmd_max = float(cfg.get("turn_cmd_max", 0.5))
+        self.turn_prob = float(cfg.get("turn_prob", 0.45))
+        self.fwd_track_weight = float(cfg.get("fwd_track_weight", 2.2))
+        self.yaw_track_weight = float(cfg.get("yaw_track_weight", 1.4))
+        self.joint_track_weight = float(cfg.get("joint_track_weight", 0.0))
+        self.fwd_lin_penalty = float(cfg.get("fwd_lin_penalty", 0.0))
+        self.yaw_lin_penalty = float(cfg.get("yaw_lin_penalty", 0.0))
 
     def _pre_physics_step(self, actions):
         self.previous_actions.copy_(self.actions)
         self.actions.copy_(actions.clamp(-1.5, 1.5))
         # Enforce zero external force/torque on the root body.
         wp.to_torch(self.mjw_data.qfrc_applied).zero_()
-        wp.launch(
-            tripod_commands_kernel,
-            self.num_envs,
-            inputs=[
-                self._cmd,
-                wp.from_torch(self.episode_length_buf),
-                wp.from_torch(self.common_step_counter),
-                int(self.cfg.seed),
-            ],
-        )
+        if self.random_commands:
+            wp.launch(
+                tripod_commands_kernel,
+                self.num_envs,
+                inputs=[
+                    self._cmd,
+                    wp.from_torch(self.episode_length_buf),
+                    wp.from_torch(self.common_step_counter),
+                    int(self.cfg.seed),
+                    self.cmd_interval,
+                    self.turn_cmd_max,
+                    self.turn_prob,
+                ],
+            )
 
     def _apply_action(self):
         wp.launch(
@@ -288,6 +316,11 @@ class TripodRLEnv(DirectRLEnv):
                 self._cmd,
                 wp.from_torch(self.reward_buf),
                 wp.from_torch(self.reset_terminated),
+                self.fwd_track_weight,
+                self.yaw_track_weight,
+                self.joint_track_weight,
+                self.fwd_lin_penalty,
+                self.yaw_lin_penalty,
             ],
         )
         return self.reward_buf
