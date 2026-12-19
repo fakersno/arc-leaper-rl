@@ -424,6 +424,16 @@ def _load_agent_checkpoint(
     }
     missing = set(incompatible.missing_keys)
     unexpected = set(incompatible.unexpected_keys)
+    if getattr(agent.network, "point_cloud", False) and not any(
+        ".cloud." in k for k in network_state
+    ):
+        # PPO may reinitialize all Linear layers after construction. Preserve
+        # the old policy exactly until the cloud projection receives gradients.
+        for key, value in current_state.items():
+            if ".cloud." in key:
+                allowed_missing.add(key)
+                if key.endswith(".cloud.delta.weight"):
+                    value.zero_()
     disallowed_missing = missing - allowed_missing
     if disallowed_missing or unexpected:
         raise RuntimeError(

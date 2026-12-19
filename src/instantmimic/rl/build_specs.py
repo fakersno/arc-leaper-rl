@@ -406,6 +406,7 @@ def _lower_ppo(
     models: Mapping[str, object],
     agent: Mapping[str, object],
     runtime: RuntimeConfig,
+    cloud: bool = False,
 ) -> PPOAgentBuildSpec:
     agent = _closed(
         agent,
@@ -629,6 +630,8 @@ def _lower_ppo(
         network_kwargs["activation_regularization_target"] = _float(
             block["target"], "agent.activation_regularization.target"
         )
+    if cloud:
+        network_kwargs["point_cloud"] = True
     if network_kwargs:
         kwargs["network_kwargs"] = network_kwargs
     time_limit_bootstrap = (
@@ -678,7 +681,17 @@ def lower_agent_build_spec(config: object) -> AgentBuildSpec:
         raise ValueError("agent.class is required; PPO is not implicit")
     if _string(agent["class"], "agent.class") != "PPO":
         raise ValueError("unsupported agent.class; expected PPO")
-    return _lower_ppo(models, agent, _validate_runtime(_root(config, "runtime")))
+    env = (
+        config.get("env", {})
+        if isinstance(config, Mapping)
+        else getattr(config, "env", {})
+    )
+    return _lower_ppo(
+        models,
+        agent,
+        _validate_runtime(_root(config, "runtime")),
+        isinstance(env, Mapping) and env.get("cloud", False),
+    )
 
 
 __all__ = [

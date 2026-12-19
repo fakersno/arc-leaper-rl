@@ -1,0 +1,36 @@
+# @package _global_
+defaults:
+  - natural_v4
+  - _self_
+task: instantmimic.envs.leaper:Leaper-Mechanical-v0
+env:
+  servo_lag: 0.030
+  servo_mass_ratio: 1.0
+  servo_max_vel: 40.0
+  servo_max_acc: 120.0
+  gait_duty_base: 0.72
+  gait_lift_base: 0.36
+  gait_lift_extra: 0.08
+  gait_transition_start: 0.4
+  gait_transition_span: 1.6
+  impact_weight: 0.03
+  jerk_weight: 0.0005
+  bounce_weight: 0.08
+agent:
+  learning_rate:
+    initial: 0.00003
+    bounds: [0.00001, 0.00005]
+trainer:
+  max_iterations: 900
+  stopping:
+    timeout_seconds: 900.0
+  initialization:
+    type: policy_init
+    checkpoint: logs/ppo/leaper/natural_v4/2026-12-13_15-51-29_ppo_custom_natural_v4/checkpoints/agent_iter_120.pt
+experiment:
+  directory: leaper/mechanical_v1
+  name: mechanical_v1
+  write_interval: 10
+  checkpoint:
+    periodic:
+      interval: 150

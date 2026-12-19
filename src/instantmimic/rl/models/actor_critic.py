@@ -37,6 +37,24 @@ _LOGGER = logging.getLogger(__name__)
 LbsForceCache = tuple[torch.Tensor, torch.Tensor]
 
 
+class CloudFusion(nn.Module):
+    """Shared point MLP and symmetric pooling with a zero-init residual."""
+
+    def __init__(self):
+        super().__init__()
+        self.points = nn.Sequential(
+            nn.Linear(4, 16), nn.ELU(), nn.Linear(16, 16), nn.ELU()
+        )
+        self.delta = nn.Linear(32, 144, bias=False)
+        nn.init.zeros_(self.delta.weight)
+
+    def forward(self, x):
+        cloud = x[..., 144:].unflatten(-1, (64, 4))
+        features = self.points(cloud)
+        pooled = torch.cat((features.amax(-2), features.mean(-2)), dim=-1)
+        return x[..., :144] + self.delta(pooled)
+
+
 class ActorCritic(nn.Module):
     """Shared or separate Gaussian actor and scalar critic networks."""
 
@@ -73,6 +91,7 @@ class ActorCritic(nn.Module):
         use_rms_norm: bool = False,
         residual_scale: float = 1.0,
         separate: bool = False,
+        point_cloud: bool = False,
         actor_obs_dim: int | None = None,
         critic_obs_dim: int | None = None,
         parameter_initialization: str = "default",
@@ -209,9 +228,16 @@ class ActorCritic(nn.Module):
         resolved_critic_layers = (
             list(critic_layers) if critic_layers is not None else list(layers)
         )
+        self.point_cloud = point_cloud
+        if point_cloud and (
+            not separate or obs_dim != 400 or self._asymmetric_observations
+        ):
+            raise ValueError(
+                "PointNet requires separate 400-dimensional Pursuit inputs"
+            )
         if self._separate_actor_critic:
             self.trunk, critic_out_dim = build_trunk(
-                self.critic_obs_dim,
+                144 if point_cloud else self.critic_obs_dim,
                 resolved_critic_layers,
                 activation,
                 network_type=resolved_critic_network_type,
@@ -220,7 +246,7 @@ class ActorCritic(nn.Module):
                 residual_scale=residual_scale,
             )
             self.actor_trunk, actor_out_dim = build_trunk(
-                self.actor_obs_dim,
+                144 if point_cloud else self.actor_obs_dim,
                 resolved_actor_layers,
                 activation,
                 network_type=resolved_actor_network_type,
@@ -228,6 +254,13 @@ class ActorCritic(nn.Module):
                 use_rms_norm=use_rms_norm,
                 residual_scale=residual_scale,
             )
+            if point_cloud:
+                from collections import OrderedDict
+
+                for name in ("trunk", "actor_trunk"):
+                    modules = OrderedDict(cloud=CloudFusion())
+                    modules.update(getattr(self, name).named_children())
+                    setattr(self, name, nn.Sequential(modules))
         else:
             self.trunk, critic_out_dim = build_trunk(
                 self.obs_main_dim,
@@ -339,6 +372,9 @@ class ActorCritic(nn.Module):
                 if isinstance(module, nn.Linear):
                     module.reset_parameters()
             self.value_head.reset_parameters()
+            if point_cloud:
+                nn.init.zeros_(self.actor_trunk.cloud.delta.weight)
+                nn.init.zeros_(self.trunk.cloud.delta.weight)
 
     def set_policy_precision(self, precision: str) -> None:
         """Configure one MLP dtype for collection and gradient-enabled evaluation."""

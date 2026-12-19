@@ -1,0 +1,11 @@
+# @package _global_
+defaults:
+  - beast_endurance
+  - _self_
+task: instantmimic.envs.leaper:Leaper-MechanicalTurn-v0
+trainer:
+  initialization:
+    checkpoint: data/leaper/policies/mechanical_turn/checkpoints/agent_iter_40.pt
+experiment:
+  directory: leaper/beast_endurance_turn
+  name: beast_endurance_turn

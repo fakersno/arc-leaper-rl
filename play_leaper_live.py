@@ -23,11 +23,14 @@ from omegaconf import open_dict
 from instantmimic.bootstrap import configure_process, prepare_environment_runtime
 from instantmimic.envs.leaper.extreme_terrain import KINDS
 from instantmimic.envs.leaper.leap_skill import (
+    AppliedForceAudit,
+    JointOnlyLeap,
     FlightServos,
     FootLoads,
     LeapPhase,
     LeapSkill,
 )
+from instantmimic.envs.leaper.navigation import Navigator
 from instantmimic.envs.leaper.tripod import LEGS
 from instantmimic.envs.leaper.tripod_policy import RUN, WALK, LearnedTripod
 from instantmimic.play.config import load_artifact_playback_runtime
@@ -59,6 +62,18 @@ def default_checkpoint():
     if STEERING.is_file() and STRAIGHT.is_file():
         return STEERING
     return STRAIGHT
+
+
+def wall_correction(q, yaw, hits):
+    """Bias straight travel away from close walls at body height."""
+    delta = hits[hits[:, 3] > 0, :3] - q[:3]
+    c, s = math.cos(yaw), math.sin(yaw)
+    ahead = c * delta[:, 0] + s * delta[:, 1]
+    lateral = c * delta[:, 1] - s * delta[:, 0]
+    side = lateral[(ahead > 0) & (ahead < 6) & (abs(delta[:, 2]) < 0.65)]
+    left = side[side > 0.45].min(initial=3.2)
+    right = (-side[side < -0.45]).min(initial=3.2)
+    return float(np.clip(0.42 * (left - right), -0.5, 0.5))
 
 
 def run_speed(kind, nominal, contact):
@@ -169,6 +184,14 @@ def main():
     p.add_argument("--seconds", type=float, default=0.0)
     p.add_argument("--self-test", action="store_true")
     p.add_argument(
+        "--joint-only-leap", action="store_true",
+        help="Experimental flat-ground four-leg leap without applied body forces",
+    )
+    p.add_argument(
+        "--leap-audit", action="store_true",
+        help="Run a headless paired flat-ground flight/landing diagnostic",
+    )
+    p.add_argument(
         "--tripod-demo", choices=LEGS, help="Run, lose one leg, then hand back control"
     )
     p.add_argument("--original-motion", action="store_true")
@@ -184,8 +207,22 @@ def main():
         type=Path,
         default=Path("workspaces/leaper/extreme/live_profile.json"),
     )
-    p.add_argument("--kind", choices=KINDS, default="mixed")
+    p.add_argument("--auto", action="store_true", help="Navigate the indoor course")
+    p.add_argument("--goal", nargs=2, type=float, default=(84., 0.), metavar=("X","Y"))
+    p.add_argument("--show-cloud", action="store_true")
+    p.add_argument("--kind", choices=(*KINDS, "indoor"), default="mixed")
     a = p.parse_args()
+    if (a.joint_only_leap or a.leap_audit) and (
+        a.kind != "flat" or a.auto or a.tripod_demo or a.self_test
+    ):
+        p.error("Joint-only leap and leap audit require flat terrain and four legs")
+    if a.leap_audit:
+        from scripts.audit_joint_leap import run
+
+        run(a.straight or a.checkpoint)
+        return
+    if a.auto:
+        a.kind = "indoor"
     configure_process()
     prepare_environment_runtime()
     checkpoint = a.checkpoint or default_checkpoint()
@@ -198,7 +235,15 @@ def main():
     contact = artifact.execution_config.env.get("contact_cost", False)
     pursuit = artifact.execution_config.env.get("pursuit", False)
     walk, run = (2.2, 5.4) if pursuit else (1.5, 3.5)
-    window = f"Leaper | W/S {walk:g}m/s | Shift+W up to {run:g}m/s | 1-9 terrain | R reset | Esc exit"
+    kinds = ("flat",) if a.joint_only_leap else tuple(KINDS)
+    predator = bool(artifact.execution_config.env.get("predator_stride", 0))
+    indoor_path = Path("data/leaper/policies/feral/checkpoints/agent_iter_180.pt") if predator else Path("data/leaper/policies/navigator/checkpoints/agent_iter_60.pt")
+    if not a.joint_only_leap and artifact.execution_config.env.get("cloud", False) and indoor_path.is_file():
+        kinds += ("indoor",)
+    if a.kind not in kinds:
+        p.error("Indoor terrain requires play.cmd pursuit and the indoor checkpoint")
+    detail = "joint-only hop / flat" if a.joint_only_leap else "1-9 terrain"
+    window = f"Leaper | W/S {walk:g}m/s | Shift+W up to {run:g}m/s | {detail} | R reset | Esc exit"
     cv2.namedWindow(window, cv2.WINDOW_AUTOSIZE)
     orbit = OrbitCamera()
     cv2.setMouseCallback(window, orbit.mouse)
@@ -206,16 +251,19 @@ def main():
     switches = deque(maxlen=256)
     times = deque(maxlen=7200)
     intervals = deque(maxlen=7200)
+    rough_path = Path("data/leaper/policies/rough/checkpoints/agent_iter_480.pt")
+    rough_runtime = None
+    field_agent = None
     agent = None
     pending_env = None
     pending_bundle = None
     load_start = time.perf_counter()
     try:
-        for i, kind in enumerate(KINDS):
+        for i, kind in enumerate(kinds):
             screen = np.full((720, 960, 3), (25, 30, 28), dtype=np.uint8)
             cv2.putText(
                 screen,
-                f"Preparing terrain {i + 1}/{len(KINDS)}: {kind}",
+                f"Preparing terrain {i + 1}/{len(kinds)}: {kind}",
                 (85, 330),
                 cv2.FONT_HERSHEY_SIMPLEX,
                 0.8,
@@ -239,12 +287,29 @@ def main():
                 or cv2.getWindowProperty(window, cv2.WND_PROP_VISIBLE) < 1
             ):
                 return
-            cfg = artifact.execution_config.env.copy()
-            with open_dict(cfg):
-                cfg.sim.mjcf_path = str(
-                    Path(f"data/leaper/terrain/live_{kind}.xml").resolve()
+            indoor = kind == "indoor"
+            rough = predator and not indoor and kind != "flat"
+            runtime = artifact
+            if indoor:
+                runtime = load_artifact_playback_runtime(
+                    indoor_path, num_envs=1, use_cuda_graph=True
                 )
-                cfg.terrain_family = i
+            elif rough and kind != "mixed":
+                if rough_runtime is None:
+                    rough_runtime = load_artifact_playback_runtime(
+                        rough_path, num_envs=1, use_cuda_graph=True
+                    )
+                runtime = rough_runtime
+            cfg = runtime.execution_config.env.copy()
+            with open_dict(cfg):
+                terrain_file = ("feral" if predator else "navigator") if indoor else kind
+                cfg.sim.mjcf_path = str(
+                    Path(f"data/leaper/terrain/live_{terrain_file}.xml").resolve()
+                )
+                cfg.terrain_family = 0 if indoor else i
+                # Flat ground allows a longer reach without clipping terrain edges.
+                if predator and kind == "flat":
+                    cfg.predator_stride = 1.65
                 cfg.scale_swing = (
                     kind == "flat"
                     and not a.original_motion
@@ -262,8 +327,16 @@ def main():
             raw.set_spawn(-9, 0, 0)
             raw.set_command()
             obs, _ = env.reset()
-            if agent is None:
+            if indoor:
+                agent = MotionPolicy(runtime, env, cfg, indoor_path, action)
+            elif rough and kind == "mixed":
+                # The original field policy tracked heading better on combined slopes.
+                agent = field_agent
+            elif rough and i == 1:
+                agent = MotionPolicy(runtime, env, cfg, rough_path, action)
+            elif agent is None:
                 agent = MotionPolicy(artifact, env, cfg, checkpoint, action, straight=a.straight)
+                field_agent = agent
             with torch.inference_mode():
                 for _ in range(4):
                     agent.policy_mean_into(obs["policy"], action)
@@ -272,10 +345,14 @@ def main():
             q = raw.qpos[0].cpu().numpy().copy()
             bundle = renderer_setup(cfg.sim.mjcf_path, terrain_lod=not a.no_lod)
             pending_bundle = bundle
+            if indoor:
+                bundle[3].geomgroup[4] = 1
             render_frame(bundle, q, "warmup", 0.0)
             pool.append(
                 dict(
                     kind=kind,
+                    agent=agent,
+                    rough=rough,
                     path=cfg.sim.mjcf_path,
                     env=env,
                     raw=raw,
@@ -290,7 +367,9 @@ def main():
             pending_env = None
             pending_bundle = None
         loading = time.perf_counter() - load_start
-        selected = KINDS.index(a.kind)
+        selected = kinds.index(a.kind)
+        if a.kind == "indoor":
+            orbit.select(1)
         scene = pool[selected]
         user32 = ctypes.windll.user32
         user32.FindWindowW.restype = ctypes.c_void_p
@@ -300,9 +379,15 @@ def main():
         damaged = None
         tripod_steps = tripod_falls = 0
         demo = a.tripod_demo
+        auto = a.auto
+        navigator = Navigator(scene["raw"], a.goal) if a.kind == "indoor" else None
+        jump_requested = False
+        blocked_until = 0.
         old_keys = set()
         steering = Steering(pursuit)
-        leap = LeapSkill(pursuit=pursuit)
+        leap_type = JointOnlyLeap if a.joint_only_leap else LeapSkill
+        leap = leap_type(pursuit=pursuit, predator=predator, rough=scene["rough"])
+        force_audit = AppliedForceAudit(scene["raw"]) if a.joint_only_leap else None
         camera_yaw = None
         start = time.perf_counter()
         physics_deadline = start
@@ -330,7 +415,7 @@ def main():
                     if hwnd and user32.GetForegroundWindow() == hwnd:
                         keys = {
                             k
-                            for k in "WASDRZXCV123456789"
+                            for k in "WASDRZXCVN1234567890"
                             if user32.GetAsyncKeyState(ord(k)) & 0x8000
                         }
                         if user32.GetAsyncKeyState(0x20) & 0x8000:
@@ -339,8 +424,8 @@ def main():
                         if user32.GetAsyncKeyState(27) & 0x8000:
                             break
                     target = selected
-                    for i in range(9):
-                        if str(i + 1) in keys - old_keys:
+                    for i in range(len(kinds)):
+                        if str((i + 1) % 10) in keys - old_keys:
                             target = i
                     if demo and keys:
                         demo = None
@@ -366,10 +451,14 @@ def main():
                         if damaged is not None:
                             damaged.show_leg(scene["bundle"][0], True)
                             damaged = None
-                        orbit.select(orbit.index)
+                        orbit.select(1 if kinds[target] == "indoor" else orbit.index)
                         camera_z = None
                         selected = target
                         scene = pool[selected]
+                        leap.rough = scene["rough"]
+                        navigator = Navigator(scene["raw"], a.goal) if kinds[selected]=="indoor" else None
+                        auto = a.auto and navigator is not None
+                        jump_requested = False
                         scene["raw"].set_command()
                         scene["obs"], _ = scene["env"].reset()
                         q = scene["raw"].qpos[0].cpu().numpy().copy()
@@ -387,7 +476,7 @@ def main():
                                 reset_ms=(time.perf_counter() - t) * 1000,
                             )
                         )
-                    if damaged is None:
+                    if damaged is None and not a.joint_only_leap:
                         for key, leg in zip("ZXCV", LEGS, strict=True):
                             if key in keys - old_keys:
                                 damaged = LearnedTripod(
@@ -402,8 +491,12 @@ def main():
                                 tipped = False
                                 physics_deadline = time.perf_counter()
                                 break
-                    if "SPACE" in keys - old_keys:
-                        leap.trigger()
+                    if navigator is not None and "N" in keys - old_keys:
+                        auto = not auto
+                        navigator = Navigator(scene["raw"], a.goal)
+                    if damaged is not None or keys.intersection("WASD"):
+                        auto = False
+                    jump_requested |= "SPACE" in keys - old_keys
                     old_keys = keys.copy()
                     physics_ms = 0.0
                     if time.perf_counter() - physics_deadline > 0.25:
@@ -428,6 +521,22 @@ def main():
                         turn = steering.step(
                             forward, int("A" in keys) - int("D" in keys), yaw
                         )
+                        if jump_requested:
+                            if navigator is None or (damaged is None and navigator.clear(
+                                q, yaw, raw.cloud_cache[0].cpu().numpy()
+                            )):
+                                leap.rough = scene["rough"] and damaged is None
+                                leap.trigger()
+                            else:
+                                blocked_until = time.perf_counter() + 1.2
+                            jump_requested = False
+                        if auto:
+                            forward, turn = navigator.step(
+                                q, yaw, raw.cloud_cache[0].cpu().numpy(), leap
+                            )
+                        elif (scene["kind"] == "indoor" and forward > 0
+                                and not keys.intersection("AD") and damaged is None):
+                            turn += wall_correction(q, yaw, raw.cloud_cache[0].cpu().numpy())
                         pt = time.perf_counter()
                         if damaged is not None:
                             wrench, bias, blend = leap.step(
@@ -471,12 +580,17 @@ def main():
                                 ),
                             )
                             qfrc = wp.to_torch(raw.mjw_data.qfrc_applied)
-                            qfrc[0, :6] = torch.as_tensor(
-                                wrench, device=raw.device, dtype=qfrc.dtype
-                            )
+                            if force_audit is not None:
+                                if np.any(wrench):
+                                    raise RuntimeError("Joint-only controller requested a body force")
+                                force_audit.check()
+                            else:
+                                qfrc[0, :6] = torch.as_tensor(
+                                    wrench, device=raw.device, dtype=qfrc.dtype
+                                )
                             raw.set_command(forward * leap.command_gain, turn * leap.command_gain)
                             raw._get_observations()
-                            agent.policy_mean_into(
+                            scene["agent"].policy_mean_into(
                                 scene["obs"]["policy"], action, steering.mix
                             )
                             scene["motors"].apply_policy(
@@ -485,6 +599,8 @@ def main():
                             scene["obs"], _, done, truncated, _ = scene["env"].step(
                                 action
                             )
+                            if force_audit is not None:
+                                force_audit.check()
                             falls += int(done.item())
                             scene["prev"] = scene["q"]
                             scene["q"] = raw.qpos[0].cpu().numpy().copy()
@@ -526,20 +642,32 @@ def main():
                     img = render_frame(
                         scene["bundle"],
                         qview,
-                        f"{selected + 1}:{scene['kind']} | target {forward:.1f} m/s | actual {speed:.2f} m/s | {leap.hud_label()}",
+                        f"{(selected + 1) % 10}:{scene['kind']} | target {forward:.1f} m/s | actual {speed:.2f} m/s | {'NO CLEARANCE' if time.perf_counter() < blocked_until else leap.hud_label()}",
                         elapsed,
                         orbit=orbit,
+                        cloud=scene["raw"].cloud_cache[0].cpu().numpy()
+                        if a.show_cloud and not damaged and getattr(scene["raw"], "cloud_cache", None) is not None
+                        else None,
                         camera_yaw=None if a.original_motion else camera_yaw,
                         camera_z=None if a.original_motion else camera_z,
                         title="LEAPER / RL TRIPOD "
                         + damaged.missing.upper()
                         + " LOST | W walk | Shift run | Space leap | R reset"
                         if damaged
-                        else "LEAPER / Space leap | Z X C V lose FL FR RL RR",
+                        else (
+                            "LEAPER / JOINT-ONLY HOP | Space hop | R reset"
+                            if a.joint_only_leap
+                            else "LEAPER / Space leap | Z X C V lose FL FR RL RR"
+                        ),
                     )
                     cv2.putText(
                         img,
-                        "1 flat  2 ramps  3 stairs  4 side slope  5 rubble  6 blocks  7 ridges  8 pits  9 mixed",
+                        "Flat / four legs only | No body-force assist"
+                        if a.joint_only_leap
+                        else (
+                            "1 flat  2 ramps  3 stairs  4 side slope  5 rubble  6 blocks  7 ridges  8 pits  9 mixed"
+                            + ("  0 indoor / N auto" if len(kinds) > 9 else "")
+                        ),
                         (15, 699),
                         cv2.FONT_HERSHEY_SIMPLEX,
                         0.43,
@@ -565,6 +693,8 @@ def main():
                     pt = time.perf_counter()
                     cv2.imshow(window, cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
                     key = cv2.pollKey() & 255
+                    if key in (ord("p"), ord("P")):
+                        a.show_cloud = not a.show_cloud
                     orbit.key(key)
                     if (
                         key == 27

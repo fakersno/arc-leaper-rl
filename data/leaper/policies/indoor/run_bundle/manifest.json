@@ -1,0 +1,19 @@
+{
+  "created_at": "2026-12-18T21:04:47.981323",
+  "resolved_seed": 42,
+  "config_path": "data/leaper/policies/indoor/run_bundle/config/train_config_resolved.yaml",
+  "source_mjcf_path": "data/leaper/terrain/live_indoor.xml",
+  "bundled_mjcf_path": "data/leaper/policies/indoor/run_bundle/mjcf_tree/data/leaper/terrain/live_indoor.xml",
+  "bundled_model_paths": {
+    "env.sim.mjcf_path": "run_bundle/mjcf_tree/data/leaper/terrain/live_indoor.xml"
+  },
+  "bundled_xml_files": [
+    "data/leaper/policies/indoor/run_bundle/mjcf_tree/data/leaper/terrain/live_indoor.xml"
+  ],
+  "shared_meshdirs": [
+    "data/leaper/meshes"
+  ],
+  "task_overrides": [
+    "seed=42"
+  ]
+}

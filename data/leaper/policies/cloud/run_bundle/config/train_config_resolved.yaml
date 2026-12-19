@@ -1,0 +1,178 @@
+schema_version: 1
+seed: 42
+task: instantmimic.envs.leaper:Leaper-ArcMechanicalTurn-v0
+env:
+  schema_version: 2
+  seed: 42
+  character_render_mode: visual
+  sim:
+    mjcf_path: run_bundle\mjcf_tree\data\leaper\terrain\extreme_atlas.xml
+    hz: 120
+    integrator: implicitfast
+    render_interval: 4
+    njmax: 256
+    nconmax: 64
+    iterations: 12
+    ls_iterations: 4
+    is_sparse: false
+  scene:
+    num_envs: 1024
+  viewer:
+    resolution:
+    - 1080
+    - 1080
+  use_cuda_graph: true
+  terminate_on_nonfinite: true
+  use_parallelized_kernel_launch: true
+  use_optimized_kernel: true
+  use_native_task_kernels: true
+  decimation: 4
+  episode_length_s: 20.0
+  action_space: 12
+  observation_space: 400
+  action_scale: 0.35
+  joint_gears:
+  - 15.0
+  - 15.0
+  - 15.0
+  - 15.0
+  - 15.0
+  - 15.0
+  - 15.0
+  - 15.0
+  heading_weight: 0.5
+  up_weight: 0.1
+  energy_cost_scale: 0.05
+  actions_cost_scale: 0.005
+  alive_reward_scale: 0.5
+  dof_vel_scale: 0.2
+  death_cost: -2.0
+  termination_height: 0.31
+  observations:
+    angular_velocity_scale: 1.0
+  contact_force_scale: 0.1
+  log_dir: ''
+  gait_yaw_gain: 2.0
+  gait_static_idle: true
+  mechanical_support_cost: true
+  servo_observe: true
+  servo_lag: 0.018
+  servo_mass_ratio: 1.0
+  servo_max_vel: 60.0
+  servo_max_acc: 850.0
+  gait_duty_base: 0.7
+  gait_lift_base: 0.24
+  gait_lift_extra: 0.14
+  gait_transition_start: 0.4
+  gait_transition_span: 1.6
+  air_time_weight: 1.2
+  impact_weight: 0.02
+  jerk_weight: 0.00015
+  action_acc_weight: 0.008
+  bounce_lin_weight: 0.14
+  bounce_ang_weight: 0.075
+  z_acc_weight: 0.008
+  power_weight: 0.0015
+  idle_weight: 0.4
+  pounce_prob: 0.08
+  pursuit: true
+  cloud: true
+models:
+  shared: false
+  actor:
+    distribution:
+      std: parameter
+      parameterization: log
+      initial_log_std: -1.0
+      log_std_bounds:
+      - -20.0
+      - 2.0
+      bound_mode: clamp
+      action_transform: none
+    architecture: mlp
+    layers:
+    - 256
+    - 256
+    - 128
+    activation: elu
+    normalization: none
+  critic:
+    architecture: mlp
+    layers:
+    - 256
+    - 256
+    - 128
+    activation: elu
+    normalization: none
+agent:
+  rollouts: 24
+  discount_factor: 0.99
+  optimizer:
+    type: adam
+  time_limit_bootstrap: true
+  grad_norm_clip: 1.0
+  state_preprocessor: RunningStandardScaler
+  class: PPO
+  learning_rate:
+    initial: 6.0e-05
+    bounds:
+    - 1.5e-05
+    - 9.0e-05
+    scheduler:
+      type: kl_adaptive
+      threshold: 0.02
+      factor: 1.5
+      update_mode: per_minibatch
+  learning_epochs: 5
+  mini_batches: 4
+  gae_lambda: 0.95
+  shuffle_mode: per_update
+  parameter_initialization: rsl_rl
+  value_preprocessor: RunningStandardScaler
+  ratio_clip: 0.2
+  value_clip: 0.2
+  clip_predicted_values: true
+  value_loss_clip_mode: max
+  entropy_loss_scale: 0.0005
+  value_loss_scale: 1.0
+  kl_estimator: analytic
+trainer:
+  max_iterations: 60
+  initialization:
+    type: policy_init
+    checkpoint: data/leaper/policies/pursuit/checkpoints/agent_iter_240.pt
+  stopping:
+    type: time_budget
+    warmup_iterations: 0
+    timeout_seconds: 900.0
+experiment:
+  directory: leaper/cloud
+  name: cloud
+  logger:
+    type: tensorboard
+  write_interval: 10
+  episode_metrics_interval: 20
+  checkpoint:
+    periodic:
+      interval: 20
+    best:
+      source: auto
+      interval: 100
+  writer_max_queue: 256
+  writer_flush_secs: 120
+runtime:
+  act_cuda_graph: true
+  update_cuda_graph: true
+  compile: true
+  compile_mode: max-autotune-no-cudagraphs
+  precision: float32
+play:
+  num_envs: 1
+  steps: null
+  time_limit_policy: respect
+  done_policy: stop
+  action:
+    mode: mean
+  video:
+    enabled: false
+    length: 300

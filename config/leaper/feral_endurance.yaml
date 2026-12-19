@@ -1,0 +1,26 @@
+# @package _global_
+defaults:
+  - rough
+  - _self_
+env:
+  sim:
+    mjcf_path: data/leaper/terrain/endurance_atlas.xml
+  episode_length_s: 11.0
+  pounce_prob: 0.04
+agent:
+  learning_rate:
+    initial: 0.000025
+    bounds: [0.000003, 0.00004]
+trainer:
+  max_iterations: 200000
+  stopping:
+    timeout_seconds: 18000.0
+  initialization:
+    checkpoint: data/leaper/policies/rough/checkpoints/agent_iter_480.pt
+experiment:
+  directory: leaper/feral_endurance
+  name: feral_endurance
+  write_interval: 100
+  checkpoint:
+    periodic:
+      interval: 2000

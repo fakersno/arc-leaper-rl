@@ -1,0 +1,16 @@
+# @package _global_
+defaults:
+  - cloud
+  - _self_
+env:
+  sim:
+    mjcf_path: data/leaper/terrain/live_indoor.xml
+  indoor_training: true
+  episode_length_s: 8.0
+  pounce_prob: 0.0
+trainer:
+  initialization:
+    checkpoint: data/leaper/policies/cloud/checkpoints/agent_iter_40.pt
+experiment:
+  directory: leaper/indoor
+  name: indoor

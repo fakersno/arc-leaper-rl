@@ -49,6 +49,23 @@ def renderer_setup(model_path=None, terrain_lod=False):
     return model, data, camera, option, renderer
 
 
+def draw_cloud(scene, cloud):
+    """Display cached world-space lidar hits without adding collision objects."""
+    import mujoco
+
+    size = np.full(3, 0.032)
+    rotation = np.eye(3).ravel()
+    color = np.array([0.08, 1.0, 0.86, 1.0], dtype=np.float32)
+    for hit in cloud[cloud[:, 3] > 0]:
+        if scene.ngeom >= scene.maxgeom:
+            break
+        geom = scene.geoms[scene.ngeom]
+        mujoco.mjv_initGeom(geom, mujoco.mjtGeom.mjGEOM_SPHERE, size,
+                           hit[:3].astype(float), rotation, color)
+        geom.emission = 0.8
+        scene.ngeom += 1
+
+
 def render_frame(
     bundle,
     q,
@@ -58,6 +75,7 @@ def render_frame(
     camera_z=None,
     camera_yaw=None,
     orbit=None,
+    cloud=None,
 ):
     import cv2
     import mujoco
@@ -76,6 +94,8 @@ def render_frame(
     if orbit is not None:
         orbit.apply(camera, yaw if camera_yaw is None else camera_yaw)
     renderer.update_scene(data, camera=camera, scene_option=option)
+    if cloud is not None:
+        draw_cloud(renderer.scene,cloud)
     frame = renderer.render().copy()
     cv2.rectangle(frame, (0, 0), (960, 70), (15, 22, 25), -1)
     cv2.putText(

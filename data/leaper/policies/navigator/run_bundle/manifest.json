@@ -1,0 +1,19 @@
+{
+  "created_at": "2026-12-19T02:00:46.191593",
+  "resolved_seed": 42,
+  "config_path": "data/leaper/policies/navigator/run_bundle/config/train_config_resolved.yaml",
+  "source_mjcf_path": "data/leaper/terrain/live_navigator.xml",
+  "bundled_mjcf_path": "data/leaper/policies/navigator/run_bundle/mjcf_tree/data/leaper/terrain/live_navigator.xml",
+  "bundled_model_paths": {
+    "env.sim.mjcf_path": "run_bundle/mjcf_tree/data/leaper/terrain/live_navigator.xml"
+  },
+  "bundled_xml_files": [
+    "data/leaper/policies/navigator/run_bundle/mjcf_tree/data/leaper/terrain/live_navigator.xml"
+  ],
+  "shared_meshdirs": [
+    "data/leaper/meshes"
+  ],
+  "task_overrides": [
+    "seed=42"
+  ]
+}

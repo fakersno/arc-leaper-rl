@@ -1,0 +1,19 @@
+{
+  "created_at": "2026-12-19T03:11:17.767472",
+  "resolved_seed": 91857,
+  "config_path": "logs\\ppo\\leaper\\feral_endurance\\2026-12-19_03-11-17_ppo_custom_feral_endurance\\run_bundle\\config\\train_config_resolved.yaml",
+  "source_mjcf_path": "data\\leaper\\terrain\\endurance_atlas.xml",
+  "bundled_mjcf_path": "logs\\ppo\\leaper\\feral_endurance\\2026-12-19_03-11-17_ppo_custom_feral_endurance\\run_bundle\\mjcf_tree\\data\\leaper\\terrain\\endurance_atlas.xml",
+  "bundled_model_paths": {
+    "env.sim.mjcf_path": "run_bundle\\mjcf_tree\\data\\leaper\\terrain\\endurance_atlas.xml"
+  },
+  "bundled_xml_files": [
+    "logs\\ppo\\leaper\\feral_endurance\\2026-12-19_03-11-17_ppo_custom_feral_endurance\\run_bundle\\mjcf_tree\\data\\leaper\\terrain\\endurance_atlas.xml"
+  ],
+  "shared_meshdirs": [
+    "data\\leaper\\meshes"
+  ],
+  "task_overrides": [
+    "seed=91857"
+  ]
+}

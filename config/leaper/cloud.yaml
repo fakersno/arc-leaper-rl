@@ -1,0 +1,17 @@
+# @package _global_
+defaults:
+  - pursuit
+  - _self_
+env:
+  cloud: true
+  observation_space: 400
+trainer:
+  max_iterations: 60
+  initialization:
+    checkpoint: data/leaper/policies/pursuit/checkpoints/agent_iter_240.pt
+experiment:
+  directory: leaper/cloud
+  name: cloud
+  checkpoint:
+    periodic:
+      interval: 20

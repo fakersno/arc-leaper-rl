@@ -58,7 +58,9 @@ def surface(kind, x, y, d, rng):
     raise ValueError(kind)
 
 
-def make_atlas(seed=2026):
+def make_atlas(seed=2026, difficulties=(0.3, 0.6, 1.0)):
+    if len(difficulties) != 3:
+        raise ValueError("Terrain reset expects three difficulty levels")
     hx = PATCH * len(KINDS) / 2
     hy = PATCH * 3 / 2
     spacing = 0.25
@@ -67,7 +69,7 @@ def make_atlas(seed=2026):
     out = np.full((len(ys), len(xs)), 4.0, dtype=np.float32)
     centers = []
     regions = []
-    for level, d in enumerate([0.3, 0.6, 1.0]):
+    for level, d in enumerate(difficulties):
         for i, kind in enumerate(KINDS):
             cx = -hx + (i + 0.5) * PATCH
             cy = -hy + (level + 0.5) * PATCH

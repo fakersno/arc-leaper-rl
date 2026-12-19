@@ -1,0 +1,22 @@
+# @package _global_
+defaults:
+  - beast
+  - _self_
+env:
+  mechanical_support_cost: true
+  impact_weight: 0.025
+  bounce_weight: 0.16
+agent:
+  learning_rate:
+    initial: 0.000015
+    bounds: [0.000005, 0.000025]
+trainer:
+  max_iterations: 320
+  stopping:
+    timeout_seconds: 1800.0
+experiment:
+  directory: leaper/beast_endurance
+  name: beast_endurance
+  checkpoint:
+    periodic:
+      interval: 80

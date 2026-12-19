@@ -1,0 +1,14 @@
+# @package _global_
+defaults:
+  - indoor
+  - _self_
+env:
+  sim:
+    mjcf_path: data/leaper/terrain/live_navigator.xml
+  navigation_training: true
+trainer:
+  initialization:
+    checkpoint: data/leaper/policies/indoor/checkpoints/agent_iter_60.pt
+experiment:
+  directory: leaper/navigator
+  name: navigator

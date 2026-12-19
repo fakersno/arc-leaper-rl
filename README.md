@@ -38,6 +38,36 @@
 
 最高档生成参数包括 30° 纵坡、25° 局部侧坡、40 cm 台阶和 60 cm 障碍 / 凹坑。它们是生成范围，不代表已经通过对应运动能力验收。高度场为固定单层表面，不表示洞穴或重叠道路；块体不会独立滚动。远景使用 1 m 显示网格，物理和策略观测仍保持 0.25 m 分辨率。
 
+## 模式 8 · 猛兽步态
+
+运行 `play.cmd feral` 在平地走跑，空格大跳。`play.cmd feral --auto` 使用室内策略穿越隧道和厂房。P 显示点云，N 切换室内导航，WASD 随时接管。模式 7 保留原策略。室外默认权重为耐力复训第 74104 轮（`data/leaper/policies/feral_endurance/`），在种子 114619 / 911 / 1499 的 30 秒验证图集上通过率为 0.934 / 0.941 / 0.948，原 feral_field 第 150 轮为 0.778 / 0.774 / 0.753。
+
+膝关节伸展侧限位从 −1.0 调到 −1.6 弧度。摆腿中段收膝，换步时增加前后伸展。平地试玩的步幅系数为 1.65，室内为 0.82，复杂地形为 0.65。室内外分别从 Navigator 和 Cloud 的权重继续训练。复训配置为 `leaper/feral` 和 `leaper/feral_field`，种子均为 42；室外默认权重来自 5 小时耐力复训 `leaper/feral_endurance`（种子 91857，从 Rough 第 480 轮继续，最终第 74104 轮，见 `data/leaper/policies/feral_endurance/`）。
+
+### 复杂地形专项训练
+
+模式 8 切到地形 2～8 时自动加载 Rough 权重。地形 9 的混合坡面沿用原室外权重，地形 2～9 共用新起跳控制。以 `play.cmd feral --kind stairs` 启动台阶地图。按空格后先检测足底载荷，至少两脚承重且机身姿态合适时蹬地，并在 4 个控制步内施加速度反馈助推。等待 16 步仍未获得支撑则取消本次起跳。
+
+运行 `python scripts/build_leaper_rough.py` 生成 70%、90%、100% 难度的训练地图，再用 `python -m instantmimic.train --config-name leaper/rough seed=42` 从室外猛兽权重继续训练 480 轮。耐力复训使用 `python -m instantmimic.train --config-name leaper/feral_endurance seed=91857`，在 `endurance_atlas.xml` 上以 5 小时时间预算继续训练；本次运行共 74,104 轮迭代、1.82B 环境步，最终轮被选为室外默认权重。
+
+### 纯策略直驱（joint_native）
+
+[去参考退火实验](LEAPER_JOINT_NATIVE.md)把 IK 步态参考从控制回路移到训练奖励里：退火期 `ctrl = (1−ramp)·IK参考 + ramp·中立站姿 + 缩放·动作`，6000 轮后 ramp=1，策略直接输出 12 个关节目标角。最终权重 `data/leaper/policies/joint_native/checkpoints/agent_iter_3000.pt` 在验证图集（3 种子 × 3 次重复）上平均通过率 0.951、评分 0.926，与 IK 残差基线（通过率 0.945、评分 0.925）统计持平（单次评测波动约 ±0.01）；平地连续走跑停 12 段与转向 32 段 0 跌倒，行走接触滑动 0.144 m/s（单次测量，残差基线 0.281）。`play.cmd models` 或菜单 6 可选中该模型试玩；尚未替换默认入口。
+
+## 模式 7 · 点云感知
+
+运行 `play.cmd pursuit --kind blocks` 或 `play.cmd pursuit --kind rubble`。按 P 切换点云显示，感知始终开启。加 `--no-cloud` 可使用原版模式 7。
+
+每个控制步从机身发射 32 条射线，探测 8 米内的静态地形。缓存最近 16 步的世界坐标命中点，按扫描时刻和俯角选取 64 个样本，转换到以机身为原点的航向坐标系。青色点显示完整缓存。PointNet 使用共享 MLP 和最大值、均值池化，将空间特征融合到原有 144 维观测。室内地图额外使用水平和上仰射线，取地面与静态轴对齐盒体的最近交点。
+
+运行 `play.cmd pursuit --auto` 依次穿过隧道、绕开厂房货垛、出门扑跳并在目标附近停下。默认目标为 (84, 0)，可追加 `--goal 70 5` 指定世界坐标。手动模式按 0 进入室内地图，N 开关导航，WASD 接管，空格请求跳跃。
+
+室内地图采用 A* 规划静态路线，点云辅助转向，PPO 控制步态。跳跃前沿朝向检查 40 米范围内的静态碰撞盒、地图边界和近处点云。这个保守判定针对当前平底地图，低顶和狭窄处会拒绝起跳。导航不预测移动障碍。
+
+运行 `python scripts/build_leaper_indoor.py` 重建导航地图，运行 `python -m instantmimic.train --config-name leaper/navigator seed=42` 从室内策略继续训练。
+
+复训命令为 `python -m instantmimic.train --config-name leaper/cloud seed=42`。从 Pursuit 第 240 轮权重继续训练 60 轮，部署第 40 轮权重。
+
 ## 快速运行
 
 交互演示已在 **Windows + NVIDIA CUDA GPU** 上验证，Python 要求为 3.12。需要 uv、兼容的 NVIDIA 驱动和可用的 OpenGL 显示环境。

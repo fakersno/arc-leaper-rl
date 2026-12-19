@@ -1,0 +1,26 @@
+# @package _global_
+defaults:
+  - feral_field
+  - _self_
+env:
+  sim:
+    mjcf_path: data/leaper/terrain/rough_atlas.xml
+  episode_length_s: 9.0
+  predator_stride: 0.65
+  gait_lift_base: 0.38
+  gait_lift_extra: 0.20
+  pounce_prob: 0.04
+agent:
+  learning_rate:
+    initial: 0.00004
+    bounds: [0.000008, 0.00006]
+trainer:
+  max_iterations: 480
+  initialization:
+    checkpoint: data/leaper/policies/feral_field/checkpoints/agent_iter_150.pt
+experiment:
+  directory: leaper/rough
+  name: rough
+  checkpoint:
+    periodic:
+      interval: 120
