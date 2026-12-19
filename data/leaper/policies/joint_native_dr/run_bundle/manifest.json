@@ -1,0 +1,17 @@
+{
+  "created_at": "2026-12-19T21:00:37.427552",
+  "resolved_seed": 42,
+  "config_path": "logs\\ppo\\leaper\\joint_native_dr\\2026-12-19_21-00-37_ppo_custom_joint_native_dr\\run_bundle\\config\\train_config_resolved.yaml",
+  "source_mjcf_path": "data\\leaper\\terrain\\endurance_atlas.xml",
+  "bundled_mjcf_path": "logs\\ppo\\leaper\\joint_native_dr\\2026-12-19_21-00-37_ppo_custom_joint_native_dr\\run_bundle\\mjcf_tree\\data\\leaper\\terrain\\endurance_atlas.xml",
+  "bundled_model_paths": {
+    "env.sim.mjcf_path": "run_bundle\\mjcf_tree\\data\\leaper\\terrain\\endurance_atlas.xml"
+  },
+  "bundled_xml_files": [
+    "logs\\ppo\\leaper\\joint_native_dr\\2026-12-19_21-00-37_ppo_custom_joint_native_dr\\run_bundle\\mjcf_tree\\data\\leaper\\terrain\\endurance_atlas.xml"
+  ],
+  "shared_meshdirs": [
+    "data\\leaper\\meshes"
+  ],
+  "task_overrides": []
+}
