@@ -29,6 +29,16 @@
       "path": "media/images/leaper-9-vs-10.gif",
       "bytes": 8483127,
       "sha256": "4268a90291defd2488a6bfe588c3cdc3215f6750f4bb3306fe99e4ab6a174118"
+    },
+    {
+      "path": "media/leaper-10.mp4",
+      "bytes": 758503,
+      "sha256": "79c92765e69f34ac3fff34950be9a431377542c0a49e4163ffdd074cf100a6b8"
+    },
+    {
+      "path": "media/images/leaper-10.gif",
+      "bytes": 6388436,
+      "sha256": "2ab74e8a897887213e2d4fd42a73b0de6ae66aefee7780c0a594cd6bc8dc4fce"
     }
   ]
 }

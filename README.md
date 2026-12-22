@@ -6,15 +6,19 @@
 
 维护者：[fakersno](https://github.com/fakersno) · [快速运行](#快速运行) · [技术文档](LEAPER_STEERING.md) · [大跳实测数据](media/leaper-p0.csv)
 
+![模式 7 · 地形 5 碎石地走跑跳](media/images/pursuit-rubble.gif)
+
+![模式 7 · 地形 6 方块地步行](media/images/pursuit-blocks.gif)
+
 ## 最新演示 · 10 号突袭 AMP
 
 双击 `play.cmd` 选 **10**，或运行 `./play.cmd charge`。按 **W** 前进，配合 **Shift** 冲刺、**A / D** 急转，数字 **1–9** 切换地形。建议先在平地观察右前腿落地，再按 **5** 进入碎石地，按 **8** 进入坑洼地。
 
-![同视角平地回放，左侧 9 号 DR v3，右侧 10 号突袭 AMP，依次站立、行走、冲刺、右转、急停](media/images/leaper-9-vs-10.gif)
+![10 号突袭 AMP · 站立、行走、冲刺、右转与急停](media/images/leaper-10.gif)
 
-[观看 30 FPS 原视频](media/leaper-9-vs-10.mp4) · [下载逐地形对比数据](media/leaper-9-vs-10.csv) · [训练配置](config/leaper/amp_posture.yaml)
+[观看 30 FPS 原视频](media/leaper-10.mp4) · [下载逐地形对比数据](media/leaper-9-vs-10.csv) · [训练配置](config/leaper/amp_posture.yaml)
 
-10 号在平地直线冲刺实测达到 **5.40 m/s**。平地 448 组运动短测中，四条腿都至少承重一次。9 号有 447 组出现至少一条腿整段未承重。视频左侧使用原始 DR v3 权重，未启用镜像推理。
+10 号在平地直线冲刺实测达到 **5.40 m/s**。平地 448 组运动短测中，四条腿都至少承重一次。9 号有 447 组出现至少一条腿整段未承重。
 
 ### 九种地形实测
 
@@ -42,15 +46,6 @@
 10 号先用步态参考训练姿态网络，再进行 780 轮 PPO + AMP 训练，约 1,917 万环境步。运行时，姿态网络结合步态相位、运动指令和地形扫描预测关节目标，策略网络再做修正。两者共同驱动 12 个关节。空格大跳单独使用物理技能。
 
 本表对比的是两个菜单模式。9 号在平地和混合地图用 DR v3，其余七张室外地图用 Rough。10 号按地形加载 `amp_charge`、`amp_field` 或 `amp_steps`，各自包含运行所需的姿态网络和参数。
-
-<details>
-<summary>模式 7 · 追击演示</summary>
-
-![模式 7 · 地形 5 碎石地走跑跳](media/images/pursuit-rubble.gif)
-
-![模式 7 · 地形 6 方块地步行](media/images/pursuit-blocks.gif)
-
-</details>
 
 ## 项目内容
 
