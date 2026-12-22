@@ -1,0 +1,32 @@
+# @package _global_
+# Stage 2 of direct11. Supply the full stage-1 checkpoint, including optimizer state.
+defaults:
+  - direct11
+  - _self_
+env:
+  stride_fit_steps: 0
+  grip_weight: 3.4
+  planted_speed_weight: 0.95
+  plant_weight: 0.75
+  charge_weight: 2.05
+  stance_weight: 1.15
+  bounce_ang_weight: 0.45
+  action_acc_weight: 0.018
+  support_slip_weight: 0.32
+  action_gain_range: 0.015
+  obs_noise_std: 0.001
+agent:
+  learning_rate:
+    initial: 0.000055
+    bounds: [0.000012, 0.000085]
+trainer:
+  initialization:
+    type: resume
+    checkpoint: ???
+  max_iterations: 1536
+experiment:
+  directory: leaper/direct11_grip
+  name: direct11_grip
+  checkpoint:
+    periodic:
+      interval: 384

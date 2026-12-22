@@ -183,7 +183,7 @@ def main():
     )
     p.add_argument("--seconds", type=float, default=0.0)
     p.add_argument("--full-speed", action="store_true", help="Use original pursuit speeds on all terrain")
-    p.add_argument("--field-checkpoint", type=Path, help="Direct AMP policy for non-flat outdoor maps")
+    p.add_argument("--field-checkpoint", type=Path, help="Direct policy for non-flat outdoor maps")
     p.add_argument("--steps-checkpoint", type=Path, help="AMP policy for ramps, stairs, blocks and ridges")
     p.add_argument("--flat-policy", action="store_true", help="One flat scene with the checkpoint's native pose and no training noise")
     p.add_argument("--self-test", action="store_true")
@@ -256,7 +256,10 @@ def main():
     kinds = ("flat",) if a.joint_only_leap or a.flat_policy else tuple(KINDS)
     predator = bool(artifact.execution_config.env.get("predator_stride", 0))
     indoor_path = Path("data/leaper/policies/feral/checkpoints/agent_iter_180.pt") if predator else Path("data/leaper/policies/navigator/checkpoints/agent_iter_60.pt")
-    if not a.field_checkpoint and not a.flat_policy and not a.joint_only_leap and artifact.execution_config.env.get("cloud", False) and indoor_path.is_file():
+    single_policy = a.field_checkpoint == checkpoint and not a.steps_checkpoint
+    if single_policy:
+        kinds += ("indoor",)
+    elif not a.field_checkpoint and not a.flat_policy and not a.joint_only_leap and artifact.execution_config.env.get("cloud", False) and indoor_path.is_file():
         kinds += ("indoor",)
     if a.kind not in kinds:
         p.error("Indoor terrain requires play.cmd pursuit and the indoor checkpoint")
@@ -274,6 +277,8 @@ def main():
     rough_path = a.field_checkpoint or Path("data/leaper/policies/rough/checkpoints/agent_iter_480.pt")
     rough_runtimes = {}
     rough_agents = {}
+    if single_policy:
+        rough_runtimes[checkpoint] = artifact
     field_agent = None
     agent = None
     pending_env = None
@@ -316,7 +321,7 @@ def main():
                 else rough_path
             )
             runtime = artifact
-            if indoor:
+            if indoor and not single_policy:
                 runtime = load_artifact_playback_runtime(
                     indoor_path, num_envs=1, use_cuda_graph=True
                 )
@@ -333,6 +338,8 @@ def main():
                     Path(f"data/leaper/terrain/live_{terrain_file}.xml").resolve()
                 )
                 cfg.terrain_family = 0 if indoor else i
+                if single_policy:
+                    cfg.display_cloud = True
                 # Flat ground allows a longer reach without clipping terrain edges.
                 if a.flat_policy or a.field_checkpoint:
                     cfg.push_prob = cfg.obs_noise_std = 0.0
@@ -356,7 +363,9 @@ def main():
             raw.set_spawn(-9, 0, 0)
             raw.set_command()
             obs, _ = env.reset()
-            if indoor:
+            if indoor and single_policy:
+                agent = field_agent
+            elif indoor:
                 agent = MotionPolicy(runtime, env, cfg, indoor_path, action)
             elif rough and kind == "mixed" and not a.field_checkpoint:
                 # The original field policy tracked heading better on combined slopes.
@@ -368,6 +377,8 @@ def main():
             elif agent is None:
                 agent = MotionPolicy(artifact, env, cfg, checkpoint, action, straight=a.straight)
                 field_agent = agent
+                if single_policy:
+                    rough_agents[checkpoint] = agent
             with torch.inference_mode():
                 for _ in range(4):
                     agent.policy_mean_into(obs["policy"], action)
@@ -411,7 +422,7 @@ def main():
         tripod_steps = tripod_falls = 0
         demo = a.tripod_demo
         auto = a.auto
-        navigator = Navigator(scene["raw"], a.goal) if a.kind == "indoor" else None
+        navigator = Navigator(scene["raw"], a.goal) if a.kind == "indoor" and not single_policy else None
         jump_requested = False
         blocked_until = 0.
         old_keys = set()
@@ -473,7 +484,7 @@ def main():
                         else:
                             demo = None
                     if a.self_test:
-                        target = int(elapsed // 1.0) % min(9, len(kinds))
+                        target = int(elapsed // 1.0) % (len(kinds) if single_policy else min(9, len(kinds)))
                         keys = {"W"}
                         shift = int(elapsed) % 2 == 1
                     t = time.perf_counter()
@@ -487,7 +498,7 @@ def main():
                         selected = target
                         scene = pool[selected]
                         leap.rough = scene["rough"]
-                        navigator = Navigator(scene["raw"], a.goal) if kinds[selected]=="indoor" else None
+                        navigator = Navigator(scene["raw"], a.goal) if kinds[selected]=="indoor" and not single_policy else None
                         auto = a.auto and navigator is not None
                         jump_requested = False
                         scene["raw"].set_command()
@@ -568,7 +579,7 @@ def main():
                             forward, turn = navigator.step(
                                 q, yaw, raw.cloud_cache[0].cpu().numpy(), leap
                             )
-                        elif (scene["kind"] == "indoor" and forward > 0
+                        elif (not single_policy and scene["kind"] == "indoor" and forward > 0
                                 and not keys.intersection("AD") and damaged is None):
                             turn += wall_correction(q, yaw, raw.cloud_cache[0].cpu().numpy())
                         pt = time.perf_counter()
@@ -691,6 +702,7 @@ def main():
                         else (
                             "LEAPER / JOINT-ONLY HOP | Space hop | R reset"
                             if a.joint_only_leap
+                            else "LEAPER / DIRECT | WASD move | Shift run | Space leap" if single_policy
                             else "LEAPER / AMP | WASD move | Shift run | Space leap" if a.flat_policy or a.field_checkpoint
                             else "LEAPER / Space leap | Z X C V lose FL FR RL RR"
                         ),
@@ -702,7 +714,7 @@ def main():
                         if a.joint_only_leap
                         else (
                             "1 flat  2 ramps  3 stairs  4 side slope  5 rubble  6 blocks  7 ridges  8 pits  9 mixed"
-                            + ("  0 indoor / N auto" if len(kinds) > 9 else "")
+                            + ("  0 indoor / P cloud" if single_policy else "  0 indoor / N auto" if len(kinds) > 9 else "")
                         ),
                         (15, 699),
                         cv2.FONT_HERSHEY_SIMPLEX,

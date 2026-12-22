@@ -9,6 +9,7 @@ from pathlib import Path
 FERAL = Path("data/leaper/policies/feral_endurance/checkpoints/agent_iter_74104.pt")
 JOINT_NATIVE = Path("data/leaper/policies/joint_native/checkpoints/agent_iter_3000.pt")
 JOINT_NATIVE_DR = Path("data/leaper/policies/joint_native_dr_v3/checkpoints/best_agent.pt")
+DIRECT11 = Path("data/leaper/policies/direct11/checkpoints/best_agent.pt")
 AMP_CHARGE = Path("data/leaper/policies/amp_charge/checkpoints/best_agent.pt")
 AMP_FIELD = Path("data/leaper/policies/amp_field/checkpoints/best_agent.pt")
 AMP_STEPS = Path("data/leaper/policies/amp_steps/checkpoints/best_agent.pt")
@@ -132,6 +133,7 @@ def menu():
     8   猛兽步态 · 点云感知与自主导航
     9   纯直驱 · DR v3（域随机化）
    10   纯直驱 · 突袭 AMP 四足步态版（1–9 切换地形，Shift 冲刺，A/D 急转）
+   11   纯直驱 · 独立训练（1–9 室外，0 室内，P 点云）
     0   退出
 
     WASD 移动    Shift 奔跑    Space 向前大跳    1–9 切换地形
@@ -140,6 +142,8 @@ def menu():
 """)
     while True:
         choice = input("请选择，直接回车开始试玩 > ").strip() or "1"
+        if choice == "11":
+            return "direct11"
         if choice == "10":
             return "charge"
         if choice in ("0", "1", "2", "3", "4", "5", "6", "7", "8", "9"):
@@ -171,6 +175,7 @@ def main():
         "feral",
         "joint_native",
         "charge",
+        "direct11",
     )
     args = sys.argv[1:] or [menu()]
     if args[0] == "exit":
@@ -183,7 +188,7 @@ def main():
     parser.add_argument(
         "--kind",
         default="flat"
-        if mode in ("walk", "wasd", "beast", "arc_beast", "pursuit", "feral", "joint_native", "charge")
+        if mode in ("walk", "wasd", "beast", "arc_beast", "pursuit", "feral", "joint_native", "charge", "direct11")
         else "mixed",
     )
     parser.add_argument(
@@ -213,7 +218,9 @@ def main():
             return status
 
     cmd = [sys.executable, "play_leaper_live.py", "--kind", selected_kind]
-    if mode == "charge":
+    if mode == "direct11":
+        cmd += ["--checkpoint", str(DIRECT11), "--field-checkpoint", str(DIRECT11), "--show-cloud"]
+    elif mode == "charge":
         cmd += ["--checkpoint", str(AMP_CHARGE), "--field-checkpoint", str(AMP_FIELD),
                 "--steps-checkpoint", str(AMP_STEPS)]
     elif mode == "feral":

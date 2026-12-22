@@ -1095,6 +1095,9 @@ def run_training(cfg: SemanticConfig) -> None:
                 "Resynced agent action scales from the active environment contract."
             )
 
+    elif callable(getattr(env_raw_for_agent, "pretrain_fresh_actor", None)):
+        env_raw_for_agent.pretrain_fresh_actor(agent)
+
     # Training rollouts only: the benchmark, playback and video envs are never
     # bound and keep clean observations. Bind after the checkpoint so the
     # normaliser statistics the noise scales with are the loaded ones.

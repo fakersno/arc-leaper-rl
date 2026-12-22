@@ -1,0 +1,10 @@
+{
+  "seed": 11038,
+  "initialization": "random",
+  "stride_fit_steps": 4200,
+  "stage1_iterations": 3456,
+  "stage1_sha256": "b7e00f3275822292f828929dfceb80c6caaeb90c965532b2730909f2c0bc13ba",
+  "grip_iterations": 1536,
+  "environment_steps": 122683392,
+  "sha256": "31549e4a3b86225b0987a22189168177e0a011d9994aa2a1013dfe4cab55baa4"
+}

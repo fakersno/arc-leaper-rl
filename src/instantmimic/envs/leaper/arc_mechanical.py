@@ -567,6 +567,12 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
 
     _AMP_HISTORY = 24
 
+    def pretrain_fresh_actor(self, agent):
+        steps = int(self.cfg.get("stride_fit_steps", 0))
+        if steps:
+            from .stride_fit import fit_stride
+            fit_stride(self, agent, steps)
+
     terrain_command_kernel = moderate_commands
     gait_kernel = arc_style_gait
     gait_parameters = (0.72, 0.20, 0.12, 0.4, 1.6)
@@ -730,6 +736,10 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
             self.mjw_model.body_mass = wp.from_torch(expanded_m)
         self.prev_previous_actions = torch.zeros_like(self.actions)
         self.feet_air_time = torch.zeros((self.num_envs, 4), device=self.device)
+        self.foot_load_reward = None
+        if cfg.get("foot_load_weight", 0.0) > 0:
+            from .foot_load import FootLoadReward
+            self.foot_load_reward = FootLoadReward(self, float(cfg.foot_load_weight))
         self.pounce_timer = torch.zeros(
             self.num_envs, dtype=torch.int32, device=self.device
         )
@@ -740,7 +750,7 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
         self.cloud_cache = None
         self.cloud_obbs = None
         self.cloud_spheres = None
-        if cfg.get("cloud", False):
+        if cfg.get("cloud", False) or cfg.get("display_cloud", False):
             import mujoco
 
             from .cloud import extract_scene_obbs
@@ -841,11 +851,12 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
                         cache,
                     ],
                 )
-            wp.launch(
-                project,
-                (self.num_envs, 64),
-                inputs=[self.mjw_data.qpos, cache, wp.from_torch(result["policy"])],
-            )
+            if self.cfg.get("cloud", False):
+                wp.launch(
+                    project,
+                    (self.num_envs, 64),
+                    inputs=[self.mjw_data.qpos, cache, wp.from_torch(result["policy"])],
+                )
         if self.obs_noise_std > 0.0:
             wp.launch(
                 apply_obs_noise_kernel,
@@ -969,6 +980,8 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
                 wp.from_torch(reward),
             ],
         )
+        if self.foot_load_reward is not None:
+            self.foot_load_reward.add(self, reward)
         if self.stride:
             wp.launch(
                 extension_reward,
@@ -1077,6 +1090,8 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
 
     def _reset_idx(self, reset_mask):
         super()._reset_idx(reset_mask)
+        if self.foot_load_reward is not None:
+            self.foot_load_reward.age.masked_fill_(reset_mask[:, None], 0.0)
         if self.cloud_cache is not None:
             self.cloud_cache.masked_fill_(reset_mask[:, None, None], 0)
         if self.amp_module is not None:

@@ -10,10 +10,13 @@ from instantmimic.bootstrap import configure_process, prepare_environment_runtim
 from instantmimic.envs.leaper.extreme_terrain import KINDS
 from instantmimic.envs.leaper.posture import posture_speed
 from scripts.build_leaper_amp import record
-from scripts.eval_charge_field import COMMANDS
+from scripts.eval_charge_field import COMMANDS, ROUGH
+from scripts.launch import JOINT_NATIVE_DR
 
 
-def evaluate(ck, kind, phases, phase_offset=0.0, live_limits=False):
+def evaluate(ck, kind, phases, phase_offset=0.0, live_limits=False, *, menu9=False):
+    if menu9:
+        ck = JOINT_NATIVE_DR if kind in ("flat", "mixed") else ROUGH
     inputs = (
         [(posture_speed(kind, v, bool(w)), w) for v, w in COMMANDS]
         if live_limits
@@ -22,13 +25,17 @@ def evaluate(ck, kind, phases, phase_offset=0.0, live_limits=False):
     commands = torch.tensor(inputs).repeat_interleave(phases, dim=0)
     phase = ((torch.arange(phases) + phase_offset) / phases).repeat(len(COMMANDS))
     c, s, f = record(
-        ck, commands, phase, 90, terrain=kind, measure_load=True, measure_pose=True
+        ck, commands, phase, 90, terrain=kind, measure_load=True, measure_pose=True,
+        menu9=menu9,
     )
     rows = []
     for i, (v, w) in enumerate(inputs):
         ix = slice(i * phases, (i + 1) * phases)
         q = c[ix, :, :12].reshape(phases, 90, 4, 3)
-        duty = 1 - c[ix, :, 32:36].mean(1)
+        air = c[ix, :, 32:36]
+        duty = 1 - air.mean(1)
+        # Ignore a one-tick contact gap when counting steps.
+        touchdown = (air[:, :-2] * air[:, 1:-1] * (1 - air[:, 2:])).sum(1)
         slip, dv, dw, rock, vz, z = s[ix].unbind(2)
         rows.append(
             dict(
@@ -37,6 +44,9 @@ def evaluate(ck, kind, phases, phase_offset=0.0, live_limits=False):
                 falls=int(f[ix].sum()),
                 miss=int((duty.amin(1) == 0).sum()),
                 support=float(duty.amin(1).mean()),
+                leg_duty=duty.mean(0).tolist(),
+                min_steps=float(touchdown.amin(1).mean()),
+                all_down=float((air.sum(2) == 0).float().mean()),
                 tilt=float(c[ix, :, 37].mean()),
                 tuck=float((q[:, :, :, 1] < -0.65).any(2).float().mean()),
                 axis=float(q[:, :, :, 0].abs().amax(2).mean().rad2deg()),
@@ -84,6 +94,7 @@ if __name__ == "__main__":
         ],
     )
     p.add_argument("--phases", type=int, default=48)
+    p.add_argument("--menu9", action="store_true", help="Use play.cmd 9 routing and stride")
     p.add_argument(
         "--live-limits", action="store_true", help="Use menu 10 posture sprint limits"
     )
@@ -101,7 +112,7 @@ if __name__ == "__main__":
     result = {}
     for k in a.maps:
         ck = menu_checkpoint(a.model, k) if a.model.is_dir() else a.model
-        rows = evaluate(ck, k, a.phases, a.phase_offset, a.live_limits)
+        rows = evaluate(ck, k, a.phases, a.phase_offset, a.live_limits, menu9=a.menu9)
         result[k] = rows
         print(
             "MAP",

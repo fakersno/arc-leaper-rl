@@ -1,0 +1,19 @@
+{
+  "created_at": "2026-12-22T20:11:18.761512",
+  "resolved_seed": 11038,
+  "config_path": "logs\\ppo\\leaper\\direct11_grip\\2026-12-22_20-11-17_ppo_custom_direct11_grip\\run_bundle\\config\\train_config_resolved.yaml",
+  "source_mjcf_path": "data\\leaper\\terrain\\endurance_atlas.xml",
+  "bundled_mjcf_path": "logs\\ppo\\leaper\\direct11_grip\\2026-12-22_20-11-17_ppo_custom_direct11_grip\\run_bundle\\mjcf_tree\\data\\leaper\\terrain\\endurance_atlas.xml",
+  "bundled_model_paths": {
+    "env.sim.mjcf_path": "run_bundle\\mjcf_tree\\data\\leaper\\terrain\\endurance_atlas.xml"
+  },
+  "bundled_xml_files": [
+    "logs\\ppo\\leaper\\direct11_grip\\2026-12-22_20-11-17_ppo_custom_direct11_grip\\run_bundle\\mjcf_tree\\data\\leaper\\terrain\\endurance_atlas.xml"
+  ],
+  "shared_meshdirs": [
+    "data\\leaper\\meshes"
+  ],
+  "task_overrides": [
+    "trainer.initialization.checkpoint=logs/ppo/leaper/direct11_stride/2026-12-22_19-59-34_ppo_custom_direct11_stride/checkpoints/agent_iter_3456.pt"
+  ]
+}

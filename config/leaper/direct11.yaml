@@ -1,0 +1,202 @@
+# @package _global_
+# Standalone PPO, random initialization, no imports from other policies.
+schema_version: 1
+seed: 11038
+task: instantmimic.envs.leaper:Leaper-ArcMechanicalTurn-v0
+env:
+  schema_version: 2
+  seed: ${seed}
+  character_render_mode: visual
+  sim:
+    mjcf_path: data/leaper/terrain/endurance_atlas.xml
+    hz: 120
+    integrator: implicitfast
+    render_interval: 4
+    njmax: 256
+    nconmax: 64
+    iterations: 12
+    ls_iterations: 4
+    is_sparse: false
+  scene:
+    num_envs: 1024
+  viewer:
+    resolution:
+    - 1080
+    - 1080
+  use_cuda_graph: true
+  terminate_on_nonfinite: true
+  use_parallelized_kernel_launch: true
+  use_optimized_kernel: true
+  use_native_task_kernels: true
+  decimation: 4
+  episode_length_s: 11.0
+  action_space: 12
+  observation_space: 144
+  action_scale: 0.35
+  joint_gears:
+  - 15.0
+  - 15.0
+  - 15.0
+  - 15.0
+  - 15.0
+  - 15.0
+  - 15.0
+  - 15.0
+  heading_weight: 0.5
+  up_weight: 0.1
+  energy_cost_scale: 0.05
+  actions_cost_scale: 0.005
+  alive_reward_scale: 0.5
+  dof_vel_scale: 0.2
+  death_cost: -2.0
+  termination_height: 0.31
+  observations:
+    angular_velocity_scale: 1.0
+  contact_force_scale: 0.1
+  log_dir: ''
+  gait_yaw_gain: 2.0
+  gait_static_idle: true
+  mechanical_support_cost: true
+  servo_observe: true
+  servo_lag: 0.018
+  servo_mass_ratio: 1.0
+  servo_max_vel: 60.0
+  servo_max_acc: 1050.0
+  gait_duty_base: 0.7
+  gait_lift_base: 0.28
+  gait_lift_extra: 0.15
+  gait_transition_start: 0.4
+  gait_transition_span: 1.6
+  air_time_weight: 0.0
+  impact_weight: 0.02
+  jerk_weight: 0.00015
+  action_acc_weight: 0.012
+  bounce_lin_weight: 0.14
+  bounce_ang_weight: 0.25
+  z_acc_weight: 0.008
+  power_weight: 0.0015
+  idle_weight: 0.4
+  pounce_prob: 0.0
+  pursuit: true
+  cloud: false
+  armour_contacts: true
+  predator_stride: 0.85
+  direct_control: true
+  direct_anneal_start: -1
+  direct_anneal_steps: 1
+  direct_scale_from: 0.42
+  direct_scale_to: 0.42
+  direct_teacher_weight: 0.0
+  amp_weight: 0.0
+  stride_fit_steps: 4200
+  drive_weight: 1.3
+  foot_load_weight: 1.35
+  footing_weight: 0.5
+  posture_weight: 1.6
+  stance_weight: 0.65
+  plant_weight: 0.55
+  planted_speed_weight: 0.28
+  grip_weight: 0.58
+  charge_weight: 1.65
+  support_slip_weight: 0.14
+  mass_range: 0.035
+  friction_range: 0.1
+  action_gain_range: 0.025
+  obs_noise_std: 0.002
+  push_prob: 0.0
+models:
+  shared: false
+  actor:
+    architecture: mlp
+    layers:
+    - 256
+    - 256
+    - 128
+    activation: elu
+    normalization: none
+    distribution:
+      std: parameter
+      parameterization: log
+      initial_log_std: -1.78
+      log_std_bounds:
+      - -20.0
+      - 2.0
+      bound_mode: clamp
+      action_transform: none
+  critic:
+    architecture: mlp
+    layers:
+    - 256
+    - 256
+    - 128
+    activation: elu
+    normalization: none
+agent:
+  class: PPO
+  rollouts: 24
+  discount_factor: 0.99
+  optimizer:
+    type: adam
+  time_limit_bootstrap: true
+  grad_norm_clip: 1.0
+  state_preprocessor: RunningStandardScaler
+  value_preprocessor: RunningStandardScaler
+  parameter_initialization: rsl_rl
+  learning_epochs: 5
+  mini_batches: 4
+  shuffle_mode: per_update
+  kl_estimator: analytic
+  gae_lambda: 0.95
+  learning_rate:
+    bounds:
+    - 2.5e-05
+    - 0.00023
+    initial: 0.00012
+    scheduler:
+      type: kl_adaptive
+      threshold: 0.02
+      factor: 1.5
+      update_mode: per_minibatch
+  ratio_clip: 0.2
+  value_clip: 0.2
+  clip_predicted_values: true
+  value_loss_clip_mode: max
+  entropy_loss_scale: 0.0005
+  value_loss_scale: 1.0
+trainer:
+  max_iterations: 3456
+  stopping:
+    type: time_budget
+    timeout_seconds: 2400.0
+    warmup_iterations: 0
+experiment:
+  directory: leaper/direct11_stride
+  logger:
+    type: ${oc.env:INSTANTMIMIC_LOGGER,tensorboard}
+  name: direct11_stride
+  write_interval: 32
+  episode_metrics_interval: 20
+  checkpoint:
+    periodic:
+      interval: 384
+    best:
+      interval: 100
+      source: auto
+  writer_max_queue: 256
+  writer_flush_secs: 120
+runtime:
+  act_cuda_graph: true
+  update_cuda_graph: true
+  compile: true
+  compile_mode: max-autotune-no-cudagraphs
+  precision: float32
+play:
+  num_envs: 1
+  steps: null
+  action:
+    mode: mean
+  video:
+    enabled: false
+    length: 300
+  time_limit_policy: respect
+  done_policy: stop

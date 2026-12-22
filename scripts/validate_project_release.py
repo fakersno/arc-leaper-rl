@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main():
     weights = {
+        "data/leaper/policies/direct11/checkpoints/best_agent.pt": "31549e4a3b86225b0987a22189168177e0a011d9994aa2a1013dfe4cab55baa4",
         "data/leaper/policies/amp_charge/checkpoints/best_agent.pt": "34724cdabcc091af3b3a0a1d2281fe29009793653cd28154985daff4276c2734",
         "data/leaper/policies/amp_charge/run_bundle/posture_net.pt": "76a080e97cfe2a23e749b26c74939ef0d2840642c6406c12881e17d19bbe9390",
         "data/leaper/policies/amp_field/checkpoints/best_agent.pt": "34724cdabcc091af3b3a0a1d2281fe29009793653cd28154985daff4276c2734",

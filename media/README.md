@@ -1,8 +1,5 @@
-![10 号突袭 AMP · 站立、行走、冲刺、右转与急停](images/leaper-10.gif)
+# 11 号 · 点云演示
 
-[原视频](leaper-10.mp4) · [九种地形测试数据](leaper-9-vs-10.csv)
+[碎石地](images/direct11-rubble.gif) · [方块地](images/direct11-blocks.gif) · [室内隧道](images/direct11-indoor.gif)
 
-![模式 7 · 地形 5 碎石地走跑跳](images/pursuit-rubble.gif)
-
-![模式 7 · 地形 6 方块地步行](images/pursuit-blocks.gif)
-
+在仓库根目录运行 `uv run --locked --python 3.12 python -m scripts.render_direct11` 重新录制。

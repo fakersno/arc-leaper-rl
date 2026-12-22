@@ -39,6 +39,21 @@
       "path": "media/images/leaper-10.gif",
       "bytes": 6388436,
       "sha256": "2ab74e8a897887213e2d4fd42a73b0de6ae66aefee7780c0a594cd6bc8dc4fce"
+    },
+    {
+      "path": "media/images/direct11-blocks.gif",
+      "bytes": 7035361,
+      "sha256": "b33a71b179d2702da1adeeae92ea923333335c609cf7f8ab7ef9681d5efe96a5"
+    },
+    {
+      "path": "media/images/direct11-indoor.gif",
+      "bytes": 4348486,
+      "sha256": "a99df39c30099f92761e62de3bfeb387e3d8b071728e1c6a813a22f19d1696cb"
+    },
+    {
+      "path": "media/images/direct11-rubble.gif",
+      "bytes": 8943191,
+      "sha256": "5e7d1f30d86c32d92af4c806b708acbe141fb7f053b4137d206988a8ff3e1655"
     }
   ]
 }
