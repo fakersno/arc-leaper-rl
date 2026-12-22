@@ -81,6 +81,8 @@ class TerrainLeaperEnv(LeaperEnv):
         # Legacy atlas has a 96m half-width; courses are 24m.
         if self.family_count == 8:
             self.atlas_mode = int(self.half_x > 30)
+        if self.atlas_mode and self.family_count == 9 and cfg.get("focus_footing", False):
+            self.atlas_mode = 2
         self.family = int(cfg.get("terrain_family", 0))
         self._gait_source = self._smooth
         self.clearance_scale = (

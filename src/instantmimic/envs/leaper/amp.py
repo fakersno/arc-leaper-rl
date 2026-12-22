@@ -36,8 +36,12 @@ def generate_arc_reference_transitions(
     cmd[modes == 1, 0] = 1.5
     cmd[modes == 2, 0] = 3.5
     cmd[modes == 3, 0] = -1.5
-    cmd[modes == 4, 0] = torch.empty((modes == 4).sum()).uniform_(0.0, 2.5, generator=gen)
-    cmd[modes == 4, 2] = torch.empty((modes == 4).sum()).uniform_(-0.75, 0.75, generator=gen)
+    cmd[modes == 4, 0] = torch.empty((modes == 4).sum()).uniform_(
+        0.0, 2.5, generator=gen
+    )
+    cmd[modes == 4, 2] = torch.empty((modes == 4).sum()).uniform_(
+        -0.75, 0.75, generator=gen
+    )
     cmd = cmd.to(device=device)
 
     phase = torch.rand((num_samples,), generator=gen, device="cpu").to(device=device)
@@ -49,12 +53,24 @@ def generate_arc_reference_transitions(
     wp.launch(
         arc_style_gait,
         num_samples,
-        inputs=[wp.from_torch(cmd), wp.from_torch(phase), wp.from_torch(target0), wp.from_torch(swing), *gait_args],
+        inputs=[
+            wp.from_torch(cmd),
+            wp.from_torch(phase),
+            wp.from_torch(target0),
+            wp.from_torch(swing),
+            *gait_args,
+        ],
     )
     wp.launch(
         arc_style_gait,
         num_samples,
-        inputs=[wp.from_torch(cmd), wp.from_torch(phase), wp.from_torch(target1), wp.from_torch(swing), *gait_args],
+        inputs=[
+            wp.from_torch(cmd),
+            wp.from_torch(phase),
+            wp.from_torch(target1),
+            wp.from_torch(swing),
+            *gait_args,
+        ],
     )
     vel0 = (target1 - target0) / dt
     zero_body = torch.zeros((num_samples, 3), dtype=torch.float32, device=device)
@@ -76,6 +92,18 @@ class AMPStyleModule(nn.Module):
         super().__init__()
         self.device = torch.device(device)
         self.grad_penalty = grad_penalty
+        self.group_size = 0
+        if ref_transitions.ndim == 3:
+            groups, self.group_size, width = ref_transitions.shape
+            if groups != 7 or self.group_size < 1 or width != 74:
+                raise ValueError("Expected seven banks of paired 37-D physical frames")
+            labels = torch.arange(groups, device=ref_transitions.device)[:, None, None]
+            if (
+                not (ref_transitions[:, :, [36, 73]] == labels).all()
+                or not ref_transitions.isfinite().all()
+            ):
+                raise ValueError("Invalid physical reference bank")
+            ref_transitions = ref_transitions.flatten(0, 1)
         feat_dim = ref_transitions.shape[1]
         self.net = nn.Sequential(
             nn.Linear(feat_dim, 128),
@@ -93,15 +121,25 @@ class AMPStyleModule(nn.Module):
         return ((x - self.mean) / self.std).clamp(-5.0, 5.0)
 
     @torch.no_grad()
-    def compute_reward(self, prev_feat: torch.Tensor, curr_feat: torch.Tensor) -> torch.Tensor:
+    def compute_reward(
+        self, prev_feat: torch.Tensor, curr_feat: torch.Tensor
+    ) -> torch.Tensor:
         x = self._norm(torch.cat([prev_feat, curr_feat], dim=-1))
         score = self.net(x).squeeze(-1)
         return torch.clamp(1.0 - 0.25 * (score - 1.0) ** 2, 0.0, 1.0)
 
-    def update(self, policy_transitions: torch.Tensor, batch_size: int = 256) -> dict[str, float]:
+    @torch.enable_grad()
+    def update(
+        self, policy_transitions: torch.Tensor, batch_size: int = 256
+    ) -> dict[str, float]:
         n = min(batch_size, policy_transitions.shape[0], self.ref.shape[0])
         p_idx = torch.randint(0, policy_transitions.shape[0], (n,), device=self.device)
-        r_idx = torch.randint(0, self.ref.shape[0], (n,), device=self.device)
+        r_idx = torch.randint(
+            0, self.group_size or self.ref.shape[0], (n,), device=self.device
+        )
+        if self.group_size:
+            # Match the command mix exactly, even for rare reverse samples.
+            r_idx += policy_transitions[p_idx, -1].long() * self.group_size
         pol = self._norm(policy_transitions[p_idx].detach())
         ref = self._norm(self.ref[r_idx]).requires_grad_(True)
 
@@ -127,3 +165,48 @@ class AMPStyleModule(nn.Module):
             "amp_ref_score": float(d_ref.mean().item()),
             "amp_pol_score": float(d_pol.mean().item()),
         }
+
+
+def physical_features(raw) -> torch.Tensor:
+    """Physical frame, shared by the demo recorder and training (37 values)."""
+    feet_z = wp.to_torch(raw.mjw_data.geom_xpos)[
+        :, wp.to_torch(raw._foot_ids).long(), 2
+    ]
+    return torch.cat(
+        [
+            extract_amp_features(raw.qpos, raw.qvel),
+            raw.qvel[:, 2:3],
+            raw.qpos[:, 2:3] - feet_z,
+            (raw.feet_air_time > 0).float(),
+            motion_group(raw.commands).float()[:, None],
+        ],
+        dim=1,
+    )
+
+
+def motion_group(commands: torch.Tensor) -> torch.Tensor:
+    """Reverse, idle/pivot, walk, turning walk, trot, turning trot, sprint."""
+    speed = commands[:, 0]
+    turn = (commands[:, 2].abs() >= 0.18).long()
+    return torch.where(
+        speed < -0.15,
+        0,
+        torch.where(
+            speed < 0.4,
+            1,
+            torch.where(speed < 2.5, 2 + turn, torch.where(speed < 4.5, 4 + turn, 6)),
+        ),
+    )
+
+
+def reflect_bank(bank: torch.Tensor) -> torch.Tensor:
+    """Sagittal reflection of both frames, preserving the unsigned turn group."""
+    frames = bank.reshape(-1, 37)
+    mirrored = frames.clone()
+    for start in (0, 12):
+        joints = frames[:, start:start+12].reshape(-1, 2, 2, 3)
+        mirrored[:, start:start+12] = joints.flip(2).flatten(1)
+        mirrored[:, start:start+12:3] *= -1
+    mirrored[:, [24, 26]] *= -1  # axial vector: roll and yaw reverse
+    mirrored[:, 28:36] = frames[:, 28:36].reshape(-1, 4, 2).flip(2).flatten(1)
+    return mirrored.reshape_as(bank)

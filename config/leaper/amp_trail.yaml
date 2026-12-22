@@ -1,0 +1,34 @@
+# @package _global_
+defaults:
+  - joint_native_amp_physical
+  - _self_
+env:
+  sim:
+    mjcf_path: data/leaper/terrain/endurance_atlas.xml
+  amp_bank: logs/leaper_amp/grounded.pt
+  amp_reflect: true
+  amp_weight: 0.35
+  stance_weight: 1.7
+  idle_weight: 1.4
+  plant_weight: 0.38
+  grip_weight: 1.0
+  planted_speed_weight: 0.45
+  charge_weight: 0.65
+  bounce_ang_weight: 0.22
+  action_acc_weight: 0.018
+  pounce_prob: 0.0
+  air_time_weight: 0.45
+agent:
+  learning_rate:
+    initial: 0.000013
+    bounds: [0.000004, 0.00002]
+trainer:
+  max_iterations: 600
+  stopping:
+    timeout_seconds: 900.0
+experiment:
+  directory: leaper/amp_trail
+  name: amp_trail
+  checkpoint:
+    periodic:
+      interval: 150

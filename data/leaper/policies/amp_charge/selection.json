@@ -1,0 +1,25 @@
+{
+  "training": "amp_posture",
+  "iteration": 780,
+  "posture": "train_leaper_posture",
+  "flat": [
+    4,
+    4,
+    6,
+    6,
+    4,
+    4,
+    6,
+    3
+  ],
+  "steering_iterations": [
+    0,
+    24,
+    28,
+    24,
+    28,
+    28,
+    28,
+    20
+  ]
+}

@@ -1,0 +1,22 @@
+# @package _global_
+defaults:
+  - amp_grounded
+  - _self_
+env:
+  planted_speed_weight: 1.45
+  amp_reflect: true
+  amp_weight: 0.5
+  bounce_ang_weight: 0.75
+  support_slip_weight: 0.55
+  action_acc_weight: 0.045
+agent:
+  learning_rate:
+    initial: 0.000045
+    bounds: [0.000012, 0.000065]
+trainer:
+  max_iterations: 750
+  initialization:
+    checkpoint: logs/leaper_amp/grounded/checkpoints/agent_iter_900.pt
+experiment:
+  directory: leaper/amp_planted
+  name: amp_planted

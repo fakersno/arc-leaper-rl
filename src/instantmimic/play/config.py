@@ -134,6 +134,10 @@ def lower_playback_execution_config(
 
     runtime_cfg = DictConfig(config.to_dict())
     env_cfg = mutable_environment_config(config, seed=seed, log_dir=log_dir)
+    if env_cfg.get("amp_bank"):
+        # Playback may construct the environment before entering inference_mode.
+        # Physical demonstration clips are training data, not a runtime asset.
+        env_cfg.amp_weight = 0.0
     play = config.play
     action = play.action
     if action is None or play.num_envs is None:

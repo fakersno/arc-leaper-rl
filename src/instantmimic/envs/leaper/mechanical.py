@@ -202,7 +202,13 @@ class MechanicalLeaperEnv(NaturalLeaperEnv):
         self.previous_qvel = torch.zeros_like(self.qvel)
 
     def _apply_action(self):
-        if getattr(self, "direct_control", False):
+        if getattr(self, "posture_model", None) is not None:
+            # Both inputs are network outputs. The IK teacher only supplies rewards.
+            wp.launch(
+                apply_kernel, (self.num_envs, 12),
+                inputs=[self._actions, self._posture_target, self._servo_desired, self.posture_scale],
+            )
+        elif getattr(self, "direct_control", False):
             wp.launch(
                 apply_annealed_kernel,
                 (self.num_envs, 12),

@@ -39,16 +39,16 @@ FPS = 30.0
 STORY_TIMES = (0.8, 2.9, 4.3, 6.4, 8.1, 11.2)
 
 
-def command_at(t):
+def command_at(t, sequence=SEQUENCE):
     cursor = 0.0
-    for duration, forward, yaw in SEQUENCE:
+    for duration, forward, yaw in sequence:
         cursor += duration
         if t < cursor:
             return forward, yaw
     return 0.0, 0.0
 
 
-def record(checkpoint, label, seconds):
+def record(checkpoint, label, seconds, *, foot_loads=False, sequence=SEQUENCE, menu9=False):
     artifact = load_artifact_playback_runtime(
         checkpoint, num_envs=1, use_cuda_graph=True
     )
@@ -58,6 +58,14 @@ def record(checkpoint, label, seconds):
         cfg.terrain_family = 0
         cfg.episode_length_s = 120.0
         cfg.pounce_prob = 0.0
+        if foot_loads:
+            cfg.record_leap = True
+            if menu9:
+                cfg.predator_stride = 1.65
+                cfg.scale_swing = True
+            else:
+                cfg.push_prob = cfg.obs_noise_std = 0.0
+                cfg.mass_range = cfg.friction_range = cfg.action_gain_range = 0.0
     env = gym.make(artifact.semantic_config.task, cfg=cfg)
     raw = env.unwrapped
     obs, _ = env.reset()
@@ -69,6 +77,11 @@ def record(checkpoint, label, seconds):
     ).agent
     action = torch.zeros((1, 12), device=raw.device)
     obs, _ = env.reset()
+    if foot_loads:
+        raw.set_spawn(-9, 0, 0)
+        raw.set_command()
+        obs, _ = env.reset()
+        raw.phase.zero_()
     frames = []
     falls = False
     direct = bool(getattr(raw, "direct_control", False))
@@ -76,7 +89,7 @@ def record(checkpoint, label, seconds):
     with torch.inference_mode():
         for step in range(steps):
             t = step / FPS
-            forward, yaw = command_at(t)
+            forward, yaw = command_at(t, sequence)
             raw.set_command(forward, yaw, 0.0)
             raw._get_observations()
             agent.policy_mean_into(obs["policy"], action)
@@ -92,6 +105,7 @@ def record(checkpoint, label, seconds):
                 dict(
                     t=t,
                     q=q,
+                    loads=raw.leap_samples[:, 37:41].cpu().numpy().copy() if foot_loads else None,
                     vx=float(vx),
                     forward=forward,
                     yaw=yaw,

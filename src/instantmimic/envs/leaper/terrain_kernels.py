@@ -330,10 +330,17 @@ def reset(
         x = float(0.0)
         y = float(0.0)
         yaw = wp.randf(rng, -3.14159265, 3.14159265)
-        if atlas_mode == 1:
+        if atlas_mode > 0:
             maximum = wp.min(counter[0] // curriculum_interval, 2)
             level = int(wp.randf(rng) * float(maximum + 1))
             kind = e % family_count
+            # Keep half the batch on the full atlas, oversample uneven footholds.
+            if atlas_mode == 2 and e % 2 == 0:
+                kind = 4  # rubble
+                if e % 6 == 2:
+                    kind = 7  # pits
+                elif e % 6 == 4:
+                    kind = 3  # cross slope
             x = -hx + (float(kind) + 0.5) * patch_size + wp.randf(rng, -6.0, 6.0)
             y = -hy + (float(level) + 0.5) * patch_size + wp.randf(rng, -5.0, 5.0)
         if spawn[e, 0] > 0.5:

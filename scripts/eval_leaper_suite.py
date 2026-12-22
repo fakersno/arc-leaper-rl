@@ -57,7 +57,7 @@ def _yaw_rate_exact(qpos: torch.Tensor, qvel: torch.Tensor) -> torch.Tensor:
     return qvel[:, 3] * r02 + qvel[:, 4] * r12 + qvel[:, 5] * r22
 
 
-def _slip_speed(raw) -> torch.Tensor:
+def _slip_speed(raw, *, per_env=False) -> torch.Tensor:
     cvel = wp.to_torch(raw.mjw_data.cvel)
     geoms = wp.to_torch(raw.mjw_data.geom_xpos)
     com = wp.to_torch(raw.mjw_data.subtree_com)[:, 1]
@@ -89,7 +89,8 @@ def _slip_speed(raw) -> torch.Tensor:
     mask = (p[..., 2] - ground) < 0.165
     speed = vel[..., :2].norm(dim=-1) * mask
     count = mask.sum(dim=-1).clamp_min(1)
-    return (speed.sum(dim=-1) / count).mean()
+    slip = speed.sum(dim=-1) / count
+    return slip if per_env else slip.mean()
 
 
 @torch.inference_mode()

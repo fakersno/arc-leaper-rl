@@ -1,0 +1,28 @@
+# @package _global_
+defaults:
+  - amp_footing
+  - _self_
+env:
+  armour_contacts: true
+  footing_weight: 1.15
+  bounce_ang_weight: 0.55
+  action_acc_weight: 0.03
+  planted_speed_weight: 0.85
+  grip_weight: 2.2
+  support_slip_weight: 0.62
+  charge_weight: 1.0
+  push_prob: 0.018
+agent:
+  learning_rate:
+    initial: 0.000012
+    bounds: [0.000004, 0.000016]
+trainer:
+  max_iterations: 540
+  initialization:
+    checkpoint: data/leaper/policies/amp_field/checkpoints/best_agent.pt
+experiment:
+  directory: leaper/amp_armour
+  name: amp_armour
+  checkpoint:
+    periodic:
+      interval: 180

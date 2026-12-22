@@ -14,6 +14,21 @@
       "path": "media/images/pursuit-rubble.gif",
       "bytes": 21118935,
       "sha256": "e59fb314b9732fbced6cf3454781fafb6327882181b5ca105236f79af6178b31"
+    },
+    {
+      "path": "media/leaper-9-vs-10.mp4",
+      "bytes": 3096185,
+      "sha256": "c33ff5fe64d016d56a6cd76a44447a99ddd665ddfa0cf677f2048d4da0d54d5f"
+    },
+    {
+      "path": "media/leaper-9-vs-10.csv",
+      "bytes": 1814,
+      "sha256": "cbb3ca4132d761dc00dedd4525c4262ff4f8faf78266303de61345b42e51e1c6"
+    },
+    {
+      "path": "media/images/leaper-9-vs-10.gif",
+      "bytes": 8483127,
+      "sha256": "4268a90291defd2488a6bfe588c3cdc3215f6750f4bb3306fe99e4ab6a174118"
     }
   ]
 }

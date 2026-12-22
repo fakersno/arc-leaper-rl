@@ -1,0 +1,40 @@
+# @package _global_
+defaults:
+  - amp_armour
+  - _self_
+env:
+  posture_model: data/leaper/posture_net.pt
+  posture_scale: 0.35
+  posture_weight: 2.1
+  direct_teacher_weight: 0.28
+  gait_lift_base: 0.38
+  gait_lift_extra: 0.20
+  focus_footing: false
+  charge_weight: 1.2
+  grip_weight: 1.75
+  footing_weight: 0.65
+  stance_weight: 1.25
+  air_time_weight: 0.65
+  amp_weight: 0.18
+  plant_weight: 0.65
+  mass_range: 0.08
+  action_gain_range: 0.045
+  friction_range: 0.18
+  obs_noise_std: 0.003
+  push_prob: 0.01
+agent:
+  learning_rate:
+    initial: 0.00004
+    bounds: [0.00001, 0.00006]
+trainer:
+  max_iterations: 780
+  stopping:
+    timeout_seconds: 800
+  initialization:
+    checkpoint: data/leaper/policies/rough/checkpoints/agent_iter_480.pt
+experiment:
+  directory: leaper/amp_posture
+  name: amp_posture
+  checkpoint:
+    periodic:
+      interval: 195

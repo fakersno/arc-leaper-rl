@@ -1,0 +1,117 @@
+"""Compare leg loading, sustained tucking and terrain tracking for the interactive policies."""
+
+import argparse
+import json
+from pathlib import Path
+
+import torch
+
+from instantmimic.bootstrap import configure_process, prepare_environment_runtime
+from instantmimic.envs.leaper.extreme_terrain import KINDS
+from instantmimic.envs.leaper.posture import posture_speed
+from scripts.build_leaper_amp import record
+from scripts.eval_charge_field import COMMANDS
+
+
+def evaluate(ck, kind, phases, phase_offset=0.0, live_limits=False):
+    inputs = (
+        [(posture_speed(kind, v, bool(w)), w) for v, w in COMMANDS]
+        if live_limits
+        else COMMANDS
+    )
+    commands = torch.tensor(inputs).repeat_interleave(phases, dim=0)
+    phase = ((torch.arange(phases) + phase_offset) / phases).repeat(len(COMMANDS))
+    c, s, f = record(
+        ck, commands, phase, 90, terrain=kind, measure_load=True, measure_pose=True
+    )
+    rows = []
+    for i, (v, w) in enumerate(inputs):
+        ix = slice(i * phases, (i + 1) * phases)
+        q = c[ix, :, :12].reshape(phases, 90, 4, 3)
+        duty = 1 - c[ix, :, 32:36].mean(1)
+        slip, dv, dw, rock, vz, z = s[ix].unbind(2)
+        rows.append(
+            dict(
+                v=v,
+                w=w,
+                falls=int(f[ix].sum()),
+                miss=int((duty.amin(1) == 0).sum()),
+                support=float(duty.amin(1).mean()),
+                tilt=float(c[ix, :, 37].mean()),
+                tuck=float((q[:, :, :, 1] < -0.65).any(2).float().mean()),
+                axis=float(q[:, :, :, 0].abs().amax(2).mean().rad2deg()),
+                asym=float(q[:, :, :, 1:].mean(1).std(1).mean().rad2deg()),
+                slip=float(slip.mean()),
+                vx=float(dv.mean() + v),
+                yaw=float(dw.mean() + w),
+                dv=float(dv.mean(1).abs().mean()),
+                dw=float(dw.mean(1).abs().mean()),
+                rock=float(rock.mean()),
+            )
+        )
+    return rows
+
+
+def menu_checkpoint(root, kind):
+    name = (
+        "amp_charge"
+        if kind == "flat"
+        else "amp_steps"
+        if kind in ("ramps", "stairs", "blocks", "ridges")
+        else "amp_field"
+    )
+    return root / name / "checkpoints/best_agent.pt"
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("model", type=Path)
+    p.add_argument("out", type=Path)
+    p.add_argument(
+        "--maps",
+        nargs="+",
+        choices=KINDS,
+        default=[
+            "flat",
+            "cross_slope",
+            "rubble",
+            "pits",
+            "blocks",
+            "ridges",
+            "stairs",
+            "ramps",
+            "mixed",
+        ],
+    )
+    p.add_argument("--phases", type=int, default=48)
+    p.add_argument(
+        "--live-limits", action="store_true", help="Use menu 10 posture sprint limits"
+    )
+    p.add_argument(
+        "--phase-offset",
+        type=float,
+        default=0.0,
+        help="Offset in phase bins for held-out tests",
+    )
+    a = p.parse_args()
+    if a.phases < 1 or not 0 <= a.phase_offset < 1:
+        p.error("Use a positive phase count and a phase offset in [0, 1)")
+    configure_process()
+    prepare_environment_runtime()
+    result = {}
+    for k in a.maps:
+        ck = menu_checkpoint(a.model, k) if a.model.is_dir() else a.model
+        rows = evaluate(ck, k, a.phases, a.phase_offset, a.live_limits)
+        result[k] = rows
+        print(
+            "MAP",
+            k,
+            sum(r["falls"] for r in rows),
+            sum(r["miss"] for r in rows[1:]),
+            *[
+                round(sum(r[m] for r in rows[1:]) / 7, 3)
+                for m in ("tuck", "tilt", "asym", "slip", "dv", "dw")
+            ],
+            flush=True,
+        )
+        a.out.write_text(json.dumps(result, indent=2))

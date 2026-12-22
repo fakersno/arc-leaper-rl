@@ -182,6 +182,10 @@ def main():
         "--straight", type=Path, help="Straight policy paired with the turn checkpoint"
     )
     p.add_argument("--seconds", type=float, default=0.0)
+    p.add_argument("--full-speed", action="store_true", help="Use original pursuit speeds on all terrain")
+    p.add_argument("--field-checkpoint", type=Path, help="Direct AMP policy for non-flat outdoor maps")
+    p.add_argument("--steps-checkpoint", type=Path, help="AMP policy for ramps, stairs, blocks and ridges")
+    p.add_argument("--flat-policy", action="store_true", help="One flat scene with the checkpoint's native pose and no training noise")
     p.add_argument("--self-test", action="store_true")
     p.add_argument(
         "--joint-only-leap", action="store_true",
@@ -212,6 +216,14 @@ def main():
     p.add_argument("--show-cloud", action="store_true")
     p.add_argument("--kind", choices=(*KINDS, "indoor"), default="mixed")
     a = p.parse_args()
+    if a.steps_checkpoint and not a.field_checkpoint:
+        p.error("--steps-checkpoint requires --field-checkpoint")
+    if a.field_checkpoint and (a.flat_policy or a.auto or a.tripod_demo or a.joint_only_leap):
+        p.error("--field-checkpoint requires outdoor four-leg playback")
+    if a.flat_policy:
+        a.kind = "flat"
+        if a.auto or a.tripod_demo or a.joint_only_leap:
+            p.error("--flat-policy is for manual flat four-leg playback")
     if (a.joint_only_leap or a.leap_audit) and (
         a.kind != "flat" or a.auto or a.tripod_demo or a.self_test
     ):
@@ -234,15 +246,23 @@ def main():
         a.yaw_gain = artifact.execution_config.env.get("gait_yaw_gain", 6.0)
     contact = artifact.execution_config.env.get("contact_cost", False)
     pursuit = artifact.execution_config.env.get("pursuit", False)
+    limit_posture = a.field_checkpoint and artifact.execution_config.env.get("posture_model") and not a.full_speed
+    if limit_posture:
+        from instantmimic.envs.leaper.posture import posture_speed
     walk, run = (2.2, 5.4) if pursuit else (1.5, 3.5)
-    kinds = ("flat",) if a.joint_only_leap else tuple(KINDS)
+    reverse_speed = 1.8 if pursuit else walk
+    if a.flat_policy and not a.full_speed:
+        walk, run, reverse_speed = 1.5, 3.8, 1.4
+    kinds = ("flat",) if a.joint_only_leap or a.flat_policy else tuple(KINDS)
     predator = bool(artifact.execution_config.env.get("predator_stride", 0))
     indoor_path = Path("data/leaper/policies/feral/checkpoints/agent_iter_180.pt") if predator else Path("data/leaper/policies/navigator/checkpoints/agent_iter_60.pt")
-    if not a.joint_only_leap and artifact.execution_config.env.get("cloud", False) and indoor_path.is_file():
+    if not a.field_checkpoint and not a.flat_policy and not a.joint_only_leap and artifact.execution_config.env.get("cloud", False) and indoor_path.is_file():
         kinds += ("indoor",)
     if a.kind not in kinds:
         p.error("Indoor terrain requires play.cmd pursuit and the indoor checkpoint")
     detail = "joint-only hop / flat" if a.joint_only_leap else "1-9 terrain"
+    if a.flat_policy:
+        detail = "AMP / WASD / Space leap"
     window = f"Leaper | W/S {walk:g}m/s | Shift+W up to {run:g}m/s | {detail} | R reset | Esc exit"
     cv2.namedWindow(window, cv2.WINDOW_AUTOSIZE)
     orbit = OrbitCamera()
@@ -251,8 +271,9 @@ def main():
     switches = deque(maxlen=256)
     times = deque(maxlen=7200)
     intervals = deque(maxlen=7200)
-    rough_path = Path("data/leaper/policies/rough/checkpoints/agent_iter_480.pt")
-    rough_runtime = None
+    rough_path = a.field_checkpoint or Path("data/leaper/policies/rough/checkpoints/agent_iter_480.pt")
+    rough_runtimes = {}
+    rough_agents = {}
     field_agent = None
     agent = None
     pending_env = None
@@ -289,17 +310,22 @@ def main():
                 return
             indoor = kind == "indoor"
             rough = predator and not indoor and kind != "flat"
+            terrain_policy = (
+                a.steps_checkpoint
+                if a.steps_checkpoint and kind in ("ramps", "stairs", "blocks", "ridges")
+                else rough_path
+            )
             runtime = artifact
             if indoor:
                 runtime = load_artifact_playback_runtime(
                     indoor_path, num_envs=1, use_cuda_graph=True
                 )
-            elif rough and kind != "mixed":
-                if rough_runtime is None:
-                    rough_runtime = load_artifact_playback_runtime(
-                        rough_path, num_envs=1, use_cuda_graph=True
+            elif rough and (kind != "mixed" or a.field_checkpoint):
+                if terrain_policy not in rough_runtimes:
+                    rough_runtimes[terrain_policy] = load_artifact_playback_runtime(
+                        terrain_policy, num_envs=1, use_cuda_graph=True
                     )
-                runtime = rough_runtime
+                runtime = rough_runtimes[terrain_policy]
             cfg = runtime.execution_config.env.copy()
             with open_dict(cfg):
                 terrain_file = ("feral" if predator else "navigator") if indoor else kind
@@ -308,11 +334,14 @@ def main():
                 )
                 cfg.terrain_family = 0 if indoor else i
                 # Flat ground allows a longer reach without clipping terrain edges.
-                if predator and kind == "flat":
+                if a.flat_policy or a.field_checkpoint:
+                    cfg.push_prob = cfg.obs_noise_std = 0.0
+                    cfg.action_gain_range = cfg.mass_range = cfg.friction_range = 0.0
+                elif predator and kind == "flat":
                     cfg.predator_stride = 1.65
                 cfg.scale_swing = (
                     kind == "flat"
-                    and not a.original_motion
+                    and not a.flat_policy and not a.field_checkpoint and not a.original_motion
                     and any(name in artifact.semantic_config.task for name in ("Feedback", "Mechanical"))
                 )
                 cfg.episode_length_s = 600.0
@@ -329,11 +358,13 @@ def main():
             obs, _ = env.reset()
             if indoor:
                 agent = MotionPolicy(runtime, env, cfg, indoor_path, action)
-            elif rough and kind == "mixed":
+            elif rough and kind == "mixed" and not a.field_checkpoint:
                 # The original field policy tracked heading better on combined slopes.
                 agent = field_agent
-            elif rough and i == 1:
-                agent = MotionPolicy(runtime, env, cfg, rough_path, action)
+            elif rough:
+                if terrain_policy not in rough_agents:
+                    rough_agents[terrain_policy] = MotionPolicy(runtime, env, cfg, terrain_policy, action)
+                agent = rough_agents[terrain_policy]
             elif agent is None:
                 agent = MotionPolicy(artifact, env, cfg, checkpoint, action, straight=a.straight)
                 field_agent = agent
@@ -442,7 +473,7 @@ def main():
                         else:
                             demo = None
                     if a.self_test:
-                        target = int(elapsed // 1.0) % 9
+                        target = int(elapsed // 1.0) % min(9, len(kinds))
                         keys = {"W"}
                         shift = int(elapsed) % 2 == 1
                     t = time.perf_counter()
@@ -476,7 +507,7 @@ def main():
                                 reset_ms=(time.perf_counter() - t) * 1000,
                             )
                         )
-                    if damaged is None and not a.joint_only_leap:
+                    if damaged is None and not a.joint_only_leap and not a.flat_policy and not a.field_checkpoint:
                         for key, leg in zip("ZXCV", LEGS, strict=True):
                             if key in keys - old_keys:
                                 damaged = LearnedTripod(
@@ -511,9 +542,12 @@ def main():
                         )
                         forward = (
                             run_speed(scene["kind"], run, contact) if shift else walk
-                        ) * int("W" in keys) - (1.8 if pursuit else walk) * int("S" in keys)
-                        if pursuit and forward > 4 and ("A" in keys) != ("D" in keys):
+                        ) * int("W" in keys) - reverse_speed * int("S" in keys)
+                        turning = ("A" in keys) != ("D" in keys)
+                        if pursuit and forward > 4 and turning:
                             forward = 4.35
+                        if limit_posture:
+                            forward = posture_speed(scene["kind"], forward, turning)
                         if damaged is not None:
                             forward = float(
                                 np.clip(forward, -0.9, RUN if shift else WALK)
@@ -657,12 +691,14 @@ def main():
                         else (
                             "LEAPER / JOINT-ONLY HOP | Space hop | R reset"
                             if a.joint_only_leap
+                            else "LEAPER / AMP | WASD move | Shift run | Space leap" if a.flat_policy or a.field_checkpoint
                             else "LEAPER / Space leap | Z X C V lose FL FR RL RR"
                         ),
                     )
                     cv2.putText(
                         img,
-                        "Flat / four legs only | No body-force assist"
+                        "W/S move   A/D turn   Shift run   Space leap   R reset   Esc exit"
+                        if a.flat_policy else "Flat / four legs only | No body-force assist"
                         if a.joint_only_leap
                         else (
                             "1 flat  2 ramps  3 stairs  4 side slope  5 rubble  6 blocks  7 ridges  8 pits  9 mixed"
@@ -732,6 +768,7 @@ def main():
             shadow_size=4096,
             physics_hz=120,
             checkpoint=str(checkpoint),
+            field_checkpoint=str(a.field_checkpoint) if a.field_checkpoint else None,
             gait_yaw_gain=a.yaw_gain
             if "Feedback" in artifact.semantic_config.task
             else 1.0,

@@ -217,6 +217,17 @@ def arc_mechanical_reward(
     z_acc_weight: float,
     power_weight: float,
     idle_weight: float,
+    plant_weight: float,
+    planted_speed_weight: float,
+    grip_weight: float,
+    charge_weight: float,
+    stance_weight: float,
+    footing_weight: float,
+    posture_weight: float,
+    cvel: wp.array2d(dtype=wp.spatial_vector),
+    com: wp.array2d(dtype=wp.vec3),
+    bodies: wp.array(dtype=int),
+    swing: wp.array2d(dtype=float),
     rewards: wp.array(dtype=float),
 ):
     """Literature-grounded mechanical style & chassis stabilization rewards."""
@@ -260,11 +271,75 @@ def arc_mechanical_reward(
 
     # 4. Feet air-time (Rudin et al. 2022) & terrain-relative touchdown impact
     bonus = float(0.0)
+    if stance_weight > 0.0 and motion < 0.05 and smooth_motion < 0.05:
+        # Align the four radial axes, allowing independent flexion on uneven ground.
+        for leg in range(4):
+            axis = qpos[e, 7 + 3 * leg]
+            pitch = qpos[e, 8 + 3 * leg] - qpos[e, 8 + 3 * ((leg + 1) % 4)]
+            knee = qpos[e, 9 + 3 * leg] - qpos[e, 9 + 3 * ((leg + 1) % 4)]
+            bonus += stance_weight * (wp.exp(-65.0 * axis * axis)
+                + level * level * wp.exp(-30.0 * (pitch * pitch + knee * knee)))
+    sliding = float(0.0)
+    supports = float(0.0)
     for leg in range(4):
         p = feet[e, ids[leg]]
         old = prevfeet[e, leg]
         ground = sample(h, p[0], p[1], hx, hy, spacing)
         height = p[2] - ground
+        if posture_weight > 0.0:
+            # Penalize sustained tucking and joint saturation, not normal swing.
+            pitch = qpos[e, 8 + 3 * leg]
+            knee = qpos[e, 9 + 3 * leg]
+            yaw = qpos[e, 7 + 3 * leg]
+            tuck = wp.max(-pitch - 0.42, 0.0)
+            spread = wp.max(wp.abs(yaw) - 0.40, 0.0)
+            over = wp.max(height - 0.28 - swing[e, leg], 0.0)
+            overdue = wp.clamp((air_time[e, leg] - 0.26) * 6.0, 0.0, 1.0)
+            bonus -= posture_weight * (
+                4.0 * tuck * tuck + 2.0 * spread * spread + 0.08 * knee * knee
+                + wp.min(over * over, 0.65) + 0.85 * overdue
+            )
+        if footing_weight > 0.0:
+            # Allow steering and swing, penalize extreme splay and long missed plants.
+            axis_error = wp.abs(qpos[e, 7 + 3 * leg])
+            allowance = 0.16 + 0.09 * wp.min(wp.abs(cmd[e, 2]), 1.0)
+            excess_angle = wp.max(axis_error - allowance, 0.0)
+            bonus -= footing_weight * (3.8 * excess_angle * excess_angle + 0.25 * axis_error)
+            if motion < 0.05 and smooth_motion < 0.05:
+                bonus += footing_weight * wp.exp(-22.0 * wp.max(height - 0.165, 0.0))
+            elif air_time[e, leg] > 0.32:
+                bonus -= footing_weight * wp.min(4.0 * (air_time[e, leg] - 0.32), 1.0)
+        if plant_weight > 0.0:
+            # Dense approach signal even when a leg never makes contact.
+            gap = wp.max(height - 0.16, 0.0)
+            lift = swing[e, leg]
+            error = wp.abs(gap - lift * 0.65)
+            plant = wp.exp(-7.0 * error) - 0.65 * wp.min(error, 1.0)
+            if lift < 0.025 and height < 0.165:
+                plant += 0.55
+            if air_time[e, leg] > 0.42:
+                plant -= 0.6
+            bonus += plant_weight * level * plant
+            if planted_speed_weight > 0.0:
+                # Reward a stationary contact, penalize missing an entire swing cycle.
+                twist = cvel[e, bodies[ids[leg]]]
+                arm = p - wp.vec3(0.0, 0.0, 0.16) - com[e, 1]
+                vel = wp.spatial_bottom(twist) + wp.cross(wp.spatial_top(twist), arm)
+                speed2 = vel[0] * vel[0] + vel[1] * vel[1]
+                if height < 0.165:
+                    sliding += wp.min(wp.sqrt(speed2), 2.5)
+                    supports += 1.0
+                if charge_weight > 0.0:
+                    # Match ground speed just before touchdown, including the outside foot on a cut.
+                    near = wp.clamp((0.24 - height) / 0.08, 0.0, 1.0)
+                    if height < 0.165 or p[2] < old[2]:
+                        bonus -= charge_weight * near * wp.min(wp.sqrt(speed2), 3.0) * 0.45
+                stable = float(0.0)
+                if height < 0.165 and lift < 0.08:
+                    stable = wp.exp(-4.0 * speed2)
+                if air_time[e, leg] > 0.32:
+                    stable -= 1.0 + 1.5 * wp.min(gap, 1.0)
+                bonus += planted_speed_weight * level * stable
         if height > 0.175:
             air_time[e, leg] += dt
         else:
@@ -278,6 +353,21 @@ def arc_mechanical_reward(
                 excess = wp.max(v_down - 0.6, 0.0)
                 cost += impact_weight * wp.min(excess * excess, 4.0)
 
+    if grip_weight > 0.0:
+        # Penalize mean slip without making it cheaper to balance on one foot.
+        drag = sliding / wp.max(supports, 1.0)
+        shake = wp.min(sway, 1.5) + 0.007 * wp.min(wp.abs(z_acc), 25.0)
+        bonus -= level * grip_weight * (drag + 0.62 * shake)
+    if charge_weight > 0.0:
+        # Press into the turn while keeping the chassis level. Penalize coasting through a reversal.
+        f = heading(qpos, e)
+        speed = f[0] * qvel[e, 0] + f[1] * qvel[e, 1]
+        err = speed - cmd[e, 0]
+        turn = qvel[e, 5] - cmd[e, 2]
+        bonus += charge_weight * (wp.exp(-1.7 * err * err) + 1.7 * wp.exp(-8.0 * turn * turn))
+        bonus -= charge_weight * wp.min(wp.abs(turn), 1.5)
+        if wp.abs(cmd[e, 0]) > 3.0 and supports == 0.0:
+            bonus -= charge_weight * 0.35
     rewards[e] += bonus - wp.min(cost, 2.5)
 
 
@@ -450,6 +540,28 @@ def randomize_mass_kernel(
         body_mass[e, b] = wp.max(0.1, base_mass[b] * scale)
 
 
+def add_armour_contacts(spec):
+    """Self-only armour proxies. Keep the original ground contacts and foot IDs by name."""
+    import mujoco
+
+    spec.geom("core_collision").conaffinity |= 4
+    for leg in ("fl", "fr", "rl", "rr"):
+        # The shoulder is mounted inside the shell. Only the free link can hit it.
+        for part, segment, radius in (
+            ("upper", [.36, 0., .42, .9, 0., 1.05], .185),
+            ("lower", [0., 0., 0., .7, 0., -2.05], .165),
+        ):
+            spec.body(f"{leg}_{part}").add_geom(
+                name=f"{leg}_{part}_armour_guard", type=mujoco.mjtGeom.mjGEOM_CAPSULE,
+                fromto=segment, size=[radius, 0., 0.], mass=0., group=3,
+                contype=4, conaffinity=4, friction=[.35, .005, .001],
+            )
+        # Parent/child contacts are filtered by MuJoCo. Stop the shin folding
+        # through the upper link before the two centerlines become parallel.
+        spec.joint(f"{leg}_knee").range[1] = .68
+    return spec
+
+
 class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
     """ARC-inspired mechanical locomotion with closed-loop servo and air-time rewards."""
 
@@ -458,6 +570,12 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
     terrain_command_kernel = moderate_commands
     gait_kernel = arc_style_gait
     gait_parameters = (0.72, 0.20, 0.12, 0.4, 1.6)
+
+    def _configure_task_sim_spec(self, spec):
+        spec = super()._configure_task_sim_spec(spec)
+        if self.cfg.get("armour_contacts", False):
+            add_armour_contacts(spec)
+        return spec
 
     def _upload_mjw_model(self):
         # Outdoor maps share XML with the legacy policy; widen only this instance.
@@ -478,6 +596,18 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
         self.stride = float(cfg.get("predator_stride", 0.0))
         self.gait_parameters += (self.stride,)
         self.direct_control = bool(cfg.get("direct_control", False))
+        self.posture_model = None
+        if cfg.get("posture_model"):
+            from .posture import posture_net
+
+            if not self.direct_control:
+                raise ValueError("A learned posture model requires direct control")
+            net = posture_net()
+            net.load_state_dict(torch.load(cfg.posture_model, map_location="cpu", weights_only=True))
+            self.posture_model = net.to(self.device).eval().requires_grad_(False)
+            self.posture_target = torch.zeros_like(self.actions)
+            self._posture_target = wp.from_torch(self.posture_target)
+            self.posture_scale = float(cfg.get("posture_scale", 0.35))
         self.direct_anneal_start = int(cfg.get("direct_anneal_start", 0))
         self.direct_anneal_steps = max(1, int(cfg.get("direct_anneal_steps", 1)))
         self.direct_scale_from = float(cfg.get("direct_scale_from", self.cfg.action_scale))
@@ -507,6 +637,32 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
         self.friction_range = float(cfg.get("friction_range", 0.0))
         self.mass_range = float(cfg.get("mass_range", 0.0))
         self.no_phase_obs = bool(cfg.get("no_phase_obs", False))
+        self.charge_head = None
+        self.rest_feedback = None
+        self.support_feedback = None
+        if cfg.get("slope_feedback") is not None and self.family == 3:
+            self.support_feedback = torch.tensor(list(map(list, cfg.slope_feedback)), device=self.device, dtype=torch.float32)
+            if not self.direct_control or self.support_feedback.shape != (8, 3):
+                raise ValueError("Expected eight rows of three swing feedback weights")
+        if cfg.get("rest_feedback") is not None:
+            self.rest_feedback = torch.tensor(list(cfg.rest_feedback), device=self.device, dtype=torch.float32)
+            if not self.direct_control or self.rest_feedback.shape != (6,):
+                raise ValueError("Expected six rest feedback weights for direct control")
+        if cfg.get("charge_head") is not None:
+            self.charge_head = torch.tensor(list(map(list, cfg.charge_head)), device=self.device, dtype=torch.float32)
+            if not self.direct_control or self.charge_head.shape not in ((8, 24), (8, 48), (9, 48)):
+                raise ValueError("Expected eight direct action rows and an optional phase-aware rest row")
+        if cfg.get("terrain_heads") and not self.atlas_mode:
+            from .extreme_terrain import KINDS
+
+            expert = cfg.terrain_heads.get(KINDS[self.family])
+            if expert is not None:
+                if not self.direct_control:
+                    raise ValueError("Terrain output layers require direct control")
+                self.charge_head = torch.tensor(list(map(list, expert.head)), device=self.device, dtype=torch.float32)
+                self.support_feedback = torch.tensor(list(map(list, expert.gains)), device=self.device, dtype=torch.float32)
+                if self.charge_head.shape != (9, 48) or self.support_feedback.shape != (8, 3):
+                    raise ValueError("Invalid terrain output layer dimensions")
         self.amp_weight = float(cfg.get("amp_weight", 0.0))
         self.amp_module = None
         self._amp_prev_feat = None
@@ -519,24 +675,33 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
             from .amp import AMPStyleModule, generate_arc_reference_transitions
 
             with torch.inference_mode(False), torch.enable_grad():
-                ref = generate_arc_reference_transitions(
-                    num_samples=4096,
-                    dt=float(self.step_dt),
-                    stride=self.stride,
-                    device=str(self.device),
-                    seed=int(self.cfg.seed),
-                )
+                self.amp_bank = cfg.get("amp_bank")
+                if self.amp_bank:
+                    ref = torch.load(self.amp_bank, map_location="cpu", weights_only=True)
+                    if cfg.get("amp_reflect", False):
+                        from .amp import reflect_bank
+                        ref = torch.cat([ref, reflect_bank(ref)], dim=1)
+                    if ref.ndim != 3:
+                        raise ValueError("Expected grouped physical AMP bank")
+                else:
+                    ref = generate_arc_reference_transitions(
+                        num_samples=4096,
+                        dt=float(self.step_dt),
+                        stride=self.stride,
+                        device=str(self.device),
+                        seed=int(self.cfg.seed),
+                    )
                 self.amp_module = AMPStyleModule(ref, device=str(self.device))
-                # Pre-calibrate the discriminator boundary on host before the rollout
-                # graph is captured; online updates run in update_amp_discriminator().
-                neg = ref + 0.35 * torch.randn_like(ref)
-                for _ in range(60):
-                    self.amp_module.update(neg, batch_size=256)
-            self._amp_prev_feat = torch.zeros((self.num_envs, 27), device=self.device)
-            self._amp_curr_feat = torch.zeros((self.num_envs, 27), device=self.device)
+                if not self.amp_bank:
+                    neg = ref + 0.35 * torch.randn_like(ref)
+                    for _ in range(60):
+                        self.amp_module.update(neg, batch_size=256)
+            width = ref.shape[-1] // 2
+            self._amp_prev_feat = torch.zeros((self.num_envs, width), device=self.device)
+            self._amp_curr_feat = torch.zeros_like(self._amp_prev_feat)
             # Ring of the last 24 rollout transitions per env (CUDA-graph safe).
             self._amp_hist = torch.zeros(
-                (self._AMP_HISTORY, self.num_envs, 54), device=self.device
+                (self._AMP_HISTORY, self.num_envs, 2 * width), device=self.device
             )
             self._amp_hist_valid = torch.zeros(
                 (self._AMP_HISTORY, self.num_envs),
@@ -736,7 +901,24 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
                     int(self.cfg.seed),
                 ],
             )
+        if self.charge_head is not None:
+            actions = apply_charge_head(
+                actions, self.commands, self.charge_head,
+                self.obs_buf["policy"][:, 49:51], self.smooth_commands,
+            )
+        if self.rest_feedback is not None:
+            actions = apply_rest_feedback(actions, self.obs_buf["policy"], self.commands,
+                                          self.smooth_commands, self.rest_feedback)
+        if self.support_feedback is not None:
+            weights = interpolate_charge_rows(self.commands, self.support_feedback)
+            actions = apply_support_feedback(actions, self.commands, self.feet_air_time, weights)
         super()._pre_physics_step(actions)
+        if self.posture_model is not None:
+            from .posture import posture_inputs
+
+            features = posture_inputs(self.phase, wp.to_torch(self._gait_source),
+                                      self.obs_buf["policy"][:, 63:144])
+            self.posture_target.copy_(self.posture_model(features))
 
     def _get_rewards(self):
         # Skip MechanicalLeaperEnv.touchdown_cost (which had world-Z bug) and call NaturalLeaperEnv directly.
@@ -773,6 +955,17 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
                 self.z_acc_weight,
                 self.power_weight,
                 self.idle_weight,
+                float(self.cfg.get("plant_weight", 0.0)),
+                float(self.cfg.get("planted_speed_weight", 0.0)),
+                float(self.cfg.get("grip_weight", 0.0)),
+                float(self.cfg.get("charge_weight", 0.0)),
+                float(self.cfg.get("stance_weight", 0.0)),
+                float(self.cfg.get("footing_weight", 0.0)),
+                float(self.cfg.get("posture_weight", 0.0)),
+                self.mjw_data.cvel,
+                self.mjw_data.subtree_com,
+                self.mjw_model.geom_bodyid,
+                self._swing,
                 wp.from_torch(reward),
             ],
         )
@@ -824,11 +1017,17 @@ class ArcMechanicalLeaperEnv(MechanicalLeaperEnv):
                 ],
             )
         if self.amp_module is not None:
-            from .amp import extract_amp_features
+            from .amp import extract_amp_features, physical_features
 
-            self._amp_curr_feat.copy_(extract_amp_features(self.qpos, self.qvel))
+            feat = physical_features(self) if self.amp_bank else extract_amp_features(self.qpos, self.qvel)
+            self._amp_curr_feat.copy_(feat)
             # Mask transitions that start right after a reset or end at one.
             amp_mask = self._amp_just_reset | self.reset_buf
+            if self.amp_bank:
+                # No flat-ground prior for pounces, pivots or command transitions.
+                amp_mask |= self._amp_prev_feat[:, -1] != feat[:, -1]
+                amp_mask |= self.pounce_timer > 0
+                amp_mask |= (self.commands[:, 0].abs() < 0.4) & (self.commands[:, 2].abs() > 0.1)
             amp_r = self.amp_module.compute_reward(
                 self._amp_prev_feat, self._amp_curr_feat
             )
@@ -939,3 +1138,55 @@ class ArcMechanicalTurnEnv(ArcMechanicalLeaperEnv):
     """Turn-heavy command sampling for ARC mechanical locomotion."""
 
     terrain_command_kernel = steer_commands
+
+
+def apply_support_feedback(actions, commands, air_time, weights):
+    """Shared joint response to a long flight, trained from contact-force rollouts."""
+    active = commands.abs().sum(1, keepdim=True).clamp(0, 1)
+    flight = ((air_time - 0.18) * 4).clamp(0, 1) * active
+    gain, pitch, bend = weights.reshape(-1, 3).split(1, dim=1)
+    yaw = gain * actions[:, ::3]
+    delta = torch.stack((yaw, pitch.expand_as(yaw), bend.expand_as(yaw)), dim=2)
+    return actions + (flight[:, :, None] * delta).flatten(1)
+
+
+def apply_rest_feedback(actions, obs, cmd, smooth, weights):
+    """Shared learned pitch/knee response to the height scan and body tilt at rest."""
+    # Extreme terrain scan samples at x=1,-2 and y=+/-1.5 in heading coordinates.
+    z = torch.stack([obs[:, 96], obs[:, 92], obs[:, 69], obs[:, 65]], 1)
+    z = (z - z.mean(1, keepdim=True)).clamp(-0.85, 0.85)
+    gx, gy = obs[:, 7], obs[:, 8]
+    tilt = torch.stack([gx+gy, gx-gy, -gx+gy, -gx-gy], 1)
+    features = torch.stack([z, tilt, z.abs()], 2)
+    correction = features @ weights.reshape(-1, 3, 2)
+    motion = torch.maximum(cmd.abs().sum(1), smooth.abs().sum(1))
+    correction = correction.clamp(-0.4, 0.4) * (1 - motion / 0.65).clamp(0, 1)[:, None, None]
+    return actions + torch.nn.functional.pad(correction, (1, 0)).flatten(1)
+
+
+def interpolate_charge_rows(commands, head):
+    """Interpolate the learned output layers on speed and signed turn rate."""
+    speed, yaw = commands[:, :1], commands[:, 2:3]
+    sprint, left, right, walk, walk_left, walk_right, idle, back = head[:8].unbind()
+    slow = torch.lerp(walk, torch.where(yaw > 0, walk_left, walk_right),
+                      (yaw.abs() / 0.90).clamp_max(1))
+    fast = torch.lerp(sprint, torch.where(yaw > 0, left, right),
+                      (yaw.abs() / 0.72).clamp_max(1))
+    moving = torch.lerp(slow, fast, ((speed - 2.2) / 2.15).clamp(0, 1))
+    forward = torch.lerp(idle, moving, (speed / 2.2).clamp(0, 1))
+    return torch.lerp(forward, back, (-speed / 1.8).clamp(0, 1))
+
+
+def apply_charge_head(actions, commands, head, clock=None, smooth=None):
+    coeff = interpolate_charge_rows(commands, head)
+    if head.shape[0] == 9:
+        # Keep the original braking and pivot responses until the command settles.
+        motion = commands.abs().sum(1, keepdim=True)
+        if smooth is not None:
+            motion = torch.maximum(motion, smooth.abs().sum(1, keepdim=True))
+        coeff = torch.lerp(coeff, head[8], (1 - motion / 0.65).clamp(0, 1))
+    gain, bias = coeff[:, :24].chunk(2,1)
+    result = actions * (1.0 + gain) + bias
+    if coeff.shape[1] == 48:
+        result = result + (clock[:, :1]*coeff[:,24:36]+clock[:,1:]*coeff[:,36:48])
+    return result

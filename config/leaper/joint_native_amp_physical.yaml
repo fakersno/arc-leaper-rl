@@ -1,0 +1,26 @@
+# @package _global_
+# Retain v3 phase, teacher, randomization and actor input layout.
+defaults:
+  - joint_native_dr_v3
+  - _self_
+env:
+  amp_bank: logs/leaper_amp/physical.pt
+  amp_weight: 0.55
+agent:
+  learning_rate:
+    initial: 0.000012
+    bounds: [0.000004, 0.000018]
+trainer:
+  max_iterations: 600
+  stopping:
+    timeout_seconds: 600.0
+  initialization:
+    type: policy_init
+    checkpoint: data/leaper/policies/joint_native_dr_v3/checkpoints/best_agent.pt
+experiment:
+  directory: leaper/joint_native_amp_physical
+  name: joint_native_amp_physical
+  write_interval: 50
+  checkpoint:
+    periodic:
+      interval: 150

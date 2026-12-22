@@ -80,6 +80,8 @@ def test_support_cost_distinguishes_rolling_from_sliding():
                 1.0,
                 actions,
                 actions,
+                0.24,
+                2.0,
                 rewards,
             ],
         )

@@ -1,0 +1,30 @@
+# @package _global_
+defaults:
+  - amp_grip
+  - _self_
+env:
+  charge_weight: 2.0
+  grip_weight: 5.0
+  planted_speed_weight: 1.2
+  plant_weight: 0.85
+  amp_weight: 0.30
+  action_gain_range: 0.015
+  obs_noise_std: 0.001
+  mass_range: 0.02
+  friction_range: 0.05
+agent:
+  learning_rate:
+    initial: 0.000035
+    bounds: [0.000008, 0.00005]
+trainer:
+  max_iterations: 1200
+  stopping:
+    timeout_seconds: 650.0
+  initialization:
+    checkpoint: data/leaper/policies/amp_grip/checkpoints/best_agent.pt
+experiment:
+  directory: leaper/amp_charge
+  name: amp_charge
+  checkpoint:
+    periodic:
+      interval: 200

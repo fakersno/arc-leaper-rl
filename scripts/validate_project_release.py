@@ -11,6 +11,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main():
     weights = {
+        "data/leaper/policies/amp_charge/checkpoints/best_agent.pt": "34724cdabcc091af3b3a0a1d2281fe29009793653cd28154985daff4276c2734",
+        "data/leaper/policies/amp_charge/run_bundle/posture_net.pt": "76a080e97cfe2a23e749b26c74939ef0d2840642c6406c12881e17d19bbe9390",
+        "data/leaper/policies/amp_field/checkpoints/best_agent.pt": "34724cdabcc091af3b3a0a1d2281fe29009793653cd28154985daff4276c2734",
+        "data/leaper/policies/amp_field/run_bundle/posture_net.pt": "76a080e97cfe2a23e749b26c74939ef0d2840642c6406c12881e17d19bbe9390",
+        "data/leaper/policies/amp_grip/checkpoints/best_agent.pt": "c0b2e45745376f587afe9622cf6c0ed931fe0edd7279b5fc96bea8163ced225a",
+        "data/leaper/policies/amp_steps/checkpoints/best_agent.pt": "34724cdabcc091af3b3a0a1d2281fe29009793653cd28154985daff4276c2734",
+        "data/leaper/policies/amp_steps/run_bundle/posture_net.pt": "76a080e97cfe2a23e749b26c74939ef0d2840642c6406c12881e17d19bbe9390",
+        "data/leaper/posture_net.pt": "76a080e97cfe2a23e749b26c74939ef0d2840642c6406c12881e17d19bbe9390",
         "data/leaper/policies/rough/checkpoints/agent_iter_480.pt": "9e87c54d4905ec51efe205cd9b8089e935d66535948f3693862f390471b3f927",
         "data/leaper/policies/joint_native_dr/checkpoints/agent_iter_2000.pt": "b59a891d64a9dd6c1e681948eae841dc14c0665da884cd77d60601bf5285134f",
         "data/leaper/policies/joint_native_dr_v3/checkpoints/best_agent.pt": "3257817a59e96122751c187b027831fba36f8360e486cb098bb683c22e9e2ed8",

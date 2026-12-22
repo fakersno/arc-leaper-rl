@@ -10,6 +10,17 @@ from instantmimic.rendering.leaper_lod import REGISTRY, build, release, update
 from play_leaper_live import flat_clearance, follow_height, interpolate
 
 
+def test_posture_sprint_limits_preserve_straights_and_reverse():
+    from instantmimic.envs.leaper.posture import posture_speed
+
+    assert posture_speed("flat", 5.4, False) == 5.4
+    assert posture_speed("blocks", 5.4, False) == 5.4
+    assert posture_speed("blocks", 4.35, True) == 3.45
+    assert posture_speed("ridges", 5.4, False) == 3.2
+    assert posture_speed("ridges", 2.2, True) == 2.2
+    assert posture_speed("ridges", -1.8, True) == -1.8
+
+
 def test_near_terrain_lod_matches_collision_field():
     path = Path("data/leaper/terrain/live_blocks.xml")
     original = mujoco.MjModel.from_xml_path(str(path.resolve()))

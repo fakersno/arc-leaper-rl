@@ -1,0 +1,37 @@
+# @package _global_
+defaults:
+  - joint_native_amp_physical
+  - _self_
+env:
+  sim:
+    mjcf_path: data/leaper/terrain/live_flat.xml
+  amp_bank: logs/leaper_amp/grounded.pt
+  amp_weight: 0.35
+  plant_weight: 1.45
+  direct_teacher_weight: 0.65
+  air_time_weight: 0.0
+  support_slip_weight: 0.85
+  bounce_ang_weight: 0.45
+  bounce_lin_weight: 0.28
+  action_acc_weight: 0.025
+  idle_weight: 1.0
+  pounce_prob: 0.0
+  push_prob: 0.0
+  action_gain_range: 0.04
+  obs_noise_std: 0.003
+  mass_range: 0.05
+  friction_range: 0.15
+agent:
+  learning_rate:
+    initial: 0.000045
+    bounds: [0.00001, 0.00007]
+trainer:
+  max_iterations: 900
+  stopping:
+    timeout_seconds: 520.0
+experiment:
+  directory: leaper/amp_grounded
+  name: amp_grounded
+  checkpoint:
+    periodic:
+      interval: 150

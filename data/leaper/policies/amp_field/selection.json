@@ -1,0 +1,60 @@
+{
+  "training": "amp_posture",
+  "iteration": 780,
+  "posture": "train_leaper_posture",
+  "cross_slope": [
+    4,
+    6,
+    6,
+    4,
+    6,
+    4,
+    6,
+    4
+  ],
+  "rubble": [
+    3,
+    6,
+    3,
+    3,
+    6,
+    6,
+    6,
+    2
+  ],
+  "mixed": [
+    4,
+    0,
+    5,
+    1,
+    4,
+    1,
+    6,
+    4
+  ],
+  "pits": [
+    7,
+    2,
+    6,
+    2,
+    4,
+    6,
+    6,
+    6
+  ],
+  "mixed_refined_iterations": [
+    0,
+    16,
+    12,
+    16,
+    0,
+    12,
+    4,
+    16
+  ],
+  "pits_sprint_selection": {
+    "3": "initial",
+    "4": "steps_20",
+    "6": "initial"
+  }
+}

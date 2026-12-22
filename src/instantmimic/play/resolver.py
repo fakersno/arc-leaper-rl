@@ -224,6 +224,9 @@ def resolve_artifact_paths(
             log_dir=log_dir,
             bundle_cfg_path=bundle_cfg_path,
         )
+        posture = merged_cfg.env.get("posture_model")
+        if posture and not Path(posture).is_absolute() and (log_dir / posture).is_file():
+            merged_cfg.env.posture_model = str((log_dir / posture).resolve())
         auxiliary_key = "env.action.policy_output.stable_pd.mjcf_path"
         auxiliary = OmegaConf.select(merged_cfg, auxiliary_key)
         if auxiliary is not None:

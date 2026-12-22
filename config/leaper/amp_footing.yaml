@@ -1,0 +1,28 @@
+# @package _global_
+defaults:
+  - amp_trail
+  - _self_
+env:
+  focus_footing: true
+  footing_weight: 1.7
+  stance_weight: 1.35
+  grip_weight: 1.15
+  bounce_ang_weight: 0.32
+  planted_speed_weight: 0.65
+  action_acc_weight: 0.023
+  charge_weight: 0.8
+  push_prob: 0.025
+agent:
+  learning_rate:
+    initial: 0.000016
+    bounds: [0.000005, 0.000022]
+trainer:
+  max_iterations: 720
+  initialization:
+    checkpoint: data/leaper/policies/amp_field/checkpoints/best_agent.pt
+experiment:
+  directory: leaper/amp_footing
+  name: amp_footing
+  checkpoint:
+    periodic:
+      interval: 180

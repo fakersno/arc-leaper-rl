@@ -1,0 +1,80 @@
+{
+  "training": "amp_posture",
+  "iteration": 780,
+  "posture": "train_leaper_posture",
+  "blocks": [
+    4,
+    7,
+    0,
+    6,
+    4,
+    6,
+    4,
+    7
+  ],
+  "ridges": [
+    4,
+    4,
+    7,
+    2,
+    8,
+    0,
+    2,
+    2
+  ],
+  "ramps": [
+    5,
+    7,
+    5,
+    7,
+    5,
+    7,
+    7,
+    5
+  ],
+  "stairs": [
+    4,
+    4,
+    5,
+    0,
+    3,
+    2,
+    7,
+    4
+  ],
+  "blocks_refined_iterations": [
+    0,
+    16,
+    8,
+    4,
+    8,
+    8,
+    12,
+    16
+  ],
+  "ridges_refined_iterations": [
+    0,
+    0,
+    12,
+    16,
+    0,
+    16,
+    8,
+    16
+  ],
+  "stairs_refined_iterations": [
+    0,
+    8,
+    0,
+    8,
+    0,
+    0,
+    16,
+    12
+  ],
+  "ridges_sprint_selection": {
+    "2": "ridges_12",
+    "3": "ridges_12",
+    "4": "ridges_16"
+  }
+}

@@ -68,3 +68,58 @@ def test_neutral_pose_stands_without_reference():
         assert up.min() > 0.95
     finally:
         env.close()
+
+
+def test_armour_contact_masks_and_fold_limit():
+    import mujoco as mj
+    from instantmimic.envs.leaper.arc_mechanical import add_armour_contacts
+
+    spec = mj.MjSpec.from_file("data/leaper/terrain/live_flat.xml")
+    model = add_armour_contacts(spec).compile()
+    data = mj.MjData(model)
+    data.qpos[2] = 9
+    data.qpos[7:] = neutral_pose(0.65)
+    mj.mj_forward(model, data)
+    assert data.ncon == 0
+    assert model.joint("fl_knee").range[1] == pytest.approx(0.68)
+    for leg in ("fl", "fr", "rl", "rr"):
+        guard = model.geom(f"{leg}_lower_armour_guard")
+        assert guard.contype[0] & model.geom("fr_upper_armour_guard").conaffinity[0]
+        assert not (guard.contype[0] & model.geom("terrain_surface").conaffinity[0])
+    data.qpos[7:10] = [0, 0.8, 0.65]
+    mj.mj_forward(model, data)
+    assert any({model.geom(g).name for g in c.geom} ==
+               {"core_collision", "fl_lower_armour_guard"} for c in data.contact)
+
+
+def test_posture_net_clock_period_and_joint_shape():
+    from instantmimic.envs.leaper.posture import posture_inputs, posture_net
+
+    inputs = posture_inputs(torch.tensor([0., 1.]), torch.zeros(2, 3), torch.zeros(2, 81))
+    assert inputs.shape == (2, 90)
+    torch.testing.assert_close(inputs[0], inputs[1])
+    assert posture_net()(inputs).shape == (2, 12)
+
+
+@pytest.mark.cuda
+def test_learned_posture_does_not_drive_servos_from_ik():
+    with initialize_config_dir(version_base=None, config_dir=str(Path("config").resolve())):
+        cfg = compose(config_name="leaper/amp_posture")
+    with open_dict(cfg):
+        cfg.env.scene.num_envs = 2
+        cfg.env.amp_weight = 0.0
+        cfg.env.push_prob = 0.0
+    env = gym.make(cfg.task, cfg=cfg.env)
+    try:
+        env.reset()
+        raw = env.unwrapped
+        raw.set_command(2.2, 0.0)
+        action = torch.full_like(raw.actions, 0.1)
+        raw._pre_physics_step(action)
+        raw.targets.fill_(float("nan"))
+        raw._apply_action()
+        desired = wp.to_torch(raw._servo_desired)
+        torch.testing.assert_close(desired, raw.posture_target + raw.posture_scale * action)
+        assert torch.isfinite(desired).all()
+    finally:
+        env.close()

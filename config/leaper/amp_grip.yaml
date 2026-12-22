@@ -1,0 +1,21 @@
+# @package _global_
+defaults:
+  - amp_planted
+  - _self_
+env:
+  grip_weight: 3.6
+  planted_speed_weight: 1.1
+  plant_weight: 0.95
+  action_acc_weight: 0.055
+  amp_weight: 0.35
+agent:
+  learning_rate:
+    initial: 0.00004
+    bounds: [0.00001, 0.00006]
+trainer:
+  max_iterations: 900
+  initialization:
+    checkpoint: logs/leaper_amp/planted/checkpoints/agent_iter_750.pt
+experiment:
+  directory: leaper/amp_grip
+  name: amp_grip
