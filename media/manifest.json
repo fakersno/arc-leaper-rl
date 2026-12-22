@@ -1,59 +1,29 @@
 {
   "assets": [
     {
-      "path": "media/leaper-p0.csv",
-      "bytes": 641717,
-      "sha256": "973efb3a74f419251704edf8e26a51b56d6af9cb56e186c9ff63e1cb8e8b2df9"
-    },
-    {
-      "path": "media/images/pursuit-blocks.gif",
-      "bytes": 16623555,
-      "sha256": "6298c293cbef1c7c5515107d926615c5ea050112b74b929e749448658eac2985"
-    },
-    {
-      "path": "media/images/pursuit-rubble.gif",
-      "bytes": 21118935,
-      "sha256": "e59fb314b9732fbced6cf3454781fafb6327882181b5ca105236f79af6178b31"
-    },
-    {
-      "path": "media/leaper-9-vs-10.mp4",
-      "bytes": 3096185,
-      "sha256": "c33ff5fe64d016d56a6cd76a44447a99ddd665ddfa0cf677f2048d4da0d54d5f"
-    },
-    {
-      "path": "media/leaper-9-vs-10.csv",
-      "bytes": 1814,
-      "sha256": "cbb3ca4132d761dc00dedd4525c4262ff4f8faf78266303de61345b42e51e1c6"
-    },
-    {
-      "path": "media/images/leaper-9-vs-10.gif",
-      "bytes": 8483127,
-      "sha256": "4268a90291defd2488a6bfe588c3cdc3215f6750f4bb3306fe99e4ab6a174118"
-    },
-    {
-      "path": "media/leaper-10.mp4",
-      "bytes": 758503,
-      "sha256": "79c92765e69f34ac3fff34950be9a431377542c0a49e4163ffdd074cf100a6b8"
-    },
-    {
-      "path": "media/images/leaper-10.gif",
-      "bytes": 6388436,
-      "sha256": "2ab74e8a897887213e2d4fd42a73b0de6ae66aefee7780c0a594cd6bc8dc4fce"
-    },
-    {
-      "path": "media/images/direct11-blocks.gif",
-      "bytes": 7035361,
-      "sha256": "b33a71b179d2702da1adeeae92ea923333335c609cf7f8ab7ef9681d5efe96a5"
-    },
-    {
-      "path": "media/images/direct11-indoor.gif",
-      "bytes": 4348486,
-      "sha256": "a99df39c30099f92761e62de3bfeb387e3d8b071728e1c6a813a22f19d1696cb"
+      "path": "media/images/direct11-stairs.gif",
+      "bytes": 2704288,
+      "sha256": "afd98ab7490fee0dd49985705881ef2a98dcae328d244ee200de58d090b32421"
     },
     {
       "path": "media/images/direct11-rubble.gif",
-      "bytes": 8943191,
-      "sha256": "5e7d1f30d86c32d92af4c806b708acbe141fb7f053b4137d206988a8ff3e1655"
+      "bytes": 11333093,
+      "sha256": "0063b180b122b75b28a6f67de19a98717d95e61c2a1855cc9eb648226cdaed71"
+    },
+    {
+      "path": "media/images/direct11-blocks.gif",
+      "bytes": 7741819,
+      "sha256": "dae601479e0eb99d11a1d950fc3d117a7d36d68626995900a5099af084c49ed3"
+    },
+    {
+      "path": "media/images/direct11-leap.gif",
+      "bytes": 11415740,
+      "sha256": "575e93a856e2cfefa1afa713f98c03a05cdff21796a136048d72b912c0231874"
+    },
+    {
+      "path": "media/images/direct11-indoor.gif",
+      "bytes": 4274323,
+      "sha256": "4b1850ff2aa490f4f3c67146baeb85c196ede1e15743c41228e7945bf1f22710"
     }
   ]
 }
