@@ -2,8 +2,8 @@
   "assets": [
     {
       "path": "media/images/direct11-stairs.gif",
-      "bytes": 2704288,
-      "sha256": "afd98ab7490fee0dd49985705881ef2a98dcae328d244ee200de58d090b32421"
+      "bytes": 6628545,
+      "sha256": "6c6fa44bcea0e109b27081dc0d215b73965c52c503b34fc945b8065b58632dfe"
     },
     {
       "path": "media/images/direct11-rubble.gif",
@@ -17,13 +17,13 @@
     },
     {
       "path": "media/images/direct11-leap.gif",
-      "bytes": 11415740,
-      "sha256": "575e93a856e2cfefa1afa713f98c03a05cdff21796a136048d72b912c0231874"
+      "bytes": 21669478,
+      "sha256": "9f05f50e5e4e30c8a71a6a3e825a3fa99283c901c0476c32694954a3311ee3bd"
     },
     {
       "path": "media/images/direct11-indoor.gif",
-      "bytes": 4274323,
-      "sha256": "4b1850ff2aa490f4f3c67146baeb85c196ede1e15743c41228e7945bf1f22710"
+      "bytes": 8887153,
+      "sha256": "e9a573f7037b8dd782a3eed3d162cc01f7c45c10ee6581203c85f475c4be0b53"
     }
   ]
 }

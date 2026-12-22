@@ -1,5 +1,6 @@
 """Render the published Direct11 policy with visual lidar. Run from repository root."""
 
+import math
 from pathlib import Path
 import subprocess
 import cv2
@@ -21,14 +22,16 @@ from scripts.render_model_showcase import (
     render_frame,
 )
 from instantmimic.envs.leaper.extreme_terrain import KINDS
+from instantmimic.envs.leaper.navigation import Navigator
 
 
+# (distance, elevation, azimuth offset): pulled back so the whole body, terrain
+# and point cloud stay in frame. Indoor uses a lower elevation so the camera
+# stays below the tunnel roof while backing up along the corridor.
 CAMERAS = {
-    # (distance, elevation, azimuth offset): pulled back to keep the full body,
-    # surrounding terrain and point cloud in frame with a calmer, wider composition.
-    "indoor": (10.0, -19, 5),
-    "stairs": (11.5, -18, 100),
-    "leap": (11.5, -19, 140),
+    "indoor": (14.0, -10, 5),
+    "stairs": (15.5, -21, 135),
+    "leap": (15.5, -14, 140),
     "default": (11.5, -19, 140),
 }
 
@@ -43,6 +46,18 @@ class Camera:
         cam.elevation = self.elevation
         cam.azimuth = np.degrees(yaw) + self.azimuth
         cam.distance = self.distance
+
+
+# start/stop/step select 30 Hz states for the GIF; fps and z_alpha control
+# playback rate and vertical camera lag. The jump uses a slow vertical follow
+# so the takeoff-to-apex arc stays visible inside the wider frame.
+RENDERS = {
+    "rubble": dict(start=28, stop=178, step=2, fps=15, z_alpha=0.23),
+    "blocks": dict(start=28, stop=178, step=2, fps=15, z_alpha=0.23),
+    "stairs": dict(start=0, stop=200, step=1, fps=30, z_alpha=0.23),
+    "leap": dict(start=8, stop=168, step=1, fps=30, z_alpha=0.08),
+    "indoor": dict(start=0, stop=520, step=2, fps=30, z_alpha=0.23, tail=10),
+}
 
 
 @torch.inference_mode()
@@ -75,32 +90,53 @@ def capture(kind):
     leap = LeapSkill(pursuit=True, predator=True, rough=not indoor)
     motors = FlightServos.from_warp(raw)
     loads = FootLoads(raw)
-    for i in range(180):
-        speed = 2.2 if i < 54 or kind == "blocks" else 5.4
-        if kind == "leap" and i == 58:
-            leap.trigger()
+    navigator = Navigator(raw, (39.0, 0.0)) if indoor else None
+    arrived = 0
+    max_steps = 620 if indoor else 220 if kind == "stairs" else 180
+    for i in range(max_steps):
+        q = raw.qpos[0].cpu().numpy().copy()
+        v = raw.qvel[0].cpu().numpy().copy()
+        if indoor:
+            w, x, y, z = q[3:7]
+            yaw = math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))
+            hits = raw.cloud_cache[0].cpu().numpy().copy()
+            speed, turn = navigator.step(q, yaw, hits, leap)
+        else:
+            speed = 3.2 if kind == "stairs" else 2.2 if kind == "blocks" else 5.4
+            turn = 0.0
+            if kind == "leap" and i == 30:
+                leap.trigger()
         raw.allow_high_jump = leap.allow_high_jump
         wrench, bias, blend = leap.step(
-            raw.qpos[0].cpu().numpy(), raw.qvel[0].cpu().numpy(),
-            ground_z=raw.terrain_state[0,0].item(),
+            q,
+            v,
+            ground_z=raw.terrain_state[0, 0].item(),
             foot_loads=loads.read() if leap.active else None,
-            support_force=wp.to_torch(raw.mjw_data.qfrc_constraint)[0,2].item()
-                if leap.phase == LeapPhase.AIRBORNE else 0.0,
+            support_force=wp.to_torch(raw.mjw_data.qfrc_constraint)[0, 2].item()
+            if leap.phase == LeapPhase.AIRBORNE
+            else 0.0,
         )
-        wp.to_torch(raw.mjw_data.qfrc_applied)[0,:6] = torch.as_tensor(wrench,device=raw.device)
-        raw.set_command(speed*leap.command_gain, 0.0)
+        wp.to_torch(raw.mjw_data.qfrc_applied)[0, :6] = torch.as_tensor(
+            wrench, device=raw.device
+        )
+        raw.set_command(speed * leap.command_gain, turn * leap.command_gain)
         raw._get_observations()
         agent.policy_mean_into(obs["policy"], action)
-        motors.apply_policy(leap,bias,blend,action,float(cfg.action_scale))
+        motors.apply_policy(leap, bias, blend, action, float(cfg.action_scale))
         obs, _, done, trunc, _ = env.step(action)
         if done.item() or trunc.item():
             break
         frames.append(
             (raw.qpos[0].cpu().numpy().copy(), raw.cloud_cache[0].cpu().numpy().copy())
         )
+        if indoor and navigator.status == "ARRIVED":
+            arrived += 1
+            if arrived >= 12:
+                break
     env.close()
-    print(kind,len(frames),np.round(np.array([f[0][:3] for f in frames])[::20],2),flush=True)
-    if len(frames) < 150:
+    print(kind, len(frames), np.round(np.array([f[0][:3] for f in frames])[::20], 2), flush=True)
+    min_frames = 450 if indoor else 200 if kind == "stairs" else 170
+    if len(frames) < min_frames:
         raise RuntimeError(f"{kind} failed before the end of the clip")
     print(kind, len(frames), frames[-1][0][:3], frames[35][1][:, 3].sum(), flush=True)
     np.savez(
@@ -123,11 +159,13 @@ def render(kind):
     frame_dir.mkdir(exist_ok=True)
     for old in frame_dir.glob("*.png"):
         old.unlink()
-    z = clip["q"][28, 2]
-    frames = range(28, 178, 2)
-    for n, i in enumerate(frames):
+    profile = RENDERS[kind]
+    last = len(clip["q"]) - profile.get("tail", 0)
+    indices = range(profile["start"], min(profile["stop"], last), profile["step"])
+    z = clip["q"][profile["start"], 2]
+    for n, i in enumerate(indices):
         q = clip["q"][i].astype(float)
-        z += 0.23 * (q[2] - z)
+        z += profile["z_alpha"] * (q[2] - z)
         frame = render_frame(
             bundle, q, orbit=Camera(kind), camera_z=z, cloud=clip["cloud"][i]
         )
@@ -144,28 +182,28 @@ def render(kind):
             "error",
             "-y",
             "-framerate",
-            "15",
+            str(profile["fps"]),
             "-i",
             str(frame_dir / "%03d.png"),
             "-filter_complex",
             "split[a][b];[a]palettegen=stats_mode=diff[p];"
             "[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle",
             "-frames:v",
-            str(len(frames)),
+            str(len(indices)),
             "-loop",
             "0",
             output,
         ],
         check=True,
     )
-    print(f"rendered {output}", flush=True)
+    print(f"rendered {output} ({len(indices)} frames @ {profile['fps']} fps)", flush=True)
 
 
 if __name__ == "__main__":
     Path("workspaces/direct11-render").mkdir(parents=True, exist_ok=True)
     configure_process()
     prepare_environment_runtime()
-    maps = ("leap", "stairs", "rubble", "blocks", "indoor")
+    maps = ("stairs", "rubble", "blocks", "leap", "indoor")
     for terrain in maps:
         capture(terrain)
     for terrain in maps:

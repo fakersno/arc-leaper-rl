@@ -16,7 +16,7 @@
 
 ### 大跳 · 蹬地、腾空与落地
 
-![11 号平地大跳，腾空约 7 米后稳定落地](media/images/direct11-leap.gif)
+![11 号在碎石地大跳，腾空约 7 米后稳定落地](media/images/direct11-leap.gif)
 
 ### 10　室内隧道 · 穿行
 
