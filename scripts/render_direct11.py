@@ -32,7 +32,9 @@ CAMERAS = {
     "indoor": (14.0, -10, 5),
     "stairs": (15.5, -21, 135),
     "leap": (15.5, -14, 140),
-    "default": (11.5, -19, 140),
+    "rubble": (15.5, -17, 115),
+    "blocks": (15.5, -18, 125),
+    "default": (15.5, -18, 125),
 }
 
 
@@ -52,8 +54,8 @@ class Camera:
 # playback rate and vertical camera lag. The jump uses a slow vertical follow
 # so the takeoff-to-apex arc stays visible inside the wider frame.
 RENDERS = {
-    "rubble": dict(start=28, stop=178, step=2, fps=15, z_alpha=0.23),
-    "blocks": dict(start=28, stop=178, step=2, fps=15, z_alpha=0.23),
+    "rubble": dict(start=30, stop=150, step=1, fps=30, z_alpha=0.23),
+    "blocks": dict(start=30, stop=150, step=1, fps=30, z_alpha=0.23),
     "stairs": dict(start=0, stop=200, step=1, fps=30, z_alpha=0.23),
     "leap": dict(start=8, stop=168, step=1, fps=30, z_alpha=0.08),
     "indoor": dict(start=0, stop=520, step=2, fps=30, z_alpha=0.23, tail=10),
@@ -102,7 +104,7 @@ def capture(kind):
             hits = raw.cloud_cache[0].cpu().numpy().copy()
             speed, turn = navigator.step(q, yaw, hits, leap)
         else:
-            speed = 3.2 if kind == "stairs" else 2.2 if kind == "blocks" else 5.4
+            speed = 3.2 if kind in ("stairs", "blocks") else 5.4
             turn = 0.0
             if kind == "leap" and i == 30:
                 leap.trigger()

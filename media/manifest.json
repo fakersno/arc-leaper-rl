@@ -7,13 +7,13 @@
     },
     {
       "path": "media/images/direct11-rubble.gif",
-      "bytes": 11333093,
-      "sha256": "0063b180b122b75b28a6f67de19a98717d95e61c2a1855cc9eb648226cdaed71"
+      "bytes": 17296025,
+      "sha256": "2eb9bdb279a833c3fb4de5be0f2611a9d750644004eff9e7d3c6a1589bafb2e5"
     },
     {
       "path": "media/images/direct11-blocks.gif",
-      "bytes": 7741819,
-      "sha256": "dae601479e0eb99d11a1d950fc3d117a7d36d68626995900a5099af084c49ed3"
+      "bytes": 12891848,
+      "sha256": "becd363a488cc8fe15b0ba29197255ccc8fc922d4ad75365be38b7746e8d2a64"
     },
     {
       "path": "media/images/direct11-leap.gif",

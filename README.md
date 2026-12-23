@@ -4,7 +4,7 @@
 
 ### 05　碎石地 · 冲刺
 
-![11 号在碎石地加速，青色点云显示地表起伏](media/images/direct11-rubble.gif)
+![11 号在碎石地冲刺，青色点云显示地表起伏](media/images/direct11-rubble.gif)
 
 ### 06　方块地 · 连续跨步
 
