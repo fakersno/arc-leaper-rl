@@ -6,24 +6,18 @@
 
 ## 复杂地形实录
 
-**[46 号 · Leaper](media/images/leaper46-mixed.gif)　｜　混合地形上的助跑、飞扑与落地续跑**
-
 <p align="center">
-  <img src="media/images/leaper46-mixed.gif" width="672" alt="46 号四足 Leaper 在混合地形上助跑，腾空越过高低错落的方块，伸腿着地后继续前进">
+  <strong>46 号 · Leaper</strong><br>
+  <img src="media/images/leaper46-traverse.gif" width="640" alt="46 号 Leaper">
 </p>
 
-看机身下方的影子可以分辨离地和落地时刻。飞扑由独立技能施加外力助推，机身相对触发时升高约 **6.7 米**。着地后，地面策略接回步态控制。
-
-| 29 号 · 恶霸　｜　棱脊右转 | 25 号 · 天阙　｜　方块跨步 |
+| 29 号 · 恶霸 | 25 号 · 天阙 |
 | :---: | :---: |
-| ![29 号长腿四足连续越过棱脊，向右切弯再加速](media/images/bully29-ridges.gif) | ![25 号六足天阙在高低交错的方块上加速，两组腿交替承重](media/images/citadel25-blocks.gif) |
-| 固定指令下越脊、右转、再加速。4 秒内，机身向右转了约 **45°**。 | 观察中腿与前后腿的换脚时机。六足在 **3.5 秒**内前进约 **15 米**。 |
-
-三段 GIF 均以 **50 fps** 循环播放，播放速度与仿真时间一致。渲染器在相邻物理步之间插值，并平滑移动跟随镜头。29 号使用经典棱脊和固定指令，关闭驾驶时的直线纠偏。46 号与 25 号使用进阶地形。
-
-**版本范围**　46、29、25 号为开发版演示，代码和权重尚未公开。想亲自驾驶，可以运行仓库中已发布的 **11 号**。
+| ![29 号恶霸](media/images/bully29-mixed.gif) | ![25 号天阙](media/images/citadel25-blocks.gif) |
 
 ## 试玩公开版 11 号
+
+公开仓库提供 11 号的代码、权重和测试数据。46、29、25 号的代码和权重尚未公开。
 
 在配备 NVIDIA 显卡并支持 CUDA 和 OpenGL 的 Windows 电脑上安装 [uv](https://github.com/astral-sh/uv)，从仓库根目录运行以下命令，直接进入碎石地。
 
